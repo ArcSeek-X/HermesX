@@ -9,23 +9,13 @@
  */
 import type React from 'react';
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
 import { ShellHeader } from './ShellHeader';
 import { SidebarNav } from './SideBar/SidebarNav';
 import { Main } from './Main';
 import { KeepAliveOutlet } from './KeepAliveOutlet';
+import { RouteSync } from './RouteSync';
 import { useLayoutStore } from '../../stores';
 import { useThemeStore } from '../../stores/themeStore';
-import { useAgentChatStore } from '../../stores/agentChatStore';
-
-/** 常驻副作用：把当前 pathname 同步给 agentChatStore，供其感知所在页（如离开 /chat 时决定是否弹 completionBadge） */
-const AgentChatRouteSync: React.FC = () => {
-  const location = useLocation();
-  useEffect(() => {
-    useAgentChatStore.getState().setCurrentRoute(location.pathname);
-  }, [location.pathname]);
-  return null;
-};
 
 type ShellProps = {
   /** 可选子内容；不传时经 <KeepAliveOutlet /> 渲染子路由 */
@@ -61,7 +51,7 @@ export const Shell: React.FC<ShellProps> = ({ children }) => {
 
   return (
     <div className="hrs-layout min-h-screen bg-background text-foreground">
-      <AgentChatRouteSync />
+      <RouteSync />
       <div className="hrs-container mx-auto flex h-[calc(100vh)] w-full max-w-[1680px]">
         {/* 桌面端固定侧栏（仅 >= lg 显示）：折叠态透传，导航后关闭移动端抽屉 */}
         <SidebarNav
