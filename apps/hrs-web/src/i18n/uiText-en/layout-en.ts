@@ -21,6 +21,10 @@ export const layoutEn = {
   'layout.header.myApps': 'My apps',
   'layout.header.themeSettings': 'Theme settings',
   'layout.header.userSettings': 'User settings',
+  'layout.header.userSettings.personal': 'Personal settings',
+  'layout.header.userSettings.system': 'System settings',
+  'layout.header.userSettings.about': 'About system',
+  'layout.header.userSettings.logout': 'Log out',
   'layout.header.fullscreen': 'Full screen',
   'layout.header.exitFullscreen': 'Exit full screen',
 } as const;

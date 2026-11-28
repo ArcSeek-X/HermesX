@@ -42,3 +42,8 @@ export { HrsNumberField } from './NumberField';
 export type { HrsNumberFieldProps } from './NumberField';
 
 export * from './Screenfull';
+
+export { HrsDropdown } from './HrsDropdown';
+export type { HrsDropdownProps, HrsDropdownActionDef, HrsDropdownSectionDef } from './HrsDropdown';
+
+export * from './Tree';

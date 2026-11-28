@@ -24,6 +24,10 @@ export const layoutZh = {
   'layout.header.myApps': '我的应用', // 头部我的应用按钮
   'layout.header.themeSettings': '主题设置', // 头部主题设置按钮
   'layout.header.userSettings': '个人设置', // 头部个人设置按钮
+  'layout.header.userSettings.personal': '个人设置', // 用户菜单 - 个人设置
+  'layout.header.userSettings.system': '系统设置', // 用户菜单 - 系统设置
+  'layout.header.userSettings.about': '系统关于', // 用户菜单 - 系统关于
+  'layout.header.userSettings.logout': '退出登录', // 用户菜单 - 退出登录
   'layout.header.fullscreen': '全屏', // 头部全屏切换按钮（进入全屏）
   'layout.header.exitFullscreen': '退出全屏', // 头部全屏切换按钮（退出全屏）
 

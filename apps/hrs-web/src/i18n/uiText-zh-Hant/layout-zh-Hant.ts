@@ -21,6 +21,10 @@ export const layoutZhHant = {
   'layout.header.myApps': '我的應用', // 頭部我的應用按鈕
   'layout.header.themeSettings': '主題設定', // 頭部主題設定按鈕
   'layout.header.userSettings': '個人設定', // 頭部個人設定按鈕
+  'layout.header.userSettings.personal': '個人設定', // 用戶菜單 - 個人設定
+  'layout.header.userSettings.system': '系統設定', // 用戶菜單 - 系統設定
+  'layout.header.userSettings.about': '系統關於', // 用戶菜單 - 系統關於
+  'layout.header.userSettings.logout': '登出', // 用戶菜單 - 登出
   'layout.header.fullscreen': '全螢幕', // 頭部全螢幕切換按鈕（進入全螢幕）
   'layout.header.exitFullscreen': '退出全螢幕', // 頭部全螢幕切換按鈕（退出全螢幕）
 } as const;
