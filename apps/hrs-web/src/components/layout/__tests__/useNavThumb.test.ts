@@ -6,8 +6,8 @@
  *   祖先重新展开后回落到命中项、并列命中时的确定性裁决、无命中时无落点（玻璃隐藏）。
  */
 import { describe, expect, it } from 'vitest';
-import { matchPath, resolveHighlightMenuCode } from '../SideBar/useNavThumb';
-import type { NavMenuNode } from '../../../types/moduleMenu';
+import { findModuleCodeByPath, isPathInMenu, matchPath, resolveHighlightMenuCode } from '../SideBar/useNavThumb';
+import type { ModuleMenuData, NavMenuNode } from '../../../types/moduleMenu';
 
 /** 构造测试节点：只填必填字段，再按用例覆写关心字段，避免 fixtures 噪声 */
 const menuNode = (node: Partial<NavMenuNode> & Pick<NavMenuNode, 'menuCode'>): NavMenuNode => ({
@@ -124,5 +124,38 @@ describe('resolveHighlightMenuCode', () => {
 
   it('无菜单命中当前路由时无落点（调用方隐藏玻璃）', () => {
     expect(resolveHighlightMenuCode(docsMenu, '/chat', expandedBy())).toBeNull();
+  });
+});
+
+/** 路由→模块反查：模块是菜单树顶层节点，page 挂在 children 下。 */
+describe('findModuleCodeByPath / isPathInMenu', () => {
+  const twoModules: ModuleMenuData = {
+    productModel: menuNode({
+      menuCode: 'productModel', menuType: 'module', menuRoutePath: '/home',
+      children: [
+        menuNode({ menuCode: 'home', menuRoutePath: '/home' }),
+        menuNode({ menuCode: 'settings', menuRoutePath: '/settings' }),
+      ],
+    }),
+    systemMode: menuNode({
+      menuCode: 'systemMode', menuType: 'module', menuRoutePath: '/system/userManagement',
+      children: [menuNode({ menuCode: 'userManagement', menuRoutePath: '/system/userManagement' })],
+    }),
+  };
+
+  it('从路径反查所属模块：/settings 命中产品模块，系统页命中系统模块', () => {
+    expect(findModuleCodeByPath(twoModules, '/settings')).toBe('productModel');
+    expect(findModuleCodeByPath(twoModules, '/system/userManagement')).toBe('systemMode');
+  });
+
+  it('路径不在任何模块（或菜单为空）时返回 null，调用方保留当前模块', () => {
+    expect(findModuleCodeByPath(twoModules, '/unknown')).toBeNull();
+    expect(findModuleCodeByPath({}, '/settings')).toBeNull();
+  });
+
+  it('isPathInMenu 判断路径是否已属于目标模块菜单树', () => {
+    expect(isPathInMenu(twoModules.productModel.children ?? [], '/settings')).toBe(true);
+    expect(isPathInMenu(twoModules.systemMode.children ?? [], '/settings')).toBe(false);
+    expect(isPathInMenu(twoModules.systemMode.children ?? [], '/system/userManagement')).toBe(true);
   });
 });

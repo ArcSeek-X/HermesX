@@ -21,7 +21,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom';
 import logoImg from '../../../assets/hermesX-logo.png';
 import MenuNode, { type SidebarMenuMode } from './MenuNode';
-import { matchPath, useNavThumb } from './useNavThumb';
+import { isPathInMenu, matchPath, useNavThumb } from './useNavThumb';
 import { ScrollShadow } from '../../index';
 import { ALPHASIFT_CONFIG_CHANGED_EVENT, SYSTEM_CONFIG_CHANGED_EVENT, alphasiftApi } from '@/api/discover/alphasift';
 import { useUiLanguage } from '../../../contexts/UiLanguageContext';
@@ -172,18 +172,20 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
     [userExpanded, pathname],
   );
 
-  // 当前模块的菜单数据（currentMenuData）切换后，自动跳转到菜单栏第一个可跳转菜单：
-  // 第一个一级菜单含二级时，跳到其内部第一个二级菜单；否则跳该一级菜单本身。跳过首次挂载，避免覆盖用户当前路由/深链。
+  // 用户显式切换应用后，自动跳转到新模块菜单栏第一个可跳转菜单：
+  // 第一个一级菜单含二级时，跳到其内部第一个二级菜单；否则跳该一级菜单本身。
+  // 跳过首次挂载；若当前路由已命中新模块菜单（路由驱动的模块同步），也不跳转，避免覆盖 /settings 这类深链。
   const prevMenuDataRef = useRef<NavMenuNode[] | undefined>(undefined);
   useEffect(() => {
     const prevMenuData = prevMenuDataRef.current;
     prevMenuDataRef.current = currentMenuData;
     if (prevMenuData === undefined || prevMenuData === currentMenuData) return;
+    if (isPathInMenu(currentMenuData, pathname)) return;
     const firstItem = contentItems[0];
     if (!firstItem) return;
     const landingItem = firstItem.children?.length ? firstItem.children[0] : firstItem;
     if (landingItem?.menuRoutePath) navigate(landingItem.menuRoutePath);
-  }, [currentMenuData, contentItems, navigate]);
+  }, [currentMenuData, contentItems, navigate, pathname]);
 
   // 全量菜单（主 + 底部）：稳定引用，供玻璃子系统解析落点 + 重建时重新登记 ResizeObserver
   const menuItems = useMemo(() => [...contentItems, ...footerItems], [contentItems, footerItems]);

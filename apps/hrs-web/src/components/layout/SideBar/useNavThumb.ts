@@ -15,7 +15,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import type { MenuCollapsedState } from '../../../stores';
-import type { NavMenuNode } from '../../../types/moduleMenu';
+import type { MenuCode, ModuleMenuData, NavMenuNode } from '../../../types/moduleMenu';
 
 /**
  * 滑行时长（ms）：
@@ -165,6 +165,36 @@ const findBestChain = (
   }
   return best;
 };
+
+/**
+ * 从当前路径反查所属顶层模块：在每个 module 子树内求最佳命中链，取命中链最长的模块。
+ * 供路由驱动的模块同步使用，避免模块状态与当前路由脱节。
+ * @param menuData 按 moduleCode 索引的菜单树（顶层节点即模块）
+ * @param pathname 当前浏览器路径
+ * @returns 命中的 moduleCode；无命中返回 null，调用方保留当前模块
+ */
+export const findModuleCodeByPath = (
+  menuData: ModuleMenuData,
+  pathname: string,
+): MenuCode | null => {
+  let bestCode: MenuCode | null = null;
+  let bestChain: NavMenuNode[] | null = null;
+  for (const [moduleCode, moduleNode] of Object.entries(menuData)) {
+    const chain = findBestChain([moduleNode], [], pathname);
+    if (chain && (!bestChain || isBetterChain(chain, bestChain, pathname))) {
+      bestCode = moduleCode;
+      bestChain = chain;
+    }
+  }
+  return bestCode;
+};
+
+/**
+ * 判断当前路径是否命中给定菜单树中的某个节点（复用最佳命中链，含 exact/前缀与更深优先裁决）。
+ * 供 SidebarNav 区分「路由驱动的模块切换」与「用户显式切换应用」：路径已在新模块菜单内时不再自动跳转。
+ */
+export const isPathInMenu = (menuNodes: NavMenuNode[], pathname: string): boolean =>
+  findBestChain(menuNodes, [], pathname) !== null;
 
 /**
  * 解析滑行玻璃落点菜单业务码 —— 即「当前高亮行」，与路由高亮同源的单一真源（自 menuPath.ts 下沉至此）。
