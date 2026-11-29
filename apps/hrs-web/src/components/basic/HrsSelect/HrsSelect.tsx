@@ -388,7 +388,7 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
         };
         if (keys.length === 0) {
             return (
-                <span className="truncate text-base text-muted-text sm:text-sm">{placeholder}</span>
+                <span className={cn(SIZE_TEXT_STYLES[size], 'truncate text-muted-text')}>{placeholder}</span>
             );
         }
         const firstLabel = getLabelByKey(keys[0]);
