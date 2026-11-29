@@ -1,0 +1,208 @@
+/**
+ * 筛选项渲染：复用项目基础控件，将选择控件返回的标识还原为原始业务值。
+ * @author Lensgcx (GaoCangxiong)
+ */
+import { useId } from 'react';
+import { Label, Radio, RadioGroup, TextField } from '@heroui/react';
+import { HrsNumberField } from '@components/basic/NumberField';
+import { CountryMarketSelect } from '../CountryMarketSelect';
+import { HrsInput } from '@components/basic/HrsInput';
+import { HrsSelect } from '@components/basic/HrsSelect';
+import { HrsCheckbox } from '@components/basic/HrsCheckbox';
+import { querySearchOptionValueFn, querySearchSelectionFn } from './utils/searchConditionUtils';
+import type { SearchConditionDef, SearchValueDef } from './types';
+
+/** 内部渲染参数；不持有草稿、不请求接口。 */
+interface SearchConditionControlProps {
+  /** 必填，字段与控件配置；formType决定分支，option区分布尔框与复选组。 */
+  conditionData: SearchConditionDef;
+  /** 可选的受控业务值；undefined表示尚未操作，false和0均为有效值。 */
+  valueData?: SearchValueDef;
+  /** 必填，外部禁用态，与conditionData.disabled合并后传给实际控件。 */
+  isDisabledState: boolean;
+  /** 必填，回传标量或数组；空文本/数组表示清空，不输出fieldLabel等配置。 */
+  onChangeFn: (searchValueData: SearchValueDef) => void;
+  /** 折叠后是否隐藏该列表项，默认false；隐藏项保留实例但不可交互。 */
+  isSearchHiddenState?: boolean;
+}
+
+/** 内部控件只接收上层生成的标签ID，所有原生控件通过aria-labelledby关联标题。 */
+interface SearchConditionInputProps extends SearchConditionControlProps {
+  /** 配置fieldLabel时指向可见标题；不配置时不传。 */
+  labelIdCode?: string;
+}
+
+/**
+ * 列表项根节点 + 标题/控件的布局单元：承接列表项宽度、折叠隐藏与布局测量标记。
+ * 外层div承载布局与折叠语义（HeroUI TextField 会把aria属性转发到内部input，故必须独立包裹）。
+ * @returns 单个筛选项容器；没有fieldLabel时不生成标题或保留标题空位。
+ */
+export function SearchConditionControl({ conditionData, valueData, isDisabledState, onChangeFn, isSearchHiddenState = false }: SearchConditionControlProps) {
+  const searchLabelIdCode = useId();
+  const { fieldName, fieldLabel, formType, width } = conditionData;
+  return (
+    <div
+      data-search-field={fieldName}
+      aria-hidden={isSearchHiddenState || undefined}
+      inert={isSearchHiddenState}
+      className="min-w-0 max-w-full shrink-0 [&>div]:!w-full [&_input]:min-w-0"
+      style={{ width: width ?? (formType === 'checkbox' || formType === 'radio' ? 'auto' : 200) }}>
+      <TextField className="flex min-w-0 flex-col gap-0 [&>div]:!w-full">
+        {fieldLabel && <Label id={searchLabelIdCode} data-search-field-label className="mb-1 text-xs leading-4 text-foreground-soft">{fieldLabel}</Label>}
+        <SearchConditionInput conditionData={conditionData} valueData={valueData} isDisabledState={isDisabledState}
+          onChangeFn={onChangeFn} labelIdCode={fieldLabel ? searchLabelIdCode : undefined} />
+      </TextField>
+    </div>
+  );
+}
+
+/** 渲染受控控件，不重复渲染fieldLabel；无可见标题时仅以fieldName提供可访问名称。 */
+function SearchConditionInput({ conditionData, valueData, isDisabledState, onChangeFn, labelIdCode }: SearchConditionInputProps) {
+  const { fieldName } = conditionData;
+  const isControlDisabledState = isDisabledState || conditionData.disabled;
+  // 未配置也显式传空字符串，避免触发下层控件默认占位文案。
+  const placeholder = conditionData.placeholder ?? '';
+  const conditionValue = typeof valueData === 'string' || typeof valueData === 'number' ? valueData : '';
+  const searchSelectedValuesData = Array.isArray(valueData) ? valueData : [];
+  const selectedKeysData = searchSelectedValuesData.map(String);
+
+  // NumberField以NaN表示空输入；这里只映射为空文本，避免将NaN送入JSON。
+  if (conditionData.formType === 'numberField') {
+    return (
+      <HrsNumberField
+        value={typeof valueData === 'number' ? valueData : Number.NaN}
+        aria-label={labelIdCode ? undefined : fieldName}
+        aria-labelledby={labelIdCode}
+        name={fieldName}
+        placeholder={placeholder}
+        isDisabled={isControlDisabledState}
+        minValue={conditionData.min}
+        maxValue={conditionData.max}
+        step={conditionData.step}
+        hideControls={conditionData.hideControls}
+        vertical={conditionData.vertical}
+        formatOptions={conditionData.formatOptions}
+        onChange={searchValueData => onChangeFn(Number.isNaN(searchValueData) ? '' : searchValueData)} />
+    );
+  }
+
+  // 国家控件原生恒回传string[]；单选还原为标量，多选保持ID数组。
+  if (conditionData.formType === 'countryMarketSelect') {
+    const isMultipleState = conditionData.selectionMode === 'multiple';
+    return (
+      <CountryMarketSelect
+        value={isMultipleState ? selectedKeysData : (conditionValue === '' ? [] : [String(conditionValue)])}
+        aria-label={labelIdCode ? undefined : fieldName}
+        aria-labelledby={labelIdCode}
+        isDisabled={isControlDisabledState}
+        options={conditionData.option}
+        multiple={isMultipleState}
+        groupBy={conditionData.groupBy}
+        placeholder={placeholder}
+        onChange={searchCodesData => onChangeFn(isMultipleState ? searchCodesData : searchCodesData[0] ?? '')} />
+    );
+  }
+
+  // 不用数组长度判断模式：option=[]仍是多选组，不应退化为布尔框。
+  if (conditionData.formType === 'checkbox') {
+    const searchOptionsData = conditionData.option;
+    if (searchOptionsData !== undefined) {
+      return (
+        <fieldset
+          disabled={isControlDisabledState}
+          aria-label={labelIdCode ? undefined : fieldName}
+          aria-labelledby={labelIdCode}
+          className="min-w-0">
+          {searchOptionsData.length > 0 && (
+            <HrsCheckbox
+              value={selectedKeysData}
+              size="sm"
+              name={fieldName}
+              isDisabled={isControlDisabledState}
+              min={conditionData.min}
+              max={conditionData.max}
+              options={searchOptionsData.map(searchOptionData => ({ value: String(searchOptionData.value), label: searchOptionData.label, disabled: searchOptionData.disabled }))}
+              onChange={searchKeysData => {
+                if (Array.isArray(searchKeysData)) onChangeFn(querySearchSelectionFn(searchOptionsData, searchKeysData));
+              }} />
+          )}
+        </fieldset>
+      );
+    }
+    return (
+      <div className="flex min-h-8 items-center">
+        <HrsCheckbox
+          size="sm"
+          name={fieldName}
+          aria-label={labelIdCode ? undefined : fieldName}
+          aria-labelledby={labelIdCode}
+          isSelected={valueData === true}
+          isDisabled={isControlDisabledState}
+          onChange={searchValueData => {
+            if (typeof searchValueData === 'boolean') onChangeFn(searchValueData);
+          }} />
+      </div>
+    );
+  }
+
+  // 选择控件以字符串标识选项，转换方法保留数字0与字符串001的区别。
+  if (conditionData.formType === 'radio') {
+    return (
+      <RadioGroup
+        value={String(conditionValue)}
+        name={fieldName}
+        aria-label={labelIdCode ? undefined : fieldName}
+        aria-labelledby={labelIdCode}
+        orientation="horizontal"
+        isDisabled={isControlDisabledState}
+        onChange={searchKeyCode => onChangeFn(querySearchOptionValueFn(conditionData.option, searchKeyCode))}>
+        <div className="flex min-h-8 flex-wrap items-center gap-3">
+          {conditionData.option.map(searchOptionData => (
+            <Radio
+              key={searchOptionData.value}
+              value={String(searchOptionData.value)}
+              isDisabled={searchOptionData.disabled}>
+              <Radio.Content>
+                <Radio.Control><Radio.Indicator /></Radio.Control>
+                <Label className="text-xs">{searchOptionData.label}</Label>
+              </Radio.Content>
+            </Radio>
+          ))}
+        </div>
+      </RadioGroup>
+    );
+  }
+
+  if (conditionData.formType === 'select') {
+    return (
+      <HrsSelect
+        value={conditionData.selectionMode === 'multiple' ? searchSelectedValuesData : (conditionValue === '' ? null : conditionValue)}
+        aria-label={labelIdCode ? undefined : fieldName}
+        aria-labelledby={labelIdCode}
+        placeholder={placeholder}
+        isDisabled={isControlDisabledState}
+        selectionMode={conditionData.selectionMode ?? 'single'}
+        options={conditionData.option.map(searchOptionData => ({ key: searchOptionData.value, label: searchOptionData.label, disabled: searchOptionData.disabled }))}
+        onChange={searchKeysData => onChangeFn(Array.isArray(searchKeysData)
+          ? querySearchSelectionFn(conditionData.option, searchKeysData)
+          : querySearchOptionValueFn(conditionData.option, searchKeysData))} />
+    );
+  }
+
+  // 普通输入共享一个分支；日期上下限为文本，数字上下限及步长为数值。
+  return (
+    <HrsInput
+      className="w-full"
+      value={conditionValue}
+      name={fieldName}
+      aria-label={labelIdCode ? undefined : fieldName}
+      aria-labelledby={labelIdCode}
+      placeholder={placeholder}
+      disabled={isControlDisabledState}
+      type={conditionData.formType}
+      min={conditionData.formType === 'text' ? undefined : conditionData.min}
+      max={conditionData.formType === 'text' ? undefined : conditionData.max}
+      maxLength={conditionData.formType === 'text' ? conditionData.maxLength : undefined}
+      onChange={searchEventData => onChangeFn(searchEventData.target.value)} />
+  );
+}
