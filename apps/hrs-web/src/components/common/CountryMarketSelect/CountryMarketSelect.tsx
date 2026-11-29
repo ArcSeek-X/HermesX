@@ -24,6 +24,12 @@ function pinyinInitialOf(name: string): string {
 }
 
 export interface CountryMarketSelectProps {
+  /** 控件可访问名称；筛选表单没有可见标签时使用。 */
+  'aria-label'?: string;
+  /** 可见字段标题的ID，供外部表单关联标题。 */
+  'aria-labelledby'?: string;
+  /** 是否禁用交互，默认false。 */
+  isDisabled?: boolean;
   /** 国家字典（输入）：来自数据源，如 `useSystemCountries`；必填 */
   options: CountryMarketOptionDef[];
   /** 已选国家 ID 列表（受控）：`string[]`，元素为各 `countryMarketId`；`[]` 表示全部 / 未选 */
@@ -47,6 +53,9 @@ export interface CountryMarketSelectProps {
 export const CountryMarketSelect = memo(
   ({
     options,
+    isDisabled = false,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
     value,
     onChange,
     multiple = false,
@@ -116,6 +125,9 @@ export const CountryMarketSelect = memo(
     return (
       <HrsSelect
         size={size}
+        isDisabled={isDisabled}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
         selectionMode={multiple ? 'multiple' : 'single'}
         options={countryDataSource}
         placeholder={placeholder}
