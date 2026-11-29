@@ -4,6 +4,8 @@
  */
 
 export const navEn = {
+  'layout.nav.development.docsSearchConditions.title': 'Search Conditions',
+  'layout.nav.development.docsSearchConditions.description': 'All controls and JSON data flow in one SearchConditions example',
   'layout.nav.alerts.title': 'Alerts',
   'layout.nav.alerts.description': 'Rules, triggers, and notification attempts',
   'layout.nav.backtest.title': 'Backtest',
@@ -112,6 +114,10 @@ export const navEn = {
   'layout.nav.development.docsSelect.description': 'HrsSelect dropdown select component demo and usage',
   'layout.nav.development.docsSeparator.title': 'Separator',
   'layout.nav.development.docsSeparator.description': 'Separator divider component demo and usage',
+  'layout.nav.development.docsTree.title': 'Tree',
+  'layout.nav.development.docsTree.description': 'Data-driven tree with selection, actions and drag-and-drop',
+  'layout.nav.development.docsDropdown.title': 'Dropdown', // Dropdown component docs nav item
+  'layout.nav.development.docsDropdown.description': 'HrsDropdown data-driven dropdown demo and usage', // Dropdown nav description
   'layout.nav.development.docsTable.title': 'Table',
   'layout.nav.development.docsTable.description': 'Table data table component demo and usage',
   'layout.nav.development.docsToast.title': 'Toast',

@@ -4,6 +4,8 @@
  */
 
 export const navZh = {
+  'layout.nav.development.docsSearchConditions.title': '公共筛选器',
+  'layout.nav.development.docsSearchConditions.description': 'SearchConditions 全控件与JSON联动案例',
   // 导航菜单（产品模式） layout.nav.*
   'layout.nav.alerts.title': '告警', // 告警导航项
   'layout.nav.alerts.description': '规则、触发记录与通知尝试', // 告警导航项描述
@@ -117,6 +119,10 @@ export const navZh = {
   'layout.nav.development.docsSelect.description': 'HrsSelect 下拉选择器组件演示与用法', // 下拉选择导航项描述
   'layout.nav.development.docsSeparator.title': '分割线', // 分割线组件文档导航项
   'layout.nav.development.docsSeparator.description': 'Separator 分割线组件演示与用法', // 分割线导航项描述
+  'layout.nav.development.docsTree.title': '树形组件',
+  'layout.nav.development.docsTree.description': 'Tree 数据驱动树：选择、操作菜单与拖放',
+  'layout.nav.development.docsDropdown.title': '下拉菜单', // 下拉菜单组件文档导航项
+  'layout.nav.development.docsDropdown.description': 'HrsDropdown 数据驱动下拉菜单演示与用法', // 下拉菜单导航项描述
   'layout.nav.development.docsTable.title': '表格', // 表格组件文档导航项
   'layout.nav.development.docsTable.description': 'Table 通用数据表格组件演示与用法', // 表格导航项描述
   'layout.nav.development.docsToast.title': '轻提示', // 轻提示组件文档导航项

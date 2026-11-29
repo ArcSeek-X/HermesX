@@ -4,6 +4,10 @@
  */
 
 export const componentZh = {
+  'component.searchConditions.more': '更多',
+  'component.searchConditions.less': '收起',
+  'component.searchConditions.query': '查询',
+  'component.searchConditions.reset': '重置',
   // ---- 第 5 类 组件 component ----
   // component.LiveCalendar.*
   'component.LiveCalendar.allDay': '全天', // 日历事件全天标识
@@ -162,5 +166,30 @@ export const componentZh = {
   'component.taskPanel.processingTasks': '{count} 进行中', // 进行中任务数量
   'component.taskPanel.statusAria': '任务状态：{status}', // 任务状态无障碍标签
   'component.taskPanel.title': '分析任务', // 任务面板标题
+
+
+
+
+
+
+  // ---- 数据字典分组树组件 DictCategoryTree component.*（组件部分） ----
+  'component.dictCategoryTree.search': '搜索名称、编码或拼音',
+  'component.dictCategoryTree.clearSearch': '清除分组搜索',
+  'component.dictCategoryTree.noMatch': '暂无匹配分组',
+  'component.dictCategoryTree.addRoot': '新增一级分组',
+  'component.dictCategoryTree.createFirst': '创建首个分组',
+  'component.dictCategoryTree.all': '全部', // 虚拟“全部”节点文案
+  'component.dictCategoryTree.category': '分组', // 分组名称/可访问名称
+  'component.dictCategoryTree.add': '新增', // 新增分组按钮
+  'component.dictCategoryTree.dropMenu.addDescription': '在该节点下新增分组', // 下拉菜单：新增下级说明
+  'component.dictCategoryTree.dropMenu.sectionTitle': '分组操作', // 下拉菜单：常规操作分组标题
+  'component.dictCategoryTree.dropMenu.dangerTitle': '危险操作', // 下拉菜单：危险操作分组标题
+  'component.dictCategoryTree.dropMenu.edit': '编辑', // 下拉菜单：编辑
+  'component.dictCategoryTree.dropMenu.delete': '删除', // 下拉菜单：删除
+  'component.dictCategoryTree.dropMenu.deleteDescription': '请确保该节点下没有子节点', // 下拉菜单：删除说明
+  'component.dictCategoryTree.actions': '操作', // 节点操作菜单可访问名称后缀
+  'component.dictCategoryTree.cancel': '取消', // 取消按钮
+  'component.dictCategoryTree.removeConfirm': '确认删除？存在关联时会被拒绝。', // 删除确认提示
+  'component.dictCategoryTree.error': '请求失败，请核对配置或服务后重试。', // 请求失败提示
 
 } as const;

@@ -4,6 +4,8 @@
  */
 
 export const navZhHant = {
+  'layout.nav.development.docsSearchConditions.title': '公共篩選器',
+  'layout.nav.development.docsSearchConditions.description': 'SearchConditions 全控件與JSON連動案例',
   'layout.nav.alerts.title': '告警', // 告警導航項
   'layout.nav.alerts.description': '規則、觸發記錄與通知嘗試', // 告警导航项描述
   'layout.nav.backtest.title': '回測', // 回測導航項
@@ -112,6 +114,10 @@ export const navZhHant = {
   'layout.nav.development.docsSelect.description': 'HrsSelect 下拉選擇器組件演示與用法', // 下拉选择导航项描述
   'layout.nav.development.docsSeparator.title': '分隔線', // 分隔線組件文檔導航項
   'layout.nav.development.docsSeparator.description': 'Separator 分隔線組件演示與用法', // 分割线导航项描述
+  'layout.nav.development.docsTree.title': '樹形元件',
+  'layout.nav.development.docsTree.description': 'Tree 資料驅動樹：選取、操作選單與拖放',
+  'layout.nav.development.docsDropdown.title': '下拉選單', // 下拉選單元件文件導航項
+  'layout.nav.development.docsDropdown.description': 'HrsDropdown 資料驅動下拉選單演示與用法', // 下拉選單導航項描述
   'layout.nav.development.docsTable.title': '表格', // 表格組件文檔導航項
   'layout.nav.development.docsTable.description': 'Table 通用資料表格組件演示與用法', // 表格导航项描述
   'layout.nav.development.docsToast.title': '輕提示', // 輕提示組件文檔導航項

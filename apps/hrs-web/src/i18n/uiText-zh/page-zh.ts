@@ -953,6 +953,60 @@ export const pageZh = {
   "orgManagement.feedback.savedRefreshFailed": "组织已保存，但列表刷新失败，请只重试查询。",
   "orgManagement.feedback.deletedRefreshFailed": "组织已删除，但列表刷新失败，请只重试查询。",
 
+  // ---- 数据字典页面 dictManagement.*（页面部分，自 dictionary.ts 拆入） ----
+  "dictManagement.title": "数据字典",
+  "dictManagement.description": "维护分组、分类与字典值",
+  "dictManagement.type": "分类",
+  "dictManagement.data": "字典值",
+  "dictManagement.viewData": "字典数据",
+  "dictManagement.query": "查询",
+  "dictManagement.reset": "重置",
+  "dictManagement.name": "名称",
+  "dictManagement.code": "编码",
+  "dictManagement.value": "键值",
+  "dictManagement.status": "状态",
+  "dictManagement.enabled": "启用",
+  "dictManagement.disabled": "停用",
+  "dictManagement.any": "全部状态",
+  "dictManagement.sort": "排序",
+  "dictManagement.remark": "备注",
+  "dictManagement.tag": "标签样式",
+  "dictManagement.default": "默认值",
+  "dictManagement.submit": "保存",
+  "dictManagement.discard": "放弃未保存的修改？",
+  "dictManagement.parent": "上级分组",
+  "dictManagement.root": "无上级",
+  "dictManagement.requiredGroup": "请先选择一个分组",
+  "dictManagement.immutable": "编码和键值创建后不可修改",
+  "dictManagement.yes": "是",
+  "dictManagement.no": "否",
+  "dictManagement.confirm": "确认",
+  "dictManagement.createdAt": "创建时间",
+  "dictManagement.error.duplicate": "编码或键值已存在",
+  "dictManagement.error.linked": "存在下级或业务引用，不能删除",
+  "dictManagement.error.missing": "记录不存在或已删除",
+  "dictManagement.error.immutable": "编码和键值创建后不可修改",
+  "dictManagement.error.validation": "请求失败，请核对配置或服务后重试。",
+  "dictManagement.error.authentication": "请求失败，请核对配置或服务后重试。",
+  "dictManagement.error.requestCheck": "请求失败，请核对配置或服务后重试。",
+  "dictManagement.error.unavailable": "请求失败，请核对配置或服务后重试。",
+  "dictManagement.error.invalidResponse": "请求失败，请核对配置或服务后重试。",
+  // ---- 数据字典页面与分组树组件共用的 dictManagement.*（页面部分） ----
+  "dictManagement.add": "新增",
+  "dictManagement.category": "分组",
+  "dictManagement.edit": "编辑",
+  "dictManagement.delete": "删除",
+  "dictManagement.actions": "操作",
+  "dictManagement.cancel": "取消",
+  "dictManagement.removeConfirm": "确认删除？存在关联时会被拒绝。",
+  "dictManagement.error": "请求失败，请核对配置或服务后重试。",
+  "dictManagement.updated": "操作成功",
+  "dictManagement.refreshFailed": "已保存，列表刷新失败，请重新查询。",
+
+
+
+
+
   // ---- 非菜单页面 / 框架级（无对应菜单项） ----
   // history.*
   'history.actionAdd': '加仓', // 【页面】分析历史-加仓动作
@@ -1028,4 +1082,10 @@ export const pageZh = {
   'notFound.description': '抱歉，您访问的页面不存在或已被移动', // 【页面】404-404 描述
   'notFound.documentTitle': '页面未找到 - HermesX', // 【页面】404-404 文档标题（document.title）
   'notFound.title': '页面未找到', // 【页面】404-404 标题
+
+
+
+
+
+
 } as const;

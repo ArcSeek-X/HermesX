@@ -4,6 +4,10 @@
  */
 
 export const componentEn = {
+  'component.searchConditions.more': 'More',
+  'component.searchConditions.less': 'Less',
+  'component.searchConditions.query': 'Search',
+  'component.searchConditions.reset': 'Reset',
   'component.LiveCalendar.allDay': 'All day', // calendar event all-day marker
   'component.LiveCalendar.calendarType.FD': 'Economic Data', // event type: economic indicator
   'component.LiveCalendar.calendarType.FE': 'Event', // event type: financial event
@@ -157,4 +161,25 @@ export const componentEn = {
   'component.taskPanel.processingTasks': '{count} processing',
   'component.taskPanel.statusAria': 'Task status: {status}',
   'component.taskPanel.title': 'Analysis tasks',
+
+  // ---- 数据字典分组树组件 DictCategoryTree component.*（组件部分） ----
+  'component.dictCategoryTree.search': 'Search name, code or pinyin',
+  'component.dictCategoryTree.clearSearch': 'Clear group search',
+  'component.dictCategoryTree.noMatch': 'No matching groups',
+  'component.dictCategoryTree.addRoot': 'Add top-level group',
+  'component.dictCategoryTree.createFirst': 'Create first group',
+  'component.dictCategoryTree.all': 'All', // 虚拟“全部”节点文案
+  'component.dictCategoryTree.category': 'Group', // 分组名称/可访问名称
+  'component.dictCategoryTree.add': 'Add', // 新增分组按钮
+  'component.dictCategoryTree.dropMenu.addDescription': 'Add a subgroup under this node', // 下拉菜单：新增下级说明
+  'component.dictCategoryTree.dropMenu.sectionTitle': 'Actions', // 下拉菜单：常规操作分组标题
+  'component.dictCategoryTree.dropMenu.dangerTitle': 'Danger zone', // 下拉菜单：危险操作分组标题
+  'component.dictCategoryTree.dropMenu.edit': 'Edit', // 下拉菜单：编辑
+  'component.dictCategoryTree.dropMenu.delete': 'Delete', // 下拉菜单：删除
+  'component.dictCategoryTree.dropMenu.deleteDescription': 'Make sure this node has no children', // 下拉菜单：删除说明
+  'component.dictCategoryTree.actions': 'Actions', // 节点操作菜单可访问名称后缀
+  'component.dictCategoryTree.cancel': 'Cancel', // 取消按钮
+  'component.dictCategoryTree.removeConfirm': 'Delete this record? Linked records prevent deletion.', // 删除确认提示
+  'component.dictCategoryTree.error': 'Request failed. Check the service or configuration.', // 请求失败提示
+
 } as const;

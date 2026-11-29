@@ -4,6 +4,10 @@
  */
 
 export const componentZhHant = {
+  'component.searchConditions.more': '更多',
+  'component.searchConditions.less': '收起',
+  'component.searchConditions.query': '查詢',
+  'component.searchConditions.reset': '重設',
   'component.LiveCalendar.allDay': '全天', // 日曆事件全天標識
   'component.LiveCalendar.calendarType.FD': '經濟數據', // 事件分類：經濟數據指標
   'component.LiveCalendar.calendarType.FE': '大事件', // 事件分類：財經大事件
@@ -157,4 +161,25 @@ export const componentZhHant = {
   'component.taskPanel.processingTasks': '{count} 進行中', // 進行中任務數量
   'component.taskPanel.statusAria': '任務狀態：{status}', // 任務狀態无障碍標簽
   'component.taskPanel.title': '分析任務', // 任務面板標題
+
+  // ---- 数据字典分组树组件 DictCategoryTree component.*（组件部分） ----
+  'component.dictCategoryTree.search': '搜尋名稱、編碼或拼音',
+  'component.dictCategoryTree.clearSearch': '清除分組搜尋',
+  'component.dictCategoryTree.noMatch': '暫無符合分組',
+  'component.dictCategoryTree.addRoot': '新增一級分組',
+  'component.dictCategoryTree.createFirst': '建立首個分組',
+  'component.dictCategoryTree.all': '全部', // 虚拟“全部”节点文案
+  'component.dictCategoryTree.category': '分組', // 分组名称/可访问名称
+  'component.dictCategoryTree.add': '新增', // 新增分组按钮
+  'component.dictCategoryTree.dropMenu.addDescription': '在該節點下新增分組', // 下拉菜单：新增下级说明
+  'component.dictCategoryTree.dropMenu.sectionTitle': '分組操作', // 下拉菜单：常规操作分组标题
+  'component.dictCategoryTree.dropMenu.dangerTitle': '危險操作', // 下拉菜单：危险操作分组标题
+  'component.dictCategoryTree.dropMenu.edit': '編輯', // 下拉菜单：编辑
+  'component.dictCategoryTree.dropMenu.delete': '刪除', // 下拉菜单：删除
+  'component.dictCategoryTree.dropMenu.deleteDescription': '請確認該節點下沒有子節點', // 下拉菜单：删除说明
+  'component.dictCategoryTree.actions': '操作', // 节点操作菜单可访问名称后缀
+  'component.dictCategoryTree.cancel': '取消', // 取消按钮
+  'component.dictCategoryTree.removeConfirm': '確認刪除？存在關聯時會被拒絕。', // 删除确认提示
+  'component.dictCategoryTree.error': '請求失敗，請核對設定或服務後重試。', // 请求失败提示
+
 } as const;
