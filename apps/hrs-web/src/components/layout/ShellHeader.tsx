@@ -21,7 +21,7 @@ import { ApplicationMenu } from './HeaderComponents/ApplicationMenu';
 import { MenuSwitcher } from './HeaderComponents/MenuSwitcher';
 import { BackToHome } from './HeaderComponents/BackToHome';
 import { ThemeToggle } from '../theme/ThemeToggle';
-import { ModeSwitch } from './HeaderComponents/ModeSwitch';
+// import { ModeSwitch } from './HeaderComponents/ModeSwitch';
 import { StockSearch } from '../StockSearch/StockSearch';
 import { cn } from '../../utils/cn';
 
@@ -107,8 +107,7 @@ export const ShellHeader: React.FC<ShellHeaderProps> = ({
               className="h-9 text-xs w-60"
             />
           )}
-          <ModeSwitch />
-
+          {/* <ModeSwitch /> */}
           <ThemeSetting />
           <ThemeToggle />
           <LanguageSwitch />
