@@ -9,6 +9,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [文档] 根据当前实现更新SearchConditions使用说明，修正数字控件类型，补齐配置、回调、filterList规则、TextField/Label布局、折叠行为及Demo文件职责。
+
+- [改进] SearchConditions使用HeroUI TextField与Label组合呈现字段标题及控件，保留可选标题、独立占位文案和无障碍名称关联。
+
+- [改进] SearchConditions Demo将checkbox与radio控件排列在所有其他筛选控件之后，输入JSON同步保持相同顺序。
+
+- [改进] SearchConditions将可选fieldLabel统一渲染在控件上方，未配置时不渲染标题；通过aria-labelledby关联输入、选择及国家市场控件，去除checkbox/radio重复标题，保持placeholder独立并适配首行折叠高度。
+
+- [修复] SearchConditions区分fieldLabel与placeholder，未配置占位文案时留空，不使用字段名或下层默认提示；Demo与字典页面显式补齐placeholder。
+
+- [修复] 字典分类状态筛选移除占位文案覆盖，空值与重置时显示fieldLabel；补齐SearchConditions下拉单/多选、国家市场选择与输入框统一占位规则的验证。
+
+- [改进] SearchConditions输入和选择类控件默认200px宽，默认只展示首行，更多/收起以高度动画展开后续条件；折叠保留草稿并隔离隐藏控件焦点，查询仍包含全部条件，Demo同步采用默认布局。
+
+- [改进] SearchConditions Demo改为股票分析报告检索场景，移除原生数字输入，使用股票代码、分析评分、报告状态等业务字段，并明确展示禁用的所属企业输入框。
+
+- [改进] SearchConditions统一输入字段为formType、fieldLabel、disabled，转换与选择值还原收拢至utils/searchConditionUtils.ts，整理渲染注释；新增全控件单案例Demo，显式展示同源配置、实时筛选值和查询请求JSON。
+
+- [改进] SearchConditions配置统一使用option并自动推导comparison，新增NumberField及国家/市场下拉渲染，透传数值、日期和复选数量限制；国家下拉补齐统一禁用和可访问名称，迁移页面配置并保持filterList输出契约。
+
+- [改进] SearchConditions统一checkbox配置，按optionsData是否传入区分布尔框与多选组；合并选择值转换和草稿更新入口，移除重复断言并整理渲染、注释、文档与回归测试。
+
+- [改进] SearchConditions补齐单个复选框、复选框组、单选组与下拉多选，保留false、0和字符串编码，多选直接输出IN数组，统一变化、查询、禁用与重置行为；字典页面继续使用原有接口支持的筛选条件。
+
+- [改进] 将字典固定筛选器替换为公共 SearchConditions，按字段配置渲染文本、数字、日期和单选控件，变化通知及查询直接输出标准 filterList，保留下拉值类型与状态0，统一查询/重置并删除旧组件。
+
 - [修复] HrsDropdown 触发器不再额外包一层 Dropdown.Trigger，消除 button 嵌套的 DOM 警告；同步头像触发器示例与回归测试。
 - [重构] 抽出数据驱动的通用下拉菜单基础组件 HrsDropdown（触发器由调用方提供，分区/配色/字号/禁用由数据驱动），TreeItemMenu 退化为树节点触发器适配器；TreeMenuActionDef/TreeMenuSectionDef 作为兼容别名保留，同步单测拆分、文档与 Docs 演示页。
 - [改进] 字典分组树新增名称、编码、拼音全拼及首字母的本地包含搜索，忽略大小写，保留祖先并自动展开结果，清空后恢复浏览展开状态；移除顶部新增按钮，保留多根、单根及空树的一级分组创建入口。
