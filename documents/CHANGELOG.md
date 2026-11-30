@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [新功能] HrsDatePicker 显式支持 hideTimeZone / shouldForceLeadingZeros，并透传至 DatePicker 与弹层内 TimeField；Demo 页时间粒度示例新增对应开关。
+
+- [改进] HrsDatePicker 新增 width 参数（Tailwind 宽度类名），默认 w-50，传入时覆盖内置宽度。
+
+- [文档] HrsDatePicker Demo 页新增时间粒度示例，可切换 day/hour/minute/second 与 12/24 小时制，并展示当前值。
+
+- [新功能] HrsDatePicker 支持 granularity 传入 day/hour/minute/second，非 day 时弹层内渲染 TimeField 编辑时间，hourCycle 默认 24 小时制，可传 timeLabel 自定义时间标签。
+
+
+- [改进] HrsDatePicker 年份选择视图字号缩小为 12px 并淡化文字，选中年份保持主色高亮。
+
+- [修复] HrsDatePicker 日历选中/hover/今日态统一由伪元素绘制 28px 小圆，今日态改用项目 primary 色阶，修复 accent-soft 变量失效与非本月日期 hover 背景不可见的问题。
+- [改进] HrsDatePicker 调小日历弹层圆角。
+
+- [新功能] HrsDatePicker 日历弹层按 HeroUI 官方组合接入 YearPicker：点击年月标题可展开年份选择视图，前后月导航按钮统一置于标题右侧，选中年份沿用项目主色高亮。
+
 - [文档] 根据当前实现更新SearchConditions使用说明，修正数字控件类型，补齐配置、回调、filterList规则、TextField/Label布局、折叠行为及Demo文件职责。
 
 - [改进] SearchConditions使用HeroUI TextField与Label组合呈现字段标题及控件，保留可选标题、独立占位文案和无障碍名称关联。
