@@ -311,7 +311,7 @@ flowchart TD
 | `router/asyncRouteFactory.ts` | 页面白名单、页面解析、扁平化、RouteObject 工厂 |
 | `router/routeRegistration.ts` | attachRouter、注册调用、当前卸载调用；不反向 import appRouter |
 | `router/appRouter.tsx` | 创建唯一实例、初始业务种子、固定路由、共享守卫 |
-| `pages/LoginPage/LoginCard.tsx` | 登录后等待菜单加载、注册、跳转，处理加载错误 |
+| `pages/CommonPage/LoginPage/LoginCard.tsx` | 登录后等待菜单加载、注册、跳转，处理加载错误 |
 | `main.tsx` | 等待认证状态后挂载；路由数据为空时使用现有会话回退 |
 | `stores/AuthStore.ts` | 认证状态与登录/退出请求，不提供 Java 身份兑换 |
 | `types/router.ts` | AsyncRouteNode、RouteHandle、类型预留 |

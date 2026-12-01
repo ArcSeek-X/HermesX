@@ -7,7 +7,7 @@ import { motion, useMotionValue, useTransform, useSpring } from 'motion/react';
 import { Network } from 'lucide-react';
 import { ParticleBackground } from '@components';
 import { UiLanguageToggle } from '@components/i18n/UiLanguageToggle';
-import { useUiLanguage } from '../../contexts/UiLanguageContext';
+import { useUiLanguage } from '../../../contexts/UiLanguageContext';
 import LoginCard from './LoginCard';
 
 /** 登录页：组装背景、品牌标题与登录卡片，并接管鼠标视差与页面标题。 */

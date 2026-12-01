@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { organizationApi, OrganizationApiError } from '../api/system/organization';
 import type { OrganizationEditorDef, OrganizationNodeDef, OrganizationPageDef, OrganizationQueryDef, OrganizationSearchDef, OrganizationWriteDef } from '../types/systemOrganization';
-import { buildOrgFilterDataFn, createEmptyOrgWriteDataFn, createEmptyOrgSearchDataFn, flattenOrgNodeDataFn, buildOrgWriteDataFn } from '../pages/System/orgManagementPage/utils/organizationTree';
+import { buildOrgFilterDataFn, createEmptyOrgWriteDataFn, createEmptyOrgSearchDataFn, flattenOrgNodeDataFn, buildOrgWriteDataFn } from '../pages/SystemMode/orgManagementPage/utils/organizationTree';
 
 /** 写操作后的页面提示：三种成功态，以及写成功但列表刷新失败的两态。 */
 type OrganizationFeedback = 'created' | 'updated' | 'deleted' | 'savedRefreshFailed' | 'deletedRefreshFailed' | null;

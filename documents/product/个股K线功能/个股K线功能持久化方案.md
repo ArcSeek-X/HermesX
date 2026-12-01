@@ -449,7 +449,7 @@ cacheKeyParams: { '/stock/kline': [] };
 
 | 文件 | 说明 |
 | --- | --- |
-| `pages/WatchlistPage/components/WatchlistStockTable.tsx` | 自选股列表 |
+| `pages/ProductMode/WatchlistPage/components/WatchlistStockTable.tsx` | 自选股列表 |
 | `components/layout/ShellHeader.tsx` | 顶栏全局搜索 |
 | `pages/ProductMode/Discover/ScannerPage/components/ScannerResultRow.tsx` | 扫描结果行（含 `openInKline` 的 navigate 参数类型恢复单参） |
 | `pages/ProductMode/Discover/EodPickerPage/components/EodStockCard.tsx` | 尾盘选股卡片 |

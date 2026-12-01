@@ -43,7 +43,7 @@ describe('统一菜单清单契约', () => {
       expect(resolvePageImporter(page.menuPagePath)).toBeTypeOf('function');
     }
     expect(pages.find((node) => node.menuCode === 'watchlist')).toMatchObject({
-      menuRoutePath: '/watchlist', menuPagePath: 'pages/WatchlistPage/WatchlistPage',
+      menuRoutePath: '/watchlist', menuPagePath: 'pages/ProductMode/WatchlistPage/WatchlistPage',
     });
   });
 });

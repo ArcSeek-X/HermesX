@@ -6,8 +6,8 @@
 import type React from 'react';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useUiLanguage } from '../../contexts/UiLanguageContext';
-import { useAuth } from '../../hooks';
+import { useUiLanguage } from '../../../contexts/UiLanguageContext';
+import { useAuth } from '../../../hooks';
 import { Home, LogIn } from 'lucide-react';
 import { HrsButton } from '@components';
 /**

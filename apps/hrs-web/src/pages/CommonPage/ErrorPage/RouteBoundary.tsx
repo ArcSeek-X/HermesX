@@ -15,7 +15,7 @@ import { Component, Suspense, useState, type ErrorInfo } from 'react';
 import { Outlet, useLocation, useRouteError, isRouteErrorResponse } from 'react-router-dom';
 import { Check, ChevronDown, ChevronUp, Copy } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useUiLanguage } from '../../contexts/UiLanguageContext';
+import { useUiLanguage } from '../../../contexts/UiLanguageContext';
 import { Modal, HrsButton } from '@components';
 import { ThemeToggle } from '@components/theme/ThemeToggle';
 import { LanguageSwitch } from '@components/layout/HeaderComponents/LanguageSwitch';

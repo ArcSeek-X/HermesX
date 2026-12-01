@@ -31,7 +31,7 @@ vi.mock('@components', () => {
 });
 
 // 3) 提供 i18n key 透传，便于按文案定位元素
-vi.mock('../../../contexts/UiLanguageContext', () => ({
+vi.mock('../../../../contexts/UiLanguageContext', () => ({
   useUiLanguage: () => ({ t: (k: string) => k }),
 }));
 

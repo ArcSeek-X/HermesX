@@ -74,11 +74,19 @@ HermesX/
 │   │   ├── package.json / package-lock.json
 │   │   ├── src/                   # api、router、pages、components、stores、locales
 │   │   │   └── pages/
-│   │   │       └── ProductMode/  # 产品页面归集；原页面 URL 不变
-│   │   │           ├── Emotion/ / Market/ / News/ / Stock/ / Trading/ / Discover/
-│   │   │           ├── HomePage.tsx / reviewPage.tsx / ChatPage.tsx
-│   │   │           ├── AlertsPage.tsx / BacktestPage.tsx / DecisionSignalsPage.tsx
-│   │   │           └── SettingsPage.tsx / StockScreeningPage.tsx / TokenUsagePage.tsx
+│   │   │       ├── CommonPage/   # 登录与错误页，沿用原访问 URL
+│   │   │       │   ├── LoginPage/
+│   │   │       │   └── ErrorPage/
+│   │   │       ├── ProductMode/  # 产品页面归集；原页面 URL 不变
+│   │   │       │   ├── Emotion/ / Market/ / News/ / Stock/ / Trading/ / Discover/
+│   │   │       │   ├── WatchlistPage/
+│   │   │       │   ├── HomePage.tsx / reviewPage.tsx / ChatPage.tsx
+│   │   │       │   ├── AlertsPage.tsx / BacktestPage.tsx / DecisionSignalsPage.tsx
+│   │   │       │   └── SettingsPage.tsx / StockScreeningPage.tsx / TokenUsagePage.tsx
+│   │   │       ├── SystemMode/   # 系统管理页面，原 System 目录
+│   │   │       │   ├── UserManagementPage.tsx / menuManagementPage.tsx
+│   │   │       │   └── orgManagementPage/ / dictManagementPage/
+│   │   │       └── CodeTest/ / DocsPage/ / __tests__/
 │   │   └── public/ / tests/ / e2e/
 │   └── hrs-desktop/               # Electron、安装和更新
 │       ├── package.json / package-lock.json

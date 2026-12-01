@@ -36,13 +36,13 @@ import {
 import { Badge, Button, HrsInput, ScrollArea, StatusDot } from '@components';
 import { DashboardPanelHeader, DashboardStateBlock } from '@components/dashboard';
 import { StockBar } from '@components/history';
-import type { StockBarItem, TaskInfo } from '../../../types/analysis';
-import { getSentimentColor } from '../../../types/analysis';
-import { buildDecisionActionLabelMap, getDecisionActionLabel } from '../../../utils/decisionAction';
-import { formatDateTime } from '../../../utils/format';
-import { truncateStockName } from '../../../utils/stock/stockNameDisplay';
-import { useUiLanguage } from '../../../contexts/UiLanguageContext';
-import type { UiTextKey, UiTextParams } from '../../../i18n/uiText';
+import type { StockBarItem, TaskInfo } from '../../../../types/analysis';
+import { getSentimentColor } from '../../../../types/analysis';
+import { buildDecisionActionLabelMap, getDecisionActionLabel } from '../../../../utils/decisionAction';
+import { formatDateTime } from '../../../../utils/format';
+import { truncateStockName } from '../../../../utils/stock/stockNameDisplay';
+import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
+import type { UiTextKey, UiTextParams } from '../../../../i18n/uiText';
 
 /** 首页工作区 TAB 类型：'watchlist'=自选股 | 'today'=今日分析 | 'history'=历史记录 */
 export type HomeWorkspaceTab = 'watchlist' | 'today' | 'history';

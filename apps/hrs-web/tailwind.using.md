@@ -384,6 +384,6 @@ UI 运行时无消费，唯一引用来自 `apps/hrs-web/tests/login-theme-token
 
 ## 9. 不稳定因素
 
-- `rounded-3xl` 的 2 处引用中有 1 处在临时文件 `src/pages/LoginPage/2929139019 copy.tsx`；`borderRadius.3xl` 另 1 处在 `LoginCard.tsx`。
+- `rounded-3xl` 的 2 处引用中有 1 处在临时文件 `src/pages/CommonPage/LoginPage/2929139019 copy.tsx`；`borderRadius.3xl` 另 1 处在 `LoginCard.tsx`。
 - `bg-surface-2` 曾有 1 处引用在临时文件 `src/components/common/123123copy.tsx`（已随本次删除失效，无需处理）。
 - 上述临时文件清理后，若 `rounded-3xl` 剩余引用 ≤ 1 处，届时可从保留清单再剔除 `borderRadius.3xl`。

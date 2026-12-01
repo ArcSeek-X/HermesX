@@ -123,7 +123,7 @@ flowchart TD
 | `menuParentId` | 数据库父节点主键；根为 0 | `3` |
 | `menuCode` | 稳定业务标识，模块索引和页面路由键使用它 | `watchlist` |
 | `menuRoutePath` | 浏览器地址 | `/watchlist` |
-| `menuPagePath` | 已有页面模块标识 | `pages/WatchlistPage/WatchlistPage` |
+| `menuPagePath` | 已有页面模块标识 | `pages/ProductMode/WatchlistPage/WatchlistPage` |
 
 `menuCode` 不等于 pathname，也不代替数据库主键。JSON 和前端属性用 camelCase，数据库业务列按约定使用 `menu_` 前缀。
 
@@ -165,7 +165,7 @@ flowchart TD
 | API | `api/system/menu.ts` | 请求、解包、字段/树校验、抛出错误 |
 | 协调入口 | `router/loadMenuData.ts` | 选择数据源，将同一原始数组交给两个 Store |
 | 状态 | `stores/MenuStore.ts` | 菜单加工、模块索引、当前模块和持久化 |
-| 登录触发 | `pages/LoginPage/LoginCard.tsx` | 登录成功后等待菜单加载、注册路由、再跳转 |
+| 登录触发 | `pages/CommonPage/LoginPage/LoginCard.tsx` | 登录成功后等待菜单加载、注册路由、再跳转 |
 | 应用入口 | `components/layout/HeaderComponents/ApplicationMenu.tsx`、`ModeSwitch.tsx` | 从 MenuStore 读取模块并切换 |
 | 侧栏 | `components/layout/SideBar/SidebarNav.tsx`、`MenuNode.tsx` | 分区、展开、点击和高亮 |
 

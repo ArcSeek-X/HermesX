@@ -309,7 +309,7 @@ blacklist 意味着新页面默认进缓存，新增页面时确认：
 | `src/pages/ProductMode/reviewPage.tsx` | `useKeepAliveContext().active` 控制 `enabled` |
 | `src/pages/ProductMode/Market/StockDashboardPage/StockDashboardPage.tsx` | interval 受 `active` 门控 |
 | `src/pages/ProductMode/News/LiveNewsPage/LiveNewsPage.tsx` | `useLiveNews` 增加 `enabled` 参数并门控 |
-| `src/pages/ErrorPage/RouteBoundary.tsx` | 补充注释：`RouteOutletBoundary` 在缓存场景下禁用（`Outlet` 无法固化已捕获元素） |
+| `src/pages/CommonPage/ErrorPage/RouteBoundary.tsx` | 补充注释：`RouteOutletBoundary` 在缓存场景下禁用（`Outlet` 无法固化已捕获元素） |
 | `documents/CHANGELOG.md` | `[Unreleased]` 追加一条 |
 
 **已删除（被库能力取代）**

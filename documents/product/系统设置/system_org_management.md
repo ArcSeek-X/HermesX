@@ -718,7 +718,7 @@ API层校验外层结果包及内层分页对象、节点、ID安全整数、0/1
 
 ```text
 apps/hrs-web/src/
-├── pages/System/
+├── pages/SystemMode/
 │   ├── orgManagementPage.tsx              # 保留manifest入口，组合页面与Hook
 │   └── orgManagement/
 │       ├── components/
@@ -1099,7 +1099,7 @@ sqlite3 data/hrs_system.db < hrs-system-service/sql/test-data/organization_test_
 
 | 来源 | 路径 / 作用 |
 | --- | --- |
-| 当前页面与路由 | [orgManagementPage.tsx](../../../apps/hrs-web/src/pages/System/orgManagementPage.tsx)、[manifest.ts](../../../apps/hrs-web/src/router/manifest.ts) |
+| 当前页面与路由 | [orgManagementPage.tsx](../../../apps/hrs-web/src/pages/SystemMode/orgManagementPage/orgManagementPage.tsx)、[manifest.ts](../../../apps/hrs-web/src/router/manifest.ts) |
 | 本项目组件 | [Table](../../../apps/hrs-web/src/components/basic/Table/Table.tsx)、[Pagination](../../../apps/hrs-web/src/components/basic/Pagination/Pagination.tsx)、[Modal](../../../apps/hrs-web/src/components/basic/Modal/Modal.tsx)、[HrsSelect](../../../apps/hrs-web/src/components/basic/HrsSelect/HrsSelect.tsx)、[组件出口](../../../apps/hrs-web/src/components/index.ts) |
 | 前端规范 | [组件规范](../../../.conventions/frontend/COMPONENTS.md)、[类型命名](../../../.conventions/frontend/TYPE_NAMING.md)、[三语规范](../../../.conventions/frontend/I18N_NAMING.md) |
 | 参考分页接口 | [自选股POST列表](../../../python/api/v1/endpoints/watchlist.py)、[分页Schema](../../../python/api/v1/schemas/common.py)、[common响应](../../../hrs-common/src/main/java/hermesx/common/rest/RestResult.java) |

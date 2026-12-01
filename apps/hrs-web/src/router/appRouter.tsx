@@ -16,9 +16,9 @@ import type { RouteHandle } from '../types/router';
 import { buildAsyncRoutes } from './asyncRouteFactory';
 import { attachRouter } from './routeRegistration';
 import { Shell } from '@components/layout/Shell';
-import { RouteErrorBoundary } from '../pages/ErrorPage/RouteBoundary';
-import LoginPage from '../pages/LoginPage/LoginPage';
-import NotFoundPage from '../pages/ErrorPage/NotFoundPage';
+import { RouteErrorBoundary } from '../pages/CommonPage/ErrorPage/RouteBoundary';
+import LoginPage from '../pages/CommonPage/LoginPage/LoginPage';
+import NotFoundPage from '../pages/CommonPage/ErrorPage/NotFoundPage';
 
 /**
  * 鉴权守卫：未登录且开启鉴权时返回「跳登录页」的 Response（携来源路径），否则返回 null 放行。

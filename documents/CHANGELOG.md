@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 将登录页与错误页归入 pages/CommonPage，自选股页归入 pages/ProductMode，System 目录重命名为 SystemMode；同步导入、静态和动态路由、测试与文档引用，访问 URL 不变。
+
 - [改进] 将 Emotion、Market、News、Stock、Trading、Discover 六个目录及九个产品页面统一迁入 pages/ProductMode，同步相对导入、动态路由清单、测试、脚本和文档路径，页面 URL 保持不变。
 
 - [新功能] SearchConditions 新增 datetime 与 datetimeRange 表单类型，分别渲染 HrsDatePicker 与 HrsDateRangePicker；日期值以 yyyy-MM-dd 字符串、范围以 start/end 结构输出，支持 min/max 与整体禁用，同时移除原生 date 类型，同步 Demo、README 与回归测试。

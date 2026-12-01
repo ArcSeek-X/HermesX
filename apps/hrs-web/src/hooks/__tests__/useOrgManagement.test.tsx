@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useOrgManagement } from '../useOrgManagement';
 import { organizationApi } from '@/api/system/organization';
-import { createEmptyOrgWriteDataFn } from '@/pages/System/orgManagementPage/utils/organizationTree';
+import { createEmptyOrgWriteDataFn } from '@/pages/SystemMode/orgManagementPage/utils/organizationTree';
 import type { OrganizationNodeDef, OrganizationPageDef } from '@/types/systemOrganization';
 
 vi.mock('@/api/system/organization', () => ({ organizationApi: { queryOrganizations: vi.fn(), getParentCandidates: vi.fn(), getOrganization: vi.fn(),

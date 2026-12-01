@@ -119,7 +119,7 @@ navigate(`/stock/kline?stockCode=${encodeURIComponent(code)}`);
 
 | 入口 | 文件 | 模式 | 状态 |
 | --- | --- | --- | --- |
-| 自选股列表（点股票名） | `pages/WatchlistPage/components/WatchlistStockTable.tsx` | `?stockCode=` | ✅ 已统一 |
+| 自选股列表（点股票名） | `pages/ProductMode/WatchlistPage/components/WatchlistStockTable.tsx` | `?stockCode=` | ✅ 已统一 |
 | 顶栏全局股票搜索 | `components/layout/ShellHeader.tsx` | `?stockCode=` | ✅ 已统一 |
 | 信号扫描结果行 | `pages/ProductMode/Discover/ScannerPage/components/ScannerResultRow.tsx` | `?stockCode=` | ✅ 已统一 |
 | 尾盘选股卡片 | `pages/ProductMode/Discover/EodPickerPage/components/EodStockCard.tsx` | `?stockCode=` | ✅ 已统一 |

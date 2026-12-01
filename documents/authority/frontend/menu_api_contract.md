@@ -74,7 +74,7 @@ Java 已实现 `POST /api/system/list-menu`，`MenuVO` 与 Mapper 已按本契�
               "menuDescription": "自选股管理",
               "menuType": "page",
               "menuRoutePath": "/watchlist",
-              "menuPagePath": "pages/WatchlistPage/WatchlistPage",
+              "menuPagePath": "pages/ProductMode/WatchlistPage/WatchlistPage",
               "menuIcon": "Star",
               "menuPosition": "content",
               "menuExpanded": false,

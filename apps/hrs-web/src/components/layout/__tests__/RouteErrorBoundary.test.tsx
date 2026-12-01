@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 import { renderWithRouter as render } from '../../../test/renderWithRouter';
-import { RouteErrorBoundary } from '../../../pages/ErrorPage/RouteBoundary';
+import { RouteErrorBoundary } from '../../../pages/CommonPage/ErrorPage/RouteBoundary';
 
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-router-dom')>();

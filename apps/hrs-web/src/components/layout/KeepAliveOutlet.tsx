@@ -14,7 +14,7 @@ import type React from 'react';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import KeepAliveRouteOutlet from 'keepalive-for-react-router';
-import { RouteBoundary } from '../../pages/ErrorPage/RouteBoundary';
+import { RouteBoundary } from '../../pages/CommonPage/ErrorPage/RouteBoundary';
 import { useScrollContainerRef } from '../../contexts/ScrollContainerContext';
 import { buildActiveCacheKey, KEEP_ALIVE_CONFIG } from '../../router/keepAliveConfig';
 

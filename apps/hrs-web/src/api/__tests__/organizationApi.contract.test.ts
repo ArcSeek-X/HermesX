@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AxiosError, AxiosHeaders, type AxiosAdapter } from 'axios';
 import apiClient, { clearAllApiCache } from '@/api';
 import { organizationApi } from '@/api/system/organization';
-import { createEmptyOrgWriteDataFn } from '@/pages/System/orgManagementPage/utils/organizationTree';
+import { createEmptyOrgWriteDataFn } from '@/pages/SystemMode/orgManagementPage/utils/organizationTree';
 
 vi.mock('@/components/basic/Toast/Toast', () => ({ showToast: { danger: vi.fn() } }));
 const originalAdapter = apiClient.defaults.adapter;

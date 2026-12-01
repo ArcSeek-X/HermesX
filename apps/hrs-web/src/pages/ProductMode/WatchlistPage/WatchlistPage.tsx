@@ -7,7 +7,7 @@ import { sortByOrder, sortByFieldDesc } from '@utils/sortFilter';
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Plus } from 'lucide-react';
-import { useWatchlistManager } from '../../hooks/useWatchlistManager';
+import { useWatchlistManager } from '../../../hooks/useWatchlistManager';
 import { Modal, InlineToast, HrsButton, HrsInput, TextArea, HrsSelect, AnimCard } from '@components';
 import { AppPage } from '@components/layout/AppPage';
 import { StockSearch } from '@components/StockSearch/StockSearch';
