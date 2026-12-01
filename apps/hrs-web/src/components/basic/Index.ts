@@ -41,6 +41,9 @@ export type { HrsCheckboxProps, HrsCheckboxOptionDef, HrsCheckboxSize, HrsCheckb
 export { HrsNumberField } from './NumberField';
 export type { HrsNumberFieldProps } from './NumberField';
 
+export { JsonViewer } from './JsonViewer';
+export type { JsonViewerSize } from './JsonViewer';
+
 export { HrsDatePicker } from './HrsDatePicker';
 export type { HrsDatePickerProps, HrsDatePickerSize } from './HrsDatePicker';
 

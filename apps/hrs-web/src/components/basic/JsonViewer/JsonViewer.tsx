@@ -1,29 +1,26 @@
 /**
- * ===================================
- * JSON 查看器组件（JsonViewer）
- * ===================================
- *
- * 【功能介绍】
- * 一个「JSON 结构化展示」组件，用于把任意 JSON 数据以可读、带语法高亮的方式呈现，
- * 并支持一键复制到剪贴板。适用于调试面板、API 响应预览、配置查看等场景。
- *
- * 【设计要点】
- * 1. 数据校验：data 为空（null / undefined）时显示「无数据」占位，避免崩溃。
- * 2. 语法高亮：通过正则 JSON_TOKEN_PATTERN 切分字符串，按 token 类型上色
- *    （键名 cyan、字符串 emerald、布尔/ null purple、数字 amber），无需引入高亮库。
- * 3. 复制交互：点击复制按钮将完整 JSON 写入剪贴板，2 秒后恢复「复制」文案。
- * 4. 受限滚动：内容区使用 maxHeight（默认 400px）+ 内部滚动 + 自定义滚动条，
- *    在长 JSON 下保持控件高度可控。
- * 5. 国际化：无数据文案、复制/已复制文案均取自 useUiLanguage 的 t()。
- *
- * 【使用方式】
- *   <JsonViewer data={someObject} maxHeight="500px" />
- *
+ * @file JsonViewer.tsx
+ * @description JSON 查看器基础组件：格式化 + 正则语法高亮 + 一键复制，支持 xs/sm/md/lg/xl 五档字号。
+ * 数据为空时展示占位；不依赖高亮库，token 按类型上色；国际化文案取自 useUiLanguage。
  * @author Lensgcx (GaoCangxiong)
  */
 
 import React, { useState } from 'react';
-import { useUiLanguage } from '../../contexts/UiLanguageContext';
+import { HrsButton } from '../HrsButton';
+import { useUiLanguage } from '../../../contexts/UiLanguageContext';
+import { cn } from '../../../utils/cn';
+
+/** JSON 查看器字号档位。 */
+export type JsonViewerSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+
+/** 各档位对应的内容区字号类名，默认 sm 对应 text-sm。 */
+const SIZE_TEXT_CLASSES: Record<JsonViewerSize, string> = {
+  xs: 'text-xs',
+  sm: 'text-sm',
+  md: 'text-md',
+  lg: 'text-lg',
+  xl: 'text-xl',
+};
 
 /** JsonViewer 组件的 Props 定义 */
 interface JsonViewerProps {
@@ -31,6 +28,8 @@ interface JsonViewerProps {
   data: Record<string, unknown> | unknown[] | null | undefined;
   /** 内容区最大高度（CSS 长度），默认 '400px' */
   maxHeight?: string;
+  /** 字号档位，默认 'sm' */
+  size?: JsonViewerSize;
   /** 透传的额外类名 */
   className?: string;
 }
@@ -82,64 +81,58 @@ function renderHighlightedLine(line: string): React.ReactNode[] {
 /**
  * JSON 查看器组件：格式化 + 语法高亮 + 一键复制。
  *
- * @param props - 组件属性
- * @param props.data - JSON 数据
- * @param props.maxHeight - 内容区最大高度
- * @param props.className - 额外类名
+ * @param props - 组件属性，见 JsonViewerProps
  * @returns 带复制按钮与高亮的 JSON 展示区；空数据时返回占位
  */
 export const JsonViewer: React.FC<JsonViewerProps> = ({
   data,
   maxHeight = '400px',
+  size = 'sm',
   className = '',
 }) => {
   const [copied, setCopied] = useState(false);
   const { t } = useUiLanguage();
 
-  // 空数据占位
   if (!data) {
     return (
       <div className="text-gray-500 italic py-4 text-center">{t('common.noData')}</div>
     );
   }
 
-  // 序列化为带 2 空格缩进的 JSON 字符串
   const jsonString = JSON.stringify(data, null, 2);
 
-  // 复制：写入剪贴板 + 短暂展示「已复制」
   const handleCopy = async () => {
     await navigator.clipboard.writeText(jsonString);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // 将整段 JSON 按行拆分并逐行高亮
   const highlightJson = (json: string): React.ReactNode => {
-    return json.split('\n').map((line, index) => {
-      return (
-        <div key={index} className="leading-relaxed">
-          {renderHighlightedLine(line)}
-        </div>
-      );
-    });
+    return json.split('\n').map((line, index) => (
+      <div key={index} className="leading-relaxed">
+        {renderHighlightedLine(line)}
+      </div>
+    ));
   };
 
   return (
     <div className={`relative ${className}`}>
       {/* 复制按钮：绝对定位在右上角，复制后切换文案 */}
-      <button
+      <HrsButton
+        variant="ghost"
+        size="xs"
         onClick={handleCopy}
-        className="absolute top-2 right-2 px-2 py-1 text-xs rounded
-          bg-slate-700 hover:bg-slate-600 text-gray-300
-          transition-colors z-10"
+        className="absolute top-2 right-2 z-10 !bg-slate-700 !text-gray-300 hover:!bg-slate-600"
       >
         {copied ? t('common.copied') : t('common.copy')}
-      </button>
+      </HrsButton>
 
       {/* JSON 内容：深色底 + 等宽字体 + 受限高度滚动 */}
       <div
-        className="bg-slate-900/80 rounded-lg p-4 overflow-auto custom-scrollbar
-          border border-slate-700/50 font-mono text-sm text-gray-300"
+        className={cn(
+          'bg-slate-900/80 rounded-lg p-4 overflow-auto custom-scrollbar border border-slate-700/50 font-mono text-gray-300',
+          SIZE_TEXT_CLASSES[size],
+        )}
         style={{ maxHeight }}
       >
         <pre className="whitespace-pre-wrap break-words">

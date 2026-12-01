@@ -6,7 +6,7 @@
 import { render, screen } from '@testing-library/react';
 import type React from 'react';
 import { describe, expect, it } from 'vitest';
-import { UiLanguageProvider } from '../../../contexts/UiLanguageContext';
+import { UiLanguageProvider } from '../../../../contexts/UiLanguageContext';
 import { JsonViewer } from '../JsonViewer';
 
 function renderJsonViewer(data: React.ComponentProps<typeof JsonViewer>['data']) {
@@ -44,5 +44,26 @@ describe('JsonViewer', () => {
     expect(screen.getByText('true')).toHaveClass('text-purple-400');
     expect(screen.getByText('82')).toHaveClass('text-amber-400');
     expect(screen.getByText('"ok"')).toHaveClass('text-emerald-400');
+  });
+
+  it.each([
+    ['xs', 'text-xs'],
+    ['sm', 'text-sm'],
+    ['md', 'text-md'],
+    ['lg', 'text-lg'],
+    ['xl', 'text-xl'],
+  ] as const)('applies the %s size text class', (size, textClass) => {
+    const { container } = render(
+      <UiLanguageProvider>
+        <JsonViewer data={{ key: 'value' }} size={size} />
+      </UiLanguageProvider>,
+    );
+    const content = container.querySelector('.font-mono');
+    expect(content).toHaveClass(textClass);
+  });
+
+  it('uses sm text size by default', () => {
+    const { container } = renderJsonViewer({ key: 'value' });
+    expect(container.querySelector('.font-mono')).toHaveClass('text-sm');
   });
 });

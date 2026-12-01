@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] JsonViewer 从 common 迁移至 basic 目录并按 basic 组件规范补充 index 出口；新增 size 参数（xs/sm/md/lg/xl，默认 sm）控制内容字号，复制按钮改用 HrsButton 并保留原有深色配色与定位。
+
 - [新功能] HrsDatePicker 显式支持 hideTimeZone / shouldForceLeadingZeros，并透传至 DatePicker 与弹层内 TimeField；Demo 页时间粒度示例新增对应开关。
 
 - [改进] HrsDatePicker 新增 width 参数（Tailwind 宽度类名），默认 w-50，传入时覆盖内置宽度。

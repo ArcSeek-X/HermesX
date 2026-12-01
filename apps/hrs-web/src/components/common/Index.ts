@@ -19,7 +19,6 @@ export * from './EyeToggleIcon/EyeToggleIcon';
 export * from './Drawer';
 export * from './Collapsible';
 export * from './ScoreGauge';
-export * from './JsonViewer';
 export * from './StatusDot';
 export * from './Pagination';
 export * from './ConfirmDialog';

@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { AppPage } from '@components/layout/AppPage';
 import { HrsCheckbox } from '@components/basic/HrsCheckbox';
-import { JsonViewer } from '@components/common/JsonViewer';
+import { JsonViewer } from '@components';
 import { SearchConditions, type SearchFilterDef } from '@components/common/SearchConditions';
 import { DocsSection } from '../DocsSection';
 import { searchDemoConditionsData } from './Docs_searchConditions.data';
@@ -35,17 +35,17 @@ export default function DocsSearchConditionsPage() {
         <section aria-label="输入配置JSON" className="min-w-0 rounded-lg border border-border p-3">
           <h2 className="mb-2 text-sm font-semibold">1. 输入配置 JSON</h2>
           <p className="mb-2 text-xs text-foreground-dim">与上方渲染使用同一个配置数组。fieldName连接控件和输出字段。</p>
-          <JsonViewer data={{ conditionsData: searchDemoConditionsData }} maxHeight="420px" />
+          <JsonViewer data={{ conditionsData: searchDemoConditionsData }} maxHeight="420px" size="xs" />
         </section>
         <section aria-label="实时筛选JSON" className="min-w-0 rounded-lg border border-border p-3">
           <h2 className="mb-2 text-sm font-semibold">2. 实时筛选值 JSON</h2>
           <p className="mb-2 text-xs text-foreground-dim">操作控件立即更新。comparison自动推导，数字0、布尔false和字符串编码保留类型。</p>
-          <JsonViewer data={searchDraftFiltersData} maxHeight="420px" />
+          <JsonViewer data={searchDraftFiltersData} maxHeight="420px" size="xs" />
         </section>
         <section aria-label="提交请求JSON" className="min-w-0 rounded-lg border border-border p-3">
           <h2 className="mb-2 text-sm font-semibold">3. 查询请求 JSON</h2>
           <p className="mb-2 text-xs text-foreground-dim">点击查询或回车才更新；重置清空。分页参数由页面组合。</p>
-          <JsonViewer data={{ pageNum: 1, pageSize: 20, filterList: searchSubmittedFiltersData }} maxHeight="420px" />
+          <JsonViewer data={{ pageNum: 1, pageSize: 20, filterList: searchSubmittedFiltersData }} maxHeight="420px" size="xs" />
         </section>
       </div>
     </AppPage>
