@@ -6,6 +6,8 @@
 export const navZh = {
   'layout.nav.development.docsSearchConditions.title': '公共筛选器',
   'layout.nav.development.docsSearchConditions.description': 'SearchConditions 全控件与JSON联动案例',
+  'layout.nav.development.docsDateRangePicker.title': '日期范围选择器',
+  'layout.nav.development.docsDateRangePicker.description': 'HrsDateRangePicker：范围选择、尺寸、清除、年份及时间范围',
   'layout.nav.development.docsDatePicker.title': '日期选择器',
   'layout.nav.development.docsDatePicker.description': 'HrsDatePicker 日期选择器：尺寸、清除、禁用与范围限制',
   // 导航菜单（产品模式） layout.nav.*

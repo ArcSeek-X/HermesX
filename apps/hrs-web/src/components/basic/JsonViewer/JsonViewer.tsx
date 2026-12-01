@@ -1,7 +1,7 @@
 /**
  * @file JsonViewer.tsx
  * @description JSON 查看器基础组件：格式化 + 正则语法高亮 + 一键复制，支持 xs/sm/md/lg/xl 五档字号。
- * 数据为空时展示占位；不依赖高亮库，token 按类型上色；国际化文案取自 useUiLanguage。
+ * 默认空数据展示占位，可选展示 null；不依赖高亮库，token 按类型上色；国际化文案取自 useUiLanguage。
  * @author Lensgcx (GaoCangxiong)
  */
 
@@ -26,6 +26,8 @@ const SIZE_TEXT_CLASSES: Record<JsonViewerSize, string> = {
 interface JsonViewerProps {
   /** 待展示的 JSON 数据（对象 / 数组 / null / undefined） */
   data: Record<string, unknown> | unknown[] | null | undefined;
+  /** 是否将顶层 null 按有效 JSON 展示，默认 false（显示暂无数据）。 */
+  isNullVisibleState?: boolean;
   /** 内容区最大高度（CSS 长度），默认 '400px' */
   maxHeight?: string;
   /** 字号档位，默认 'sm' */
@@ -86,6 +88,7 @@ function renderHighlightedLine(line: string): React.ReactNode[] {
  */
 export const JsonViewer: React.FC<JsonViewerProps> = ({
   data,
+  isNullVisibleState = false,
   maxHeight = '400px',
   size = 'sm',
   className = '',
@@ -93,7 +96,7 @@ export const JsonViewer: React.FC<JsonViewerProps> = ({
   const [copied, setCopied] = useState(false);
   const { t } = useUiLanguage();
 
-  if (!data) {
+  if (data === undefined || (data === null && !isNullVisibleState)) {
     return (
       <div className="text-gray-500 italic py-4 text-center">{t('common.noData')}</div>
     );

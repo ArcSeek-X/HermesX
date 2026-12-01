@@ -15,6 +15,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - [新功能] HrsDatePicker 支持 format 与 valueFormat，分离输入显示与绑定格式；默认输出 yyyy-MM-dd 字符串，支持毫秒时间戳、严格文本解析、表单隐藏字段提交和按 format 推导时间粒度，复用 HrsDateRangePicker 的格式工具并同步 Demo、文档与测试。
 
+- [改进] HrsDateRangePicker 未传 valueFormat 时默认输出 yyyy-MM-dd 字符串，同步绑定类型、表单提交、Demo、文档及测试。
+
+- [文档] 完善 HrsDateRangePicker 目录各文件头注释、入参出参与核心流程说明，同步 README 清除/日历默认文案及测试断言。
+
+- [修复] 日期范围Demo恢复day/hour/minute/second粒度枚举并映射valueFormat，避免格式模板被误传入granularity；非受控绑定格式切换时立即回传当前范围，刷新JSON且保留内部时间，补充组件与页面回归测试。
+
+- [改进] 日期时间范围Demo显式设置valueFormat="yyyy-MM-dd"，右侧JsonViewer展示日期字符串，并保留选择器内部的时间编辑状态。
+
+- [修复] 日期范围Demo的右侧输出区始终使用JsonViewer，清空后仍展示可复制的null；中等宽度窗口保持左右布局，窄屏上下排列。JsonViewer新增可选isNullVisibleState参数，默认空数据行为保持不变。
+
+- [新功能] HrsDateRangePicker新增format与valueFormat，分离输入显示和绑定格式；默认绑定为yyyy-MM-dd字符串，支持自定义日期格式及毫秒时间戳，提供datetimeFormat转换方法、严格文本解析和联动Demo，同步迁移调用方与文档。
+
+- [改进] 日期时间范围Demo改为左右布局，右侧使用JsonViewer实时展示start/end输出及清除后的null，保留日期时间与时区信息。
+
+- [文档] 补齐HrsDatePicker、HrsDateRangePicker和HrsCheckbox组件README，统一作者与时间、输入输出参数表、尺寸、受控/非受控示例及当前实现边界，并同步最新日期字号与范围Demo说明。
+
+- [改进] 日期范围选择器禁用、只读及关闭清除示例在宽屏下以等宽三列同排展示，窄屏自动纵向排列。
+
+- [改进] 日期范围示例新增格式选项面板，支持切换粒度、12/24 小时制、隐藏时区与强制前导零，并展示带本机时区的日期时间范围。
+
+- [改进] 日期范围选择器示例页仅展示 xs / sm / md / lg 四种尺寸，移除单日选择器样式对照。
+
+- [新功能] 新增HrsDateRangePicker日期范围组件，沿用HrsDatePicker尺寸与交互样式，支持清除、起止范围、年份选择和双时间字段；补充组件说明、三语菜单及日期范围Demo。
+
 - [改进] JsonViewer 从 common 迁移至 basic 目录并按 basic 组件规范补充 index 出口；新增 size 参数（xs/sm/md/lg/xl，默认 sm）控制内容字号，复制按钮改用 HrsButton 并保留原有深色配色与定位。
 
 - [新功能] HrsDatePicker 显式支持 hideTimeZone / shouldForceLeadingZeros，并透传至 DatePicker 与弹层内 TimeField；Demo 页时间粒度示例新增对应开关。

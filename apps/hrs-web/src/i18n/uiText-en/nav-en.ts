@@ -6,6 +6,8 @@
 export const navEn = {
   'layout.nav.development.docsSearchConditions.title': 'Search Conditions',
   'layout.nav.development.docsSearchConditions.description': 'All controls and JSON data flow in one SearchConditions example',
+  'layout.nav.development.docsDateRangePicker.title': 'Date Range Picker',
+  'layout.nav.development.docsDateRangePicker.description': 'HrsDateRangePicker: date ranges, sizes, clearing, year and time selection',
   'layout.nav.development.docsDatePicker.title': 'Date Picker',
   'layout.nav.development.docsDatePicker.description': 'HrsDatePicker: sizes, clearing, disabled state and range limits',
   'layout.nav.alerts.title': 'Alerts',

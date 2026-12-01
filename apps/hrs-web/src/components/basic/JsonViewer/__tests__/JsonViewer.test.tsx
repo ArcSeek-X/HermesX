@@ -67,3 +67,20 @@ describe('JsonViewer', () => {
     expect(container.querySelector('.font-mono')).toHaveClass('text-sm');
   });
 });
+
+it('keeps the JSON viewer and copy action mounted for null when explicitly requested', () => {
+  const { rerender, container } = render(<JsonViewer data={{ start: '2026-12-07' }} isNullVisibleState />);
+  expect(container.querySelector('pre')).toHaveTextContent('2026-12-07');
+  rerender(<JsonViewer data={null} isNullVisibleState />);
+  expect(container.querySelector('pre')).toHaveTextContent(/^null$/);
+  expect(screen.getByRole('button', { name: '复制' })).toBeInTheDocument();
+  rerender(<JsonViewer data={{ start: '2026-12-08' }} isNullVisibleState />);
+  expect(container.querySelector('pre')).toHaveTextContent('2026-12-08');
+});
+
+it('retains the default empty placeholder for null and undefined', () => {
+  const { container, rerender } = render(<JsonViewer data={null} />);
+  expect(container.querySelector('pre')).toBeNull();
+  rerender(<JsonViewer data={undefined} isNullVisibleState />);
+  expect(container.querySelector('pre')).toBeNull();
+});
