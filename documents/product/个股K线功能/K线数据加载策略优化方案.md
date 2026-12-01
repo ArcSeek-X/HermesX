@@ -62,7 +62,7 @@
 
 - 后端默认条数、可选 `limit`、分页 `before_date`：在 `api/v1/endpoints/kline.py` 的 `PERIOD_DEFAULT_LIMITS` 与 `get_kline_endpoint` 落地，实际取数委托 `QuoteService.get_kline` → `data_provider/kline/transform.py` 的 `trim_rows`（按 `before_date` + `limit` 截断）与 `resample_rows`（5d 走 `_aggregate_fixed_chunk` 每 5 交易日合成；weekly/monthly/yearly 走 `_aggregate_calendar`；分钟线走 `_aggregate_intraday`）。
 - 5 日 K / 年 K 聚合：已通过 `resample_rows` 在数据源层完成，不再复用分钟线过滤逻辑。
-- 前端全量开关与左滑分页：`apps/hrs-web/src/pages/Stock/StockKLinePage/components/StockKLineChartPanel.tsx` 承接，全量开关仅 `5d/daily/weekly` 显示、默认关闭；左滑经 `onDataZoomBoundary` → `loadEarlierKLineHistory`，`HISTORY_PAGE_SIZE=250`、`MINUTE_KLINE_MAX_LIMIT=5000`。
+- 前端全量开关与左滑分页：`apps/hrs-web/src/pages/ProductMode/Stock/StockKLinePage/components/StockKLineChartPanel.tsx` 承接，全量开关仅 `5d/daily/weekly` 显示、默认关闭；左滑经 `onDataZoomBoundary` → `loadEarlierKLineHistory`，`HISTORY_PAGE_SIZE=250`、`MINUTE_KLINE_MAX_LIMIT=5000`。
 - `fetchKLine` 默认 `limit` 现为 `500`（非初稿的 `10000`），全量模式由面板显式传 `10000`。
 - 默认周期现为 `1m`（分时），非初稿隐含的 `daily`。
 

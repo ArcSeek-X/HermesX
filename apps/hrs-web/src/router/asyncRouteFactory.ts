@@ -21,7 +21,7 @@ export type RouteLoader = () => Promise<{ default: ComponentType }>;
 /**
  * 真源页面模块的懒加载导入映射（Vite 构建期静态收集）。
  * 键为相对本文件的 '../pages/<相对路径>.tsx'，与 manifest 中的 menuPagePath 字符串
- * （如 'pages/StockDashboardPage' 或嵌套路径 'pages/CodeTest/CodeTestPage'）经前缀 '../' 与后缀 '.tsx' 补全后一一对应。
+ * （如 'pages/ProductMode/Market/StockDashboardPage/StockDashboardPage' 或嵌套路径 'pages/CodeTest/CodeTestPage'）经前缀 '../' 与后缀 '.tsx' 补全后一一对应。
  * 支持 pages 下的多级子目录；测试目录和测试模块不参与页面映射或生产打包。
  */
 const pageModules = import.meta.glob([
@@ -33,7 +33,7 @@ const pageModules = import.meta.glob([
 ]);
 
 /**
- * 将真源中的 menuPagePath 字符串（如 'pages/StockDashboardPage'）解析为可执行的懒加载导入函数。
+ * 将真源中的 menuPagePath 字符串（如 'pages/ProductMode/Market/StockDashboardPage/StockDashboardPage'）解析为可执行的懒加载导入函数。
  * @param pagePath menuPagePath 字符串（不含 '../' 前缀与 '.tsx' 后缀）
  * @returns 懒加载导入函数；未命中返回 undefined
  */

@@ -123,11 +123,11 @@ vi.mock('@/api/market/stocks', async () => {
     stocksApi: { batchQuote: vi.fn(async () => []), batchTimeline: vi.fn(async () => []) },
   };
 });
-vi.mock('../Stock/StockKLinePage/components/RecentSearchStockList', () => ({
+vi.mock('../ProductMode/Stock/StockKLinePage/components/RecentSearchStockList', () => ({
   default: () => <div data-testid="recent-search-list" />,
 }));
 
-import StockKLinePage from '../Stock/StockKLinePage/StockKLinePage';
+import StockKLinePage from '../ProductMode/Stock/StockKLinePage/StockKLinePage';
 
 /** 探针：暴露当前 MemoryRouter 的 search，验证 URL 镜像的写入与擦除 */
 function LocationProbe() {

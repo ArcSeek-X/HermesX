@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 个股 K 线（StockKLinePage）前端走查脚本
 # 路由：域名 + /kline
-# 对应页面：apps/hrs-web/src/pages/StockKLinePage.tsx
+# 对应页面：apps/hrs-web/src/pages/ProductMode/Stock/StockKLinePage/StockKLinePage.tsx
 # 对应 API 层：apps/hrs-web/src/api/kline.ts
 #
 # 与后端脚本相同关键字的约定见 scripts/test_wt/test_wt.sh 顶部约定：
@@ -15,7 +15,7 @@ APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$APP_DIR" || { echo "[FAIL] 无法切换到 app 根目录: $APP_DIR" >&2; exit 1; }
 SRC_DIR="$APP_DIR/src"
 API_FILE="$SRC_DIR/api/kline.ts"
-PAGE_FILE="$SRC_DIR/pages/StockKLinePage.tsx"
+PAGE_FILE="$SRC_DIR/pages/ProductMode/Stock/StockKLinePage/StockKLinePage.tsx"
 
 emit_check() { printf '[CHECK] 前端|%s|%s|%s\n' "$1" "$2" "$3"; }
 

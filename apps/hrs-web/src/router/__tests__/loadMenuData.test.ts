@@ -15,7 +15,7 @@ function tree(code: string): NavMenuNode[] {
     menuVisible: true, menuSort: 0, menuStatus: 1 as const };
   return [{ ...common, menuCode: code, menuName: code, menuType: 'module', children: [
     { ...common, menuCode: `${code}-page`, menuName: code, menuType: 'page',
-      menuRoutePath: `/${code}`, menuPagePath: 'pages/HomePage' },
+      menuRoutePath: `/${code}`, menuPagePath: 'pages/ProductMode/HomePage' },
   ] }];
 }
 

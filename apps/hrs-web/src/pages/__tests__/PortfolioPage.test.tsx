@@ -20,7 +20,7 @@ import type { DecisionSignalItem } from '../../types/decisionSignals';
 // 决策信号项类型
 // 语言存储键
 // 被测页面
-import PortfolioPage from '../Trading/PortfolioPage/PortfolioPage';
+import PortfolioPage from '../ProductMode/Trading/PortfolioPage/PortfolioPage';
 
 // 用 vi.hoisted 在 mock 之前创建可被外部引用的共享 mock：
 // 把决策信号 API（list/getLatest）与组合 API 的全部方法替换成可控 mock，

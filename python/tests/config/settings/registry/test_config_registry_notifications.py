@@ -410,7 +410,7 @@ class TestP5ReportImageAndWechatFormFieldsRegistered(_TestP5ReportImageAndWechat
             self.assertEqual(WEB_SETTINGS_PENDING_EXPOSURE[key], "P5", key)
             self.assertNotIn(key, registered, f"{key} 归属/行为未定，不得先注册")
         # 归属冲突不会因为“注册了”而自然消失：通用卡片列表仍只按隐藏集过滤。
-        settings_source = (self._ROOT / "apps/hrs-web/src/pages/SettingsPage.tsx").read_text(encoding="utf-8")
+        settings_source = (self._ROOT / "apps/hrs-web/src/pages/ProductMode/SettingsPage.tsx").read_text(encoding="utf-8")
         self.assertIn("VISION_MODEL", settings_source)
 
     def test_schema_response_includes_p5_fields(self) -> None:

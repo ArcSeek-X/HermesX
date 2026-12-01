@@ -74,7 +74,7 @@ vi.mock('@/api/market/kline', async () => {
 });
 
 // 最近搜索列表有独立测试；页面功能走查中隔离它及其落库请求，避免干扰页面行为断言
-vi.mock('../Stock/StockKLinePage/components/RecentSearchStockList', () => ({
+vi.mock('../ProductMode/Stock/StockKLinePage/components/RecentSearchStockList', () => ({
   default: () => <div data-testid="recent-search-list" />,
 }));
 vi.mock('@/api/market/recentSearch', () => ({
@@ -83,7 +83,7 @@ vi.mock('@/api/market/recentSearch', () => ({
   clearRecentSearch: () => Promise.resolve(),
 }));
 
-import StockKLinePage from '../Stock/StockKLinePage/StockKLinePage';
+import StockKLinePage from '../ProductMode/Stock/StockKLinePage/StockKLinePage';
 
 /** 包裹页面必需的 Provider 后渲染（功能走查不联网、不依赖真实后端）。
  *  页面使用 useSearchParams/useNavigate，需 MemoryRouter 提供路由上下文。 */

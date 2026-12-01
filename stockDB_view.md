@@ -756,7 +756,7 @@ for p in prefixes:
 | 项 | 值 |
 |---|---|
 | K 线页面 | `apps/hrs-web/src/pages/StockDataViewPage.tsx`，路由 `/stock/kline`（原有页面，数据源可配） |
-| 数据源配置页 | `apps/hrs-web/src/pages/SettingsPage`（或子页），路由 `/settings` 下「数据源」Tab（新增） |
+| 数据源配置页 | `apps/hrs-web/src/pages/ProductMode/SettingsPage`（或子页），路由 `/settings` 下「数据源」Tab（新增） |
 | 菜单 | K 线：`productModel` → `menuId: 'stockData'`；配置：复用既有 `/settings` 菜单 |
 | i18n | `layout.nav.stockData.title` / `.description` + 新增「数据源设置」相关 key |
 | API | `apps/hrs-web/src/api/stockdb.ts`（或并入既有 kline API 模块） |

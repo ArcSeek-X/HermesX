@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 // 测试框架：beforeEach/describe/it/vi/expect
 // 被测页面组件
-import StockScreeningPage from '../StockScreeningPage';
+import StockScreeningPage from '../ProductMode/StockScreeningPage';
 
 // 用 vi.hoisted 在 mock 之前创建可被外部引用的共享 mock：
 // 把 AlphaSift 适配层 API 与路由跳转都替换成可控 mock。

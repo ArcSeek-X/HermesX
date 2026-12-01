@@ -11,7 +11,7 @@ export type AsyncRouteNode = {
   routerName?: string;
   /** 浏览器路径；注入时去掉前导 '/' 作为受保护布局的子路由路径。 */
   routerPath: string;
-  /** 页面模块相对路径（如 'pages/HomePage'），来自 menuPagePath；redirect 节点为空字符串。 */
+  /** 页面模块相对路径（如 'pages/ProductMode/HomePage'），来自 menuPagePath；redirect 节点为空字符串。 */
   routerPagePath: string;
   /** 节点渲染方式，决定生成 lazy 页面还是 loader 重定向。 */
   routerType: RouteType;

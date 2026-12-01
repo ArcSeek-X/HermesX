@@ -82,7 +82,7 @@ navigate(`/stock/kline?stockCode=${encodeURIComponent(code)}`);
 
 ## 三、K 线页消费逻辑
 
-组件：`apps/hrs-web/src/pages/Stock/StockKLinePage/StockKLinePage.tsx`。
+组件：`apps/hrs-web/src/pages/ProductMode/Stock/StockKLinePage/StockKLinePage.tsx`。
 
 <a id="sec-3-1"></a>
 
@@ -121,10 +121,10 @@ navigate(`/stock/kline?stockCode=${encodeURIComponent(code)}`);
 | --- | --- | --- | --- |
 | 自选股列表（点股票名） | `pages/WatchlistPage/components/WatchlistStockTable.tsx` | `?stockCode=` | ✅ 已统一 |
 | 顶栏全局股票搜索 | `components/layout/ShellHeader.tsx` | `?stockCode=` | ✅ 已统一 |
-| 信号扫描结果行 | `pages/Discover/ScannerPage/components/ScannerResultRow.tsx` | `?stockCode=` | ✅ 已统一 |
-| 尾盘选股卡片 | `pages/Discover/EodPickerPage/components/EodStockCard.tsx` | `?stockCode=` | ✅ 已统一 |
-| 股票度量视图（代码 / 名称列） | `pages/Stock/StockMetricViewPage/components/stockMetricViewColumns.tsx` | `?stockCode=`（`buildStockKlinePath` 复用 `normalizeStockCode`，href 与 navigate 共用） | ✅ 已统一 |
-| 设置页「查看股票数据」 | `pages/SettingsPage.tsx` | 无 code（通用入口） | ➖ 合理保留 |
+| 信号扫描结果行 | `pages/ProductMode/Discover/ScannerPage/components/ScannerResultRow.tsx` | `?stockCode=` | ✅ 已统一 |
+| 尾盘选股卡片 | `pages/ProductMode/Discover/EodPickerPage/components/EodStockCard.tsx` | `?stockCode=` | ✅ 已统一 |
+| 股票度量视图（代码 / 名称列） | `pages/ProductMode/Stock/StockMetricViewPage/components/stockMetricViewColumns.tsx` | `?stockCode=`（`buildStockKlinePath` 复用 `normalizeStockCode`，href 与 navigate 共用） | ✅ 已统一 |
+| 设置页「查看股票数据」 | `pages/ProductMode/SettingsPage.tsx` | 无 code（通用入口） | ➖ 合理保留 |
 
 <a id="sec-5"></a>
 

@@ -73,6 +73,12 @@ HermesX/
 │   ├── hrs-web/                   # 网页与桌面复用界面
 │   │   ├── package.json / package-lock.json
 │   │   ├── src/                   # api、router、pages、components、stores、locales
+│   │   │   └── pages/
+│   │   │       └── ProductMode/  # 产品页面归集；原页面 URL 不变
+│   │   │           ├── Emotion/ / Market/ / News/ / Stock/ / Trading/ / Discover/
+│   │   │           ├── HomePage.tsx / reviewPage.tsx / ChatPage.tsx
+│   │   │           ├── AlertsPage.tsx / BacktestPage.tsx / DecisionSignalsPage.tsx
+│   │   │           └── SettingsPage.tsx / StockScreeningPage.tsx / TokenUsagePage.tsx
 │   │   └── public/ / tests/ / e2e/
 │   └── hrs-desktop/               # Electron、安装和更新
 │       ├── package.json / package-lock.json

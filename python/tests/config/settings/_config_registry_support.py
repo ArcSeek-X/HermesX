@@ -721,7 +721,7 @@ class _TestP6LlmChannelSwitchStaysPendingFixture:
         with patch.dict(os.environ, preserved, clear=True):
             return Config._load_from_env()
     def _settings_page_source(self) -> str:
-        return (self._ROOT / "apps/hrs-web/src/pages/SettingsPage.tsx").read_text(encoding="utf-8")
+        return (self._ROOT / "apps/hrs-web/src/pages/ProductMode/SettingsPage.tsx").read_text(encoding="utf-8")
 
 
 class _TestWebUiFieldLocalizationCoverageFixture:

@@ -24,7 +24,7 @@ import type { RunFlowSnapshot } from '../../types/runFlow';
 // 报告语言工具（getReportText 取报告文本、normalizeReportLanguage 规整语言）
 // 语言存储键
 // 被测页面
-import HomePage from '../reviewPage';
+import HomePage from '../ProductMode/reviewPage';
 
 const render = (ui: ReactElement) => renderComponent(
   <KeepAlive activeCacheKey="review">{ui}</KeepAlive>,

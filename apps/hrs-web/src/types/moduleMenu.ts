@@ -24,7 +24,7 @@ export type NavMenuNode = {
   menuType: MenuType;
   /** 浏览器路径；仅 page 节点用于注册动态路由，分组可省略。 */
   menuRoutePath?: string;
-  /** 页面模块相对路径（如 'pages/HomePage'）；仅 page 节点需要，供懒加载解析。 */
+  /** 页面模块相对路径（如 'pages/ProductMode/HomePage'）；仅 page 节点需要，供懒加载解析。 */
   menuPagePath?: string;
   /** 图标白名单键（如 'Home'）；未命中时侧栏显示空图标。 */
   menuIcon?: string;

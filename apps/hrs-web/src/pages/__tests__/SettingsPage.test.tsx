@@ -18,7 +18,7 @@ import type { SetupStatusResponse } from '../../types/systemConfig';
 // Web 构建信息解析工具
 // 系统配置设置状态响应类型
 // 被测页面
-import SettingsPage from '../SettingsPage';
+import SettingsPage from '../ProductMode/SettingsPage';
 
 // 用 vi.hoisted 在 mock 之前创建可被外部引用的共享 mock：
 // 覆盖分析 API、系统配置 API、AlphaSift API、桌面端更新 API、设置 store 动作、hooks（useAuth/useSystemConfig）、

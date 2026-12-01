@@ -90,11 +90,11 @@ vi.mock('@/api/market/recentSearch', () => ({
   clearRecentSearch: (...args: unknown[]) => clearMock(...args),
 }));
 
-vi.mock('../Stock/StockKLinePage/components/RecentSearchStockList', () => ({
+vi.mock('../ProductMode/Stock/StockKLinePage/components/RecentSearchStockList', () => ({
   default: () => <div data-testid="recent-search-list" />,
 }));
 
-import StockKLinePage from '../Stock/StockKLinePage/StockKLinePage';
+import StockKLinePage from '../ProductMode/Stock/StockKLinePage/StockKLinePage';
 
 /** 构造一份规范 camelCase 行情信息（与 StockQuoteCore 一致） */
 function makeStockInfo() {

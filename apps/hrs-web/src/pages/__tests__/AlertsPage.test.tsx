@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 // 测试框架：beforeEach/describe/it/vi/expect
 // 被测页面组件
-import AlertsPage from '../AlertsPage';
+import AlertsPage from '../ProductMode/AlertsPage';
 
 // 用 vi.hoisted 在 mock 之前创建可被外部引用的共享 mock：
 // 把告警 API 的全部方法替换成可控 mock，便于在用例里注入响应、断言调用参数

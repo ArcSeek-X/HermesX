@@ -17,7 +17,7 @@ import type { Message, ProgressStep } from '../../stores/agentChatStore';
 // 历史 API（本文件 mock 其 getDetail）
 // 聊天 store 的类型：消息与进度步骤
 // 被测页面
-import ChatPage from '../ChatPage';
+import ChatPage from '../ProductMode/ChatPage';
 // 从消息文本中解析股票代码的工具函数（部分用例做纯函数单测）
 
 // 创建一个可手动控制完成时机的 Promise（deferred，含 resolve/reject），用于模拟异步/乱序请求

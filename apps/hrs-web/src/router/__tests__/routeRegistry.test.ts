@@ -19,7 +19,7 @@ const sampleData = vi.hoisted(() =>
       routerKey: 'home',
       routerName: '首页',
       routerPath: '/home',
-      routerPagePath: 'pages/Home/HomePage',
+      routerPagePath: 'pages/ProductMode/HomePage',
       routerType: 'page',
       routerDescription: '',
     },

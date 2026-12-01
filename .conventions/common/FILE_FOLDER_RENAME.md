@@ -94,7 +94,7 @@
 
 > **特殊规则（覆盖通用组件规则）**：`pages/` 下的文件与子文件夹一律 **camelCase（首字母小写驼峰）且以 `Page` 结尾**，**不采用 PascalCase**。原因：页面需与路由注册对应，统一 camelCase + `Page` 后缀便于识别与路由匹配。
 
-- **新建文件**：页面 = `camelCase + Page` 的 `.tsx`，强制。例：`pages/reviewPage.tsx`、`pages/loginPage.tsx`、`pages/errorPage.tsx`。
+- **新建文件**：页面 = `camelCase + Page` 的 `.tsx`，强制。例：`pages/ProductMode/reviewPage.tsx`、`pages/loginPage.tsx`、`pages/errorPage.tsx`。
 - **新建子文件夹**：页面协同目录（页面需私有子组件 / 样式）同样 **camelCase + Page**，内部页面文件仍 `xxxPage.tsx`；其私有子组件按组件规则用 PascalCase。例：文件夹 `pages/loginPage/`，内部 `pages/loginPage/loginPage.tsx` + 私有组件 `pages/loginPage/components/LoginForm.tsx`。
 - 路由页一律**命名导出**，禁止 default export。
 

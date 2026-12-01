@@ -306,9 +306,9 @@ blacklist 意味着新页面默认进缓存，新增页面时确认：
 | `src/components/layout/Shell.tsx` | 1 行：`RouteOutletBoundary` → `KeepAliveOutlet` |
 | `src/components/layout/Main.tsx` | 提供 `ScrollContainerContext`（约 8 行） |
 | `src/main.tsx` | 移除 `<StrictMode>`（库开发模式不兼容），附头注释说明 |
-| `src/pages/reviewPage.tsx` | `useKeepAliveContext().active` 控制 `enabled` |
-| `src/pages/Market/StockDashboardPage/StockDashboardPage.tsx` | interval 受 `active` 门控 |
-| `src/pages/News/LiveNewsPage/LiveNewsPage.tsx` | `useLiveNews` 增加 `enabled` 参数并门控 |
+| `src/pages/ProductMode/reviewPage.tsx` | `useKeepAliveContext().active` 控制 `enabled` |
+| `src/pages/ProductMode/Market/StockDashboardPage/StockDashboardPage.tsx` | interval 受 `active` 门控 |
+| `src/pages/ProductMode/News/LiveNewsPage/LiveNewsPage.tsx` | `useLiveNews` 增加 `enabled` 参数并门控 |
 | `src/pages/ErrorPage/RouteBoundary.tsx` | 补充注释：`RouteOutletBoundary` 在缓存场景下禁用（`Outlet` 无法固化已捕获元素） |
 | `documents/CHANGELOG.md` | `[Unreleased]` 追加一条 |
 

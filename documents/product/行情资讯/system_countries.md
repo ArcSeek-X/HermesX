@@ -229,7 +229,7 @@ CREATE INDEX ix_sys_dict_countries_active ON sys_dict_countries (is_active);
 | `src/application/intelligence/intelligence_service.py` | **移除** `list_calendar_countries` 与内存缓存；内部如需国家列表改调 `SystemDictService` |
 | `apps/hrs-web/src/api/systemCountries.ts` | **新增** `getSystemCountries()` |
 | `apps/hrs-web/src/hooks/useSystemCountries.ts` | **新增/改造** 国家字典 hook |
-| `apps/hrs-web/src/pages/Stock/StockMetricViewPage/components/StockMetricViewFilterBar.tsx` | 改用新 hook |
+| `apps/hrs-web/src/pages/ProductMode/Stock/StockMetricViewPage/components/StockMetricViewFilterBar.tsx` | 改用新 hook |
 | `apps/hrs-web/src/components/common/LiveCalendar/LiveCalendarFilter.tsx` | 改用新 hook |
 | `documents/product/行情资讯/Live-calendar.md` | 同步 §2/§7：国家字典来源改为 system 字典，旧端点移除 |
 

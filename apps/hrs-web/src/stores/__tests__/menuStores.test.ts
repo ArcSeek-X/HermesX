@@ -19,7 +19,7 @@ const node = (menuCode: string, overrides: Partial<NavMenuNode> = {}): NavMenuNo
   menuSort: 0,
   menuStatus: 1,
   menuRoutePath: `/${menuCode}`,
-  menuPagePath: 'pages/HomePage',
+  menuPagePath: 'pages/ProductMode/HomePage',
   auth: 'protected',
   ...overrides,
 });
@@ -62,7 +62,7 @@ describe('菜单与路由统一节点集成', () => {
     useRouterStore.getState().buildAsyncRouterData();
     expect(useRouterStore.getState().asyncRouteData.map((n) => n.routerKey)).toEqual(['kline', 'watchlist', 'docs']);
     expect(useRouterStore.getState().asyncRouteData[0]).toMatchObject({
-      routerPath: '/kline', routerName: 'kline', routerPagePath: 'pages/HomePage', auth: 'protected',
+      routerPath: '/kline', routerName: 'kline', routerPagePath: 'pages/ProductMode/HomePage', auth: 'protected',
     });
     vi.resetModules();
     expect((await import('../RouterStore')).useRouterStore.getState().asyncRouteData).toHaveLength(3);

@@ -264,12 +264,14 @@ flowchart TD
 | 环节 | 实现约束 |
 | --- | --- |
 | 文件收集 | `../pages/**/*.tsx`，排除 __tests__、tests、test/spec 文件 |
-| 标识补全 | `pages/HomePage` → `../pages/HomePage.tsx` |
+| 标识补全 | `pages/ProductMode/HomePage` → `../pages/ProductMode/HomePage.tsx` |
 | 组件导出 | 页面必须 default export React 组件 |
 | 服务端数据 | 只能引用前端已发布页面标识，不能下发任意 JS 导入地址 |
 | 路径未命中 | resolvePageImporter 返回 undefined；工厂当前使用非空断言调用，实际会在加载时报错 |
 | 元数据 | routerName/routerDescription 写入 handle；名称可为国际化键 |
 | 页面缓存 | KeepAliveOutlet 保留挂载后的页面实例，不保存菜单定义 |
+
+产品页面归集在 `pages/ProductMode/`，例如首页的 `menuPagePath` 为 `pages/ProductMode/HomePage`。目录层级只决定页面模块的加载路径，不参与 URL 拼接；现有 `menuRoutePath` 保持不变。迁移页面时同步更新 manifest、接口菜单数据中的页面标识及调用方，不保留旧路径转发文件。
 
 不能把 TypeScript 非空断言当作运行时页面存在性校验。新增 page 时应核对 menuPagePath 对应文件及 default export；当前 API 校验路径格式，不确认文件存在。
 

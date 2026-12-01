@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLanguageProvider } from '../../contexts/UiLanguageContext';
-import ScannerPage from '../Discover/ScannerPage/ScannerPage';
+import ScannerPage from '../ProductMode/Discover/ScannerPage/ScannerPage';
 
 /**
  * 信号扫描页面冒烟：覆盖「配置 -> 提交任务 -> 轮询增量结果 -> 取消」主链路。

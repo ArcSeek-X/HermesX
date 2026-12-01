@@ -47,7 +47,7 @@ class MenuApiIntegrationTest {
         var data=new LinkedHashMap<String,Object>(Map.of("menuCode",code,"menuName",name,"menuType",type,"menuParentId",parent));
         if (type.equals("page")) {
             data.put("menuRoutePath","/"+code);
-            data.put("menuPagePath","pages/HomePage");
+            data.put("menuPagePath","pages/ProductMode/HomePage");
         }
         return data;
     }

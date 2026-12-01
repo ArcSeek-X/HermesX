@@ -27,7 +27,7 @@ import type {
 } from '../../types/decisionSignals';
 // 股票索引项类型
 // 被测页面
-import DecisionSignalsPage from '../DecisionSignalsPage';
+import DecisionSignalsPage from '../ProductMode/DecisionSignalsPage';
 
 // 股票索引的运行时状态（被 useStockIndex 的 mock 返回），用例间可被重新赋值
 let stockIndexState: {

@@ -34,7 +34,7 @@ Tailwind 版本：v4.3.3（CSS-First，通过 `src/style/index.css` 的 `@config
 | --- | --- |
 | `src/components/basic/Toast.tsx` | `bg-surface-2`、`hover:bg-surface-2`、`bg-surface-2/60` |
 | `src/components/common/InlineTipCard.tsx` | `hover:bg-surface-2`、`bg-surface-2/60` |
-| `src/pages/TokenUsagePage.tsx` | `bg-surface-2/70`（表头背景） |
+| `src/pages/ProductMode/TokenUsagePage.tsx` | `bg-surface-2/70`（表头背景） |
 
 **但：`--surface-1/2/3` 三个变量只在 `src/style/palette-viewer.html` 中定义**（独立静态预览页，不在构建链路），`palette.css` 与 `global.scss` 均未定义。
 

@@ -5,7 +5,7 @@ import { UiLanguageProvider } from '../../contexts/UiLanguageContext';
 // 测试框架：beforeEach/describe/it/vi/expect
 // 国际化 Provider：本页面支持中英文文案，需要包裹以触发文案切换
 // 被测页面组件
-import TokenUsagePage from '../TokenUsagePage';
+import TokenUsagePage from '../ProductMode/TokenUsagePage';
 
 // 用 vi.hoisted 在 mock 之前创建可被外部引用的共享 mock：
 // 把 api/index 的默认导出里 get 方法替换成可控 mock，用于断言请求 URL/参数并注入响应

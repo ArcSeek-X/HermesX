@@ -405,7 +405,7 @@ sina_limit = min(limit, 1000)  # 避免 datalen 超过 1000 触发反爬
 
 ## 六、前端：主页面与状态持久化
 
-**文件**：`apps/hrs-web/src/pages/Stock/StockKLinePage/StockKLinePage.tsx`
+**文件**：`apps/hrs-web/src/pages/ProductMode/Stock/StockKLinePage/StockKLinePage.tsx`
 
 ### <a id="sec-6-1"></a>6.1 页面结构
 
@@ -517,7 +517,7 @@ export function useWindowWidth(debounceMs = 150): number {
 | 新建 | `apps/hrs-web/src/components/kline/KLineChart.tsx` | K 线图组件（网格布局 + 时间轴 + 坐标轴） |
 | 新建 | `apps/hrs-web/src/components/kline/StockInfoHeader.tsx` | 股票信息头部 |
 | 新建 | `apps/hrs-web/src/components/kline/PeriodSelector.tsx` | 周期选择器 |
-| 新建 | `apps/hrs-web/src/pages/Stock/StockKLinePage/StockKLinePage.tsx` | 主页面 |
+| 新建 | `apps/hrs-web/src/pages/ProductMode/Stock/StockKLinePage/StockKLinePage.tsx` | 主页面 |
 | 新建 | `apps/hrs-web/src/hooks/useWindowWidth.ts` | 窗口宽度监听 Hook |
 | 修改 | `api/v1/router.py` | 注册 kline 路由 |
 | 修改 | `apps/hrs-web/src/App.tsx` | 添加路由 `/stock/kline` |

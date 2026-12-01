@@ -6,7 +6,7 @@ import { UiLanguageProvider } from '../../contexts/UiLanguageContext';
 // 测试框架
 // 国际化 Provider 与语言存储键（用于在用例里切换到英文 UI）
 // 被测页面组件
-import BacktestPage from '../BacktestPage';
+import BacktestPage from '../ProductMode/BacktestPage';
 
 // 用 vi.hoisted 在 mock 之前创建可被外部引用的共享 mock：
 // 把回测 API 的四个方法替换成可控 mock，便于注入响应、断言调用参数

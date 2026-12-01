@@ -51,8 +51,8 @@
 <a id="a-命名与路由已落地"></a>
 ## A. 命名与路由（已落地）
 
-- `apps/hrs-web/src/router/manifest.ts`：`menuId: 'scanner'` / `routePath: '/discover/scanner'` / `menuPagePath: 'pages/Discover/ScannerPage/ScannerPage'`，`auth: 'protected'`（菜单已登记，无需改动）。
-- 页面文件：`apps/hrs-web/src/pages/Discover/ScannerPage/ScannerPage.tsx` + `components/ScannerResultRow.tsx`。
+- `apps/hrs-web/src/router/manifest.ts`：`menuId: 'scanner'` / `routePath: '/discover/scanner'` / `menuPagePath: 'pages/ProductMode/Discover/ScannerPage/ScannerPage'`，`auth: 'protected'`（菜单已登记，无需改动）。
+- 页面文件：`apps/hrs-web/src/pages/ProductMode/Discover/ScannerPage/ScannerPage.tsx` + `components/ScannerResultRow.tsx`。
 - i18n：`scanner.*` 命名空间，三语（`uiText-zh.ts` / `uiText-zh-Hant.ts` / `uiText-en.ts`）同步；`layout.nav.scanner.title/description` 已更新为「信号扫描」。
 - 后端：`src/domain/analysis/scanner_indicators.py`（信号纯函数）、`src/application/decision/signal_scanner_service.py`（编排）、`api/v1/endpoints/scanner.py`（`/api/v1/scanner`）。
 

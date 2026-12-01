@@ -101,12 +101,12 @@
 |---|---|---|---|
 | 功能 / 菜单 | 股票度量视图（Stock Metric View）· 全市场查询与筛选 | 修改 | `menuId: stockMetricView`，中文标题为「股票度量视图」，英文标题为 `Stock Metric View` |
 | 页面路由 | `/stock/stockMetricView` | 修改 | 同步改 `routePath` / `menuId` / `menuPagePath` / 三语 i18n 键；不新增菜单项，不做旧路由重定向（功能未上线） |
-| 前端页面 | `apps/hrs-web/src/pages/Stock/StockMetricViewPage/` | 修改 | 填充空壳 |
+| 前端页面 | `apps/hrs-web/src/pages/ProductMode/Stock/StockMetricViewPage/` | 修改 | 填充空壳 |
 | 前端 API 模块 | `apps/hrs-web/src/api/stockMetricView.ts` | 新增 | **定名 `stockMetricView.ts`**，导出 `stockMetricViewApi.query / exportCsv`（**无 `getColumns`**） |
 | 前端类型真源 | `apps/hrs-web/src/types/stock.ts` | 修改 | **只新增** `StockMetricViewSupportedMarket = Extract<MarketLocale, 'cn' \| 'hk' \| 'us'>`（与 `AlertSupportedMarket` 同款），不新增第二套市场枚举、不改动既有类型 |
 | 前端视图类型 | `apps/hrs-web/src/types/stockMetricView.ts` | 新增 | 行 / 筛选 / 分页类型；`import type` 引用 `stock.ts`，标准字段 `Pick<StockQuoteCore, ...>` 精确组合，**不重定义任何股票字段或市场类型**（[§5.4](#sec-5-4)） |
 | 前端 Hook | `apps/hrs-web/src/hooks/useStockMetricView.ts` | 新增 | 领域状态与请求编排 |
-| 前端列定义 | `pages/Stock/StockMetricViewPage/components/stockMetricViewColumns.tsx` | 新增 | 静态 `TableColumnDef<StockMetricViewRow>[]` |
+| 前端列定义 | `pages/ProductMode/Stock/StockMetricViewPage/components/stockMetricViewColumns.tsx` | 新增 | 静态 `TableColumnDef<StockMetricViewRow>[]` |
 | API 前缀 | `/api/v1/stock-metric` | 新增 | 端点文件 `api/v1/endpoints/stock_metric.py`，仅 2 个端点 |
 | 表 | `stock_metric_period`、`stock_metric_daily`、`stock_metric_calc_run` | 新增 | 存指标事实 / 派生值，避免与 `stock_daily` 语义重叠 |
 | 模型 / 仓储 | `models/stock_metric.py`、`repositories/stock_metric_repo.py` | 新增 | 挂既有 `src/infrastructure/persistence/` |
@@ -209,10 +209,10 @@
 | 表格 | `apps/hrs-web/src/components/basic/Table/Table.tsx` | `TableColumnDef<T>` 需 `key/title/minWidth/defaultWidth`，支持 `allowsSorting/render`；`TableProps` 支持 `sortDescriptor/onSortChange/isLoading/renderEmptyState/pagination` |
 | 卡片容器 | `apps/hrs-web/src/components/common/Card/AnimCard/AnimCard.tsx` | 默认导出 `AnimCard`，经 `Card/index.ts` 聚合进 `@components` 裸桶；`AnimCardProps` 含 `ordinal` / `variant` / `gradientBackground` / `onClick` / `tooltip` / `className` / `style` / `id` |
 | 裸桶导出 | `apps/hrs-web/src/components/index.ts` | 只聚合 `basic/` 与 `common/`；**`Table`、`EmptyState` 未进裸桶**，须按 `@components/basic/Table`、`@components/basic/EmptyState` 引入 |
-| 查询条件范式 | `pages/Discover/EodPickerPage/EodPickerPage.tsx:170-297` | `FilterCard` 为页面内联组件；筛选条件 `localStorage` 持久化见 `:315-334` |
+| 查询条件范式 | `pages/ProductMode/Discover/EodPickerPage/EodPickerPage.tsx:170-297` | `FilterCard` 为页面内联组件；筛选条件 `localStorage` 持久化见 `:315-334` |
 | Hook 范式 | `hooks/usePortfolioSignals.ts`、`hooks/useWatchlist.ts` | `requestId` 竞态守卫、`mountedRef` 防卸载写入、领域命名返回值 |
 | API 范式 | `api/stocks.ts`、`api/scanner.ts`、`api/eodPicker.ts` | `export const xxxApi = { async fn }` 直调 `apiClient`；响应 `toCamelCase` 幂等归一化 |
-| 表格组合参照 | `pages/Trading/PortfolioPage/components/PortfolioTablePanel.tsx` | `AnimCard` 包表格、排序状态在面板 / hook、列定义抽离 |
+| 表格组合参照 | `pages/ProductMode/Trading/PortfolioPage/components/PortfolioTablePanel.tsx` | `AnimCard` 包表格、排序状态在面板 / hook、列定义抽离 |
 | i18n | `i18n/uiText-zh.ts`（唯一键真源） | 三语同改同序，键前缀 `stockMetricView.` |
 
 > 【强制】数值区间用双 `HrsNumberField`，CSV 导出在服务端自行实现，不引入新 UI 库。
@@ -542,7 +542,7 @@ CREATE UNIQUE INDEX ux_stock_metric_run_uniq
 
 ### 7.2 前端列定义与列头清单
 
-**规定**：【强制】表格列写成 `apps/hrs-web/src/pages/Stock/StockMetricViewPage/components/stockMetricViewColumns.tsx` 中的静态 `TableColumnDef<StockMetricViewRow>[]`，每项必填 `key` / `title` / `minWidth` / `defaultWidth`，可排序列设 `allowsSorting: true`；`key` 必须是 `StockMetricViewRow` 的字段名；`title` 由 `t('stockMetricView.column.*')` 生成。列定义逐项写全（不用元数据数组 + 通用 render 分发隐式生成），单元格渲染提取为同文件命名函数供各列引用，暂不做工厂化收敛；市场可用性写在每项 `markets` 字段上，切换市场时据此裁剪。
+**规定**：【强制】表格列写成 `apps/hrs-web/src/pages/ProductMode/Stock/StockMetricViewPage/components/stockMetricViewColumns.tsx` 中的静态 `TableColumnDef<StockMetricViewRow>[]`，每项必填 `key` / `title` / `minWidth` / `defaultWidth`，可排序列设 `allowsSorting: true`；`key` 必须是 `StockMetricViewRow` 的字段名；`title` 由 `t('stockMetricView.column.*')` 生成。列定义逐项写全（不用元数据数组 + 通用 render 分发隐式生成），单元格渲染提取为同文件命名函数供各列引用，暂不做工厂化收敛；市场可用性写在每项 `markets` 字段上，切换市场时据此裁剪。
 
 前端列定义与后端 `STOCK_METRIC_FIELDS` 注册表共用同一套 `key`；新增列必须同改两处并更新三语 i18n；列元数据（单位、来源、口径、市场可用性）作为静态常量随列定义一起维护。
 
@@ -867,7 +867,7 @@ export interface StockMetricViewResultDef {
 types/stock.ts ─────────────────────────────┐ (MarketLocale / StockQuoteCore)
    └── types/stockMetricView.ts ─────────────┤ (行 / 筛选 / 分页类型)
                                            ▼
-pages/Stock/StockMetricViewPage/StockMetricViewPage.tsx   (page：组装与布局)
+pages/ProductMode/Stock/StockMetricViewPage/StockMetricViewPage.tsx   (page：组装与布局)
    ├── pages/.../components/*                       (components：纯展示 + 受控交互)
    │      └── stockMetricViewColumns.tsx              (静态 TableColumnDef[] + 列元数据)
    └── hooks/useStockMetricView.ts                    (useXXXXX：状态、请求、竞态、持久化)
@@ -877,8 +877,8 @@ pages/Stock/StockMetricViewPage/StockMetricViewPage.tsx   (page：组装与布�
 
 | 层 | 目录 / 文件 | 职责 | 依赖 | 约束 |
 |---|---|---|---|---|
-| `page` | `pages/Stock/StockMetricViewPage/StockMetricViewPage.tsx` | 页面骨架、区域编排、把 hook 返回值分发给子组件 | `components` + `useStockMetricView` | 【强制】不写请求逻辑、不内联列定义 |
-| `components` | `pages/Stock/StockMetricViewPage/components/` | 查询条件区、指标表格、导出按钮、口径提示；静态列定义 | 仅 `props` + 列常量 + 类型真源 | 【强制】不直接调用 `apiClient`，不持有业务请求状态 |
+| `page` | `pages/ProductMode/Stock/StockMetricViewPage/StockMetricViewPage.tsx` | 页面骨架、区域编排、把 hook 返回值分发给子组件 | `components` + `useStockMetricView` | 【强制】不写请求逻辑、不内联列定义 |
+| `components` | `pages/ProductMode/Stock/StockMetricViewPage/components/` | 查询条件区、指标表格、导出按钮、口径提示；静态列定义 | 仅 `props` + 列常量 + 类型真源 | 【强制】不直接调用 `apiClient`，不持有业务请求状态 |
 | `useXXXXX` | `src/hooks/useStockMetricView.ts` | `filterList` / 排序 / 分页状态、请求编排、`requestId` 竞态守卫、`localStorage` 持久化 | `api/stockMetricView.ts` + 类型真源 | 【强制】不返回 JSX；不反向依赖页面 / 列定义；返回值用领域命名 + `UseStockMetricViewResult` |
 | `api` | `src/api/stockMetricView.ts` | `stockMetricViewApi.query / exportCsv`；camelCase 响应原样透传（**禁止二次 `toCamelCase`**，会破坏 `peRatioTTM` 等连续大写字段）；仅做 `id` 拼接与 `industry: null` 归一 | `apiClient` + 类型真源 | 【强制】不含 UI 状态、不返回列定义、不缓存业务结果 |
 
@@ -908,10 +908,10 @@ pages/Stock/StockMetricViewPage/StockMetricViewPage.tsx   (page：组装与布�
 | `src/api/stockMetricView.ts` | 新增 | `stockMetricViewApi.query / exportCsv`；`filterList` 请求体；响应字段名已与类型真源一致 |
 | `src/hooks/useStockMetricView.ts` | 新增 | 领域状态、请求编排、竞态守卫、持久化、`UseStockMetricViewResult`（分页字段与 `PaginationDef` 同名） |
 | `src/hooks/index.ts` | 修改 | 【推荐】登记 `useStockMetricView` 及其类型导出 |
-| `src/pages/Stock/StockMetricViewPage/StockMetricViewPage.tsx` | 修改 | 填充空壳，组装布局 |
-| `src/pages/Stock/StockMetricViewPage/components/StockMetricViewFilterBar.tsx` | 新增 | 查询条件区（市场条件 + 常用条件 + 已启用 Chip + 添加 / 重置 / 查询），统一输出 `filterList` |
-| `src/pages/Stock/StockMetricViewPage/components/StockMetricViewMetricTable.tsx` | 新增 | `AnimCard` + `Table` 封装、排序、受控分页、空态、`—` 渲染 |
-| `src/pages/Stock/StockMetricViewPage/components/stockMetricViewColumns.tsx` | 新增 | **静态 `TableColumnDef<StockMetricViewRow>[]` 14 列 + 列元数据 + 按市场可用性过滤函数**（[§7.2](#sec-7-2)） |
+| `src/pages/ProductMode/Stock/StockMetricViewPage/StockMetricViewPage.tsx` | 修改 | 填充空壳，组装布局 |
+| `src/pages/ProductMode/Stock/StockMetricViewPage/components/StockMetricViewFilterBar.tsx` | 新增 | 查询条件区（市场条件 + 常用条件 + 已启用 Chip + 添加 / 重置 / 查询），统一输出 `filterList` |
+| `src/pages/ProductMode/Stock/StockMetricViewPage/components/StockMetricViewMetricTable.tsx` | 新增 | `AnimCard` + `Table` 封装、排序、受控分页、空态、`—` 渲染 |
+| `src/pages/ProductMode/Stock/StockMetricViewPage/components/stockMetricViewColumns.tsx` | 新增 | **静态 `TableColumnDef<StockMetricViewRow>[]` 14 列 + 列元数据 + 按市场可用性过滤函数**（[§7.2](#sec-7-2)） |
 | `src/i18n/uiText-{zh,zh-Hant,en}.ts` | 修改 | 三语同改同序，键前缀 `stockMetricView.`（列名 14 个 + 空态 / 错误 / 导出提示） |
 
 > 【强制】沿用 [§2.2](#sec-2-2) 的路由与菜单命名，不新增额外入口；一期不实现列集切换 / 加列组件，不登记 `/columns` 缓存键。
@@ -973,7 +973,7 @@ pages/Stock/StockMetricViewPage/StockMetricViewPage.tsx   (page：组装与布�
 | 反馈 | `InlineAlert` | `@components` | 口径 / 降级 / 错误提示 | 裸桶可用 |
 | 操作 | `HrsButton` | `@components` | 查询 / 重置 / 导出 / 刷新 | 【强制】不手写原生 `<button>` |
 
-> 【推荐】`AnimCard` 用法参照 `pages/Trading/PortfolioPage/components/PortfolioTablePanel.tsx:277`：`className="flex-1 min-h-0 flex-col p-4"` 包裹表格；条件区用 `variant="default"`，结果区可用 `gradientBackground` 增强层次。
+> 【推荐】`AnimCard` 用法参照 `pages/ProductMode/Trading/PortfolioPage/components/PortfolioTablePanel.tsx:277`：`className="flex-1 min-h-0 flex-col p-4"` 包裹表格；条件区用 `variant="default"`，结果区可用 `gradientBackground` 增强层次。
 
 > 【强制】`/query` 已由后端分页：前端把 `list` 直接作为 `Table` 的 `rows`，把 `total` / `pageSize` / `pages` / `pageNum` 组装成 `PaginationDef` 传入，**不做二次切片**；`isLoading` 时不渲染分页栏。
 >

@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS hrs_system_menu (
     menu_description VARCHAR(500) NOT NULL DEFAULT '' CHECK(length(menu_description) <= 500), -- 描述或国际化键
     menu_type VARCHAR(16) NOT NULL CHECK(menu_type IN ('module', 'group', 'page')), -- 模块、分组、页面
     menu_route_path VARCHAR(200) CHECK(length(menu_route_path) <= 200), -- page 保存完整站内路径；不拼接 menu_code
-    menu_page_path VARCHAR(200) CHECK(length(menu_page_path) <= 200), -- 前端页面标识，例如 pages/Stock/StockKLinePage/StockKLinePage
+    menu_page_path VARCHAR(200) CHECK(length(menu_page_path) <= 200), -- 前端页面标识，例如 pages/ProductMode/Stock/StockKLinePage/StockKLinePage
     menu_icon VARCHAR(64) CHECK(length(menu_icon) <= 64), -- 图标名称，不保存组件代码
     menu_badge VARCHAR(64) CHECK(length(menu_badge) <= 64), -- 角标文字，可空
     menu_position VARCHAR(16) NOT NULL DEFAULT 'content' CHECK(menu_position IN ('header', 'content', 'footer')), -- 展示区域

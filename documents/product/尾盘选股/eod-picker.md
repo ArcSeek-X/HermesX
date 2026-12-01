@@ -83,8 +83,8 @@
 <a id="sec-a"></a>
 ## <a id="a-命名与路由已落地"></a>A. 命名与路由（已落地）
 
-- `apps/hrs-web/src/router/manifest.ts`：`menuId: 'eodPicker'` / `routePath: 'eodPicker'` / `menuPagePath: 'pages/Discover/EodPickerPage'`，level 0，protected。
-- 页面文件：`apps/hrs-web/src/pages/Discover/EodPickerPage.tsx`（当前为占位骨架，待实现）。
+- `apps/hrs-web/src/router/manifest.ts`：`menuId: 'eodPicker'` / `routePath: 'eodPicker'` / `menuPagePath: 'pages/ProductMode/Discover/EodPickerPage'`，level 0，protected。
+- 页面文件：`apps/hrs-web/src/pages/ProductMode/Discover/EodPickerPage.tsx`（当前为占位骨架，待实现）。
 - i18n：`apps/hrs-web/src/i18n/uiText-{zh,zh-Hant,en}.ts` 中 `layout.nav.eodPicker.title/description` 已更新（三语 key 集合由 `UiTextKey` 类型强制对齐）。
 
 <a id="sec-b"></a>
@@ -163,7 +163,7 @@ localStorage 存 `filters`（500ms 防抖）、`schemes`（方案）、`recent`�
 | 参考项目 | HermesX 落点 |
 |---|---|
 | `src/services/analysis.ts` | `src/application/analysis/eod_picker_service.py`（Python 复刻算法） |
-| `src/pages/EndOfDayPicker/EndOfDayPicker.tsx` | `src/pages/Discover/EodPickerPage.tsx` + 子组件 |
+| `src/pages/EndOfDayPicker/EndOfDayPicker.tsx` | `src/pages/ProductMode/Discover/EodPickerPage.tsx` + 子组件 |
 | `src/components/charts/LazyEChart`（分时） | **复用现有 `KLineChart`（`period='1m'` 分时模式）+ `GET /api/v1/kline`**（懒加载，非照搬 SVG） |
 | stock-sdk 直连 | HermesX `apiClient` + eod-picker 任务 API（结果摘要），分时明细走现有 kline API |
 | localStorage 逻辑 | 照搬，封装到 `eodPickerStorage.ts` 持久化模块 |

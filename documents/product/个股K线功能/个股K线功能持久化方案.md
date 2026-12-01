@@ -87,7 +87,7 @@
 | --- | --- | --- | --- |
 | 1 | URL `?stockCode=` | `jump2Kline.md` §2 协议 | 参数名固定 `stockCode`，页面由 `useSearchParams` 读取 |
 | 2 | `location.state` | 各跳转点 `navigate('/stock/kline', { state: { stockCode } })` | React Router v7 实际写入 `window.history.state.usr`，**同标签页刷新会保留**（`createBrowserLocation` 启动时从 `globalHistory.state.usr` 读回） |
-| 3 | 组件内存 `stockCode` | `pages/Stock/StockKLinePage/StockKLinePage.tsx` | `useState('')`，无持久化 |
+| 3 | 组件内存 `stockCode` | `pages/ProductMode/Stock/StockKLinePage/StockKLinePage.tsx` | `useState('')`，无持久化 |
 | 4 | KeepAlive 实例 | `components/layout/KeepAliveOutlet.tsx` | `activeCacheKey = pathname + search + hash`；带参/不带参是**两个实例**，各自一份 state 与 ECharts 画布 |
 
 此外，当前实现还存在三处与既有文档不一致的偏离：
@@ -438,7 +438,7 @@ cacheKeyParams: { '/stock/kline': [] };
 | 文件 | 改动 |
 | --- | --- |
 | `stores/index.ts` | 追加 `export * from './StockKLine';`（barrel 导出） |
-| `pages/Stock/StockKLinePage/StockKLinePage.tsx` | 删除本地 `stockCode` state，改为 `useStockKLineStore()` 派生；`handleSearchSubmit` → `select({ code, name })`；`onClear` → `clear()`（调 `removeStockKLineInfo()`）；URL effect 改为「仅新 code 单向注入」；`name` 用于立即回填展示标签、行情返回后 `update` 补名；移除 `location.state` 读取与 `useLocation` |
+| `pages/ProductMode/Stock/StockKLinePage/StockKLinePage.tsx` | 删除本地 `stockCode` state，改为 `useStockKLineStore()` 派生；`handleSearchSubmit` → `select({ code, name })`；`onClear` → `clear()`（调 `removeStockKLineInfo()`）；URL effect 改为「仅新 code 单向注入」；`name` 用于立即回填展示标签、行情返回后 `update` 补名；移除 `location.state` 读取与 `useLocation` |
 | `router/keepAliveConfig.ts` | 新增 `cacheKeyParams`，`/stock/kline: []` |
 | `components/layout/KeepAliveOutlet.tsx` | `activeCacheKey` 按白名单计算 |
 | `components/kline/KLineChart.tsx` | 容器 `ResizeObserver` → `chart.resize()` |
@@ -451,13 +451,13 @@ cacheKeyParams: { '/stock/kline': [] };
 | --- | --- |
 | `pages/WatchlistPage/components/WatchlistStockTable.tsx` | 自选股列表 |
 | `components/layout/ShellHeader.tsx` | 顶栏全局搜索 |
-| `pages/Discover/ScannerPage/components/ScannerResultRow.tsx` | 扫描结果行（含 `openInKline` 的 navigate 参数类型恢复单参） |
-| `pages/Discover/EodPickerPage/components/EodStockCard.tsx` | 尾盘选股卡片 |
-| `pages/Emotion/BoardlistPage/components/LimitUpBoardPanel.tsx` | 涨停板 |
-| `pages/Emotion/BoardlistPage/components/LimitDownBoardPanel.tsx` | 跌停板 |
-| `pages/Stock/StockKLinePage/components/RecentSearchStockList.tsx` | 最近搜索卡片 |
-| `pages/Stock/StockMetricViewPage/StockMetricViewPage.tsx` | 指标视图代码列 navigate（移除 `normalizeStockCode` 单独导入，复用 `buildStockKlinePath`） |
-| `pages/Stock/StockMetricViewPage/components/stockMetricViewColumns.tsx` | `<a href>` 查询串保持不变，无需改动 |
+| `pages/ProductMode/Discover/ScannerPage/components/ScannerResultRow.tsx` | 扫描结果行（含 `openInKline` 的 navigate 参数类型恢复单参） |
+| `pages/ProductMode/Discover/EodPickerPage/components/EodStockCard.tsx` | 尾盘选股卡片 |
+| `pages/ProductMode/Emotion/BoardlistPage/components/LimitUpBoardPanel.tsx` | 涨停板 |
+| `pages/ProductMode/Emotion/BoardlistPage/components/LimitDownBoardPanel.tsx` | 跌停板 |
+| `pages/ProductMode/Stock/StockKLinePage/components/RecentSearchStockList.tsx` | 最近搜索卡片 |
+| `pages/ProductMode/Stock/StockMetricViewPage/StockMetricViewPage.tsx` | 指标视图代码列 navigate（移除 `normalizeStockCode` 单独导入，复用 `buildStockKlinePath`） |
+| `pages/ProductMode/Stock/StockMetricViewPage/components/stockMetricViewColumns.tsx` | `<a href>` 查询串保持不变，无需改动 |
 
 **修改 — 测试**
 
@@ -465,7 +465,7 @@ cacheKeyParams: { '/stock/kline': [] };
 | --- | --- |
 | `pages/__tests__/ScannerPage.test.tsx` | 断言回退为 `'/stock/kline?stockCode=600519'` |
 | `pages/__tests__/StockKLinePage.*.test.tsx` | 新增 7 场景矩阵用例；刷新 / 往返通过「重新挂载 + 保留 `hrs-state-stockKLine`」模拟 |
-| `pages/Stock/StockMetricViewPage/components/__tests__/stockMetricViewColumns.test.tsx` | 断言不变（查询串协议未改） |
+| `pages/ProductMode/Stock/StockMetricViewPage/components/__tests__/stockMetricViewColumns.test.tsx` | 断言不变（查询串协议未改） |
 | `router/__tests__/`、`components/layout/__tests__/`（如有） | 新增缓存键白名单用例 |
 | `components/kline/__tests__/`（如有） | 新增 `ResizeObserver` 注册 / `chart.resize` 调用断言 |
 

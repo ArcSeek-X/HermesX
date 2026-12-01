@@ -53,7 +53,7 @@ vi.mock('@/api/market/kline', async () => {
 });
 
 // 导航同步测试只关注搜索框标签，隔离最近搜索列表及其落库请求
-vi.mock('../Stock/StockKLinePage/components/RecentSearchStockList', () => ({
+vi.mock('../ProductMode/Stock/StockKLinePage/components/RecentSearchStockList', () => ({
   default: () => null,
 }));
 vi.mock('@/api/market/recentSearch', () => ({
@@ -62,7 +62,7 @@ vi.mock('@/api/market/recentSearch', () => ({
   clearRecentSearch: () => Promise.resolve(),
 }));
 
-import StockKLinePage from '../Stock/StockKLinePage/StockKLinePage';
+import StockKLinePage from '../ProductMode/Stock/StockKLinePage/StockKLinePage';
 
 const INDEX_HIT: StockIndexItem = {
   canonicalCode: '600519.SH',

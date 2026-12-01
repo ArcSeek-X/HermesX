@@ -41,7 +41,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
         menuType: 'page',
         auth: 'protected',
         menuVisible: true,
-        menuPagePath: 'pages/HomePage',
+        menuPagePath: 'pages/ProductMode/HomePage',
       },
       {
         menuSort: 1,
@@ -84,7 +84,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
             menuType: 'page',
             auth: 'protected',
             menuVisible: true,
-            menuPagePath: 'pages/Stock/StockKLinePage/StockKLinePage',
+            menuPagePath: 'pages/ProductMode/Stock/StockKLinePage/StockKLinePage',
           },
           {
             menuSort: 1,
@@ -98,7 +98,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
             menuType: 'page',
             auth: 'protected',
             menuVisible: true,
-            menuPagePath: 'pages/Stock/StockMetricViewPage/StockMetricViewPage',
+            menuPagePath: 'pages/ProductMode/Stock/StockMetricViewPage/StockMetricViewPage',
           },
         ]
       },
@@ -128,7 +128,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
             menuType: 'page',
             auth: 'protected',
             menuVisible: true,
-            menuPagePath: 'pages/Market/StockDashboardPage/StockDashboardPage',
+            menuPagePath: 'pages/ProductMode/Market/StockDashboardPage/StockDashboardPage',
           },
           {
             menuSort: 1,
@@ -142,7 +142,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
             menuType: 'page',
             auth: 'protected',
             menuVisible: true,
-            menuPagePath: 'pages/Market/SectorAnalysisPage/SectorAnalysisPage',
+            menuPagePath: 'pages/ProductMode/Market/SectorAnalysisPage/SectorAnalysisPage',
           },
         ]
       },
@@ -172,7 +172,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
             menuType: 'page',
             auth: 'protected',
             menuVisible: true,
-            menuPagePath: 'pages/Emotion/BoardlistPage/BoardlistPage',
+            menuPagePath: 'pages/ProductMode/Emotion/BoardlistPage/BoardlistPage',
           },
         ],
       },
@@ -202,7 +202,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
             menuType: 'page',
             auth: 'protected',
             menuVisible: true,
-            menuPagePath: 'pages/News/LiveNewsPage/LiveNewsPage',
+            menuPagePath: 'pages/ProductMode/News/LiveNewsPage/LiveNewsPage',
           },
           {
             menuSort: 1,
@@ -216,7 +216,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
             menuType: 'page',
             auth: 'protected',
             menuVisible: true,
-            menuPagePath: 'pages/News/LiveCalendarPage/LiveCalendarPage',
+            menuPagePath: 'pages/ProductMode/News/LiveCalendarPage/LiveCalendarPage',
           },
         ]
       },
@@ -248,7 +248,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
             menuType: 'page',
             auth: 'protected',
             menuVisible: true,
-            menuPagePath: 'pages/ChatPage',
+            menuPagePath: 'pages/ProductMode/ChatPage',
           },
           {
             menuSort: 1,
@@ -262,7 +262,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
             menuType: 'page',
             auth: 'protected',
             menuVisible: true,
-            menuPagePath: 'pages/DecisionSignalsPage',
+            menuPagePath: 'pages/ProductMode/DecisionSignalsPage',
           },
         ]
       },
@@ -292,7 +292,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
             menuType: 'page',
             auth: 'protected',
             menuVisible: true,
-            menuPagePath: 'pages/Trading/PortfolioPage/PortfolioPage',
+            menuPagePath: 'pages/ProductMode/Trading/PortfolioPage/PortfolioPage',
           },
         ]
       },
@@ -310,7 +310,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
         menuType: 'page',
         auth: 'protected',
         menuVisible: true,
-        menuPagePath: 'pages/reviewPage',
+        menuPagePath: 'pages/ProductMode/reviewPage',
       },
       {
         menuSort: 9,
@@ -325,7 +325,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
         menuType: 'page',
         auth: 'protected',
         menuVisible: true,
-        menuPagePath: 'pages/BacktestPage',
+        menuPagePath: 'pages/ProductMode/BacktestPage',
       },
       {
         menuSort: 10,
@@ -340,7 +340,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
         menuType: 'page',
         auth: 'protected',
         menuVisible: true,
-        menuPagePath: 'pages/AlertsPage',
+        menuPagePath: 'pages/ProductMode/AlertsPage',
       },
       {
         menuSort: 11,
@@ -355,7 +355,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
         menuType: 'page',
         auth: 'protected',
         menuVisible: true,
-        menuPagePath: 'pages/TokenUsagePage',
+        menuPagePath: 'pages/ProductMode/TokenUsagePage',
       },
       {
         menuSort: 12,
@@ -370,7 +370,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
         menuType: 'page',
         auth: 'protected',
         menuVisible: true,
-        menuPagePath: 'pages/SettingsPage',
+        menuPagePath: 'pages/ProductMode/SettingsPage',
       },
       {
         menuSort: 13,
@@ -397,7 +397,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
             menuType: 'page',
             auth: 'protected',
             menuVisible: true,
-            menuPagePath: 'pages/Discover/EodPickerPage/EodPickerPage',
+            menuPagePath: 'pages/ProductMode/Discover/EodPickerPage/EodPickerPage',
           },
           {
             menuSort: 1,
@@ -411,7 +411,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
             menuType: 'page',
             auth: 'protected',
             menuVisible: true,
-            menuPagePath: 'pages/Discover/ScannerPage/ScannerPage',
+            menuPagePath: 'pages/ProductMode/Discover/ScannerPage/ScannerPage',
           },
           {
             menuSort: 2,
@@ -426,7 +426,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
             menuType: 'page',
             auth: 'protected',
             menuVisible: true,
-            menuPagePath: 'pages/StockScreeningPage',
+            menuPagePath: 'pages/ProductMode/StockScreeningPage',
           },
         ],
       },
