@@ -5,12 +5,11 @@
  */
 import { render, fireEvent } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { parseDate } from '@internationalized/date';
 import { HrsDatePicker } from '../HrsDatePicker';
 
 describe('HrsDatePicker selection highlight', () => {
   it('marks the controlled date as selected in the calendar popover', () => {
-    render(<HrsDatePicker aria-label="日期" value={parseDate('2026-11-14')} onChange={() => undefined} />);
+    render(<HrsDatePicker aria-label="日期" value="2026-11-14" onChange={() => undefined} />);
     fireEvent.click(document.querySelector('[data-slot="date-picker-trigger"]') as HTMLElement);
 
     const selectedCells = document.querySelectorAll('[data-slot="calendar-cell"][data-selected="true"]');
@@ -24,7 +23,7 @@ describe('HrsDatePicker selection highlight', () => {
   });
 
   it('opens the year picker from the calendar heading', () => {
-    render(<HrsDatePicker aria-label="日期" value={parseDate('2026-11-14')} onChange={() => undefined} />);
+    render(<HrsDatePicker aria-label="日期" value="2026-11-14" onChange={() => undefined} />);
     fireEvent.click(document.querySelector('[data-slot="date-picker-trigger"]') as HTMLElement);
 
     const yearTrigger = document.querySelector('[data-slot="calendar-year-picker-trigger"]') as HTMLElement;

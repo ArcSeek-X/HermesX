@@ -45,7 +45,7 @@ export { JsonViewer } from './JsonViewer';
 export type { JsonViewerSize } from './JsonViewer';
 
 export { HrsDatePicker } from './HrsDatePicker';
-export type { HrsDatePickerProps, HrsDatePickerSize } from './HrsDatePicker';
+export type { HrsDatePickerProps, HrsDatePickerSize, HrsDateBindingValue } from './HrsDatePicker';
 
 export * from './Screenfull';
 

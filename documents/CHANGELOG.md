@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] HrsDatePicker 与 HrsDateRangePicker 移除 value-format 别名，统一使用 valueFormat；仓库内 Demo、测试与文档已同步迁移。
+
+- [修复] 日期选择器 Demo 切换 day/hour/minute/second 粒度时按目标格式重置示例值，避免带秒的旧值与较短 valueFormat 不匹配导致页面渲染报错；补充 Demo 粒度切换回归测试。
+
+- [新功能] HrsDatePicker 支持 format 与 valueFormat，分离输入显示与绑定格式；默认输出 yyyy-MM-dd 字符串，支持毫秒时间戳、严格文本解析、表单隐藏字段提交和按 format 推导时间粒度，复用 HrsDateRangePicker 的格式工具并同步 Demo、文档与测试。
+
 - [改进] JsonViewer 从 common 迁移至 basic 目录并按 basic 组件规范补充 index 出口；新增 size 参数（xs/sm/md/lg/xl，默认 sm）控制内容字号，复制按钮改用 HrsButton 并保留原有深色配色与定位。
 
 - [新功能] HrsDatePicker 显式支持 hideTimeZone / shouldForceLeadingZeros，并透传至 DatePicker 与弹层内 TimeField；Demo 页时间粒度示例新增对应开关。

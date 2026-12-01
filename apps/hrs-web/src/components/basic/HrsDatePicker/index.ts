@@ -5,4 +5,4 @@
  * @author Lensgcx (GaoCangxiong)
  */
 export { HrsDatePicker } from './HrsDatePicker';
-export type { HrsDatePickerProps, HrsDatePickerSize } from './HrsDatePicker';
+export type { HrsDatePickerProps, HrsDatePickerSize, HrsDateBindingValue } from './HrsDatePicker';

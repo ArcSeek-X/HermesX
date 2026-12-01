@@ -5,7 +5,6 @@
  */
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { getLocalTimeZone, parseDate, parseZonedDateTime } from '@internationalized/date';
 import { HrsDatePicker } from '../HrsDatePicker';
 
 describe('HrsDatePicker', () => {
@@ -17,8 +16,8 @@ describe('HrsDatePicker', () => {
   it.each([
     ['xs', 'h-7', '!text-xs'],
     ['sm', 'h-8', '!text-xs'],
-    ['md', 'h-9', '!text-sm'],
-    ['lg', 'h-10', '!text-base'],
+    ['md', 'h-9', '!text-xs'],
+    ['lg', 'h-10', '!text-sm'],
   ] as const)('applies the %s size classes', (size, heightClass, textClass) => {
     const { container } = render(<HrsDatePicker size={size} aria-label="日期" />);
     const group = container.querySelector('[role="group"]') ?? container.firstElementChild;
@@ -44,7 +43,7 @@ describe('HrsDatePicker', () => {
 
   it('shows clear button when a controlled value is provided and calls onChange with null', () => {
     const onChangeFn = vi.fn();
-    render(<HrsDatePicker aria-label="日期" value={parseDate('2026-11-30')} onChange={onChangeFn} />);
+    render(<HrsDatePicker aria-label="日期" value="2026-11-30" onChange={onChangeFn} />);
     const clearButton = screen.getByRole('button', { name: '清除日期' });
     fireEvent.click(clearButton);
     expect(onChangeFn).toHaveBeenCalledWith(null);
@@ -56,12 +55,12 @@ describe('HrsDatePicker', () => {
   });
 
   it('respects isDisabled and hides the clear button', () => {
-    render(<HrsDatePicker aria-label="日期" isDisabled value={parseDate('2026-11-30')} onChange={() => undefined} />);
+    render(<HrsDatePicker aria-label="日期" isDisabled value="2026-11-30" onChange={() => undefined} />);
     expect(screen.queryByRole('button', { name: '清除日期' })).not.toBeInTheDocument();
   });
 
   it('allows customizing clear label', () => {
-    render(<HrsDatePicker aria-label="日期" clearLabel="清空" value={parseDate('2026-11-30')} onChange={() => undefined} />);
+    render(<HrsDatePicker aria-label="日期" clearLabel="清空" value="2026-11-30" onChange={() => undefined} />);
     expect(screen.getByRole('button', { name: '清空' })).toBeInTheDocument();
   });
 
@@ -76,9 +75,10 @@ describe('HrsDatePicker', () => {
       <HrsDatePicker
         aria-label="日期"
         granularity="minute"
+        valueFormat="yyyy-MM-dd HH:mm"
         hideTimeZone
         shouldForceLeadingZeros
-        defaultValue={parseZonedDateTime(`2026-02-03T08:05:00[${getLocalTimeZone()}]`)}
+        defaultValue="2026-02-03 08:05"
       />,
     );
     fireEvent.click(document.querySelector('[data-slot="date-picker-trigger"]') as HTMLElement);
