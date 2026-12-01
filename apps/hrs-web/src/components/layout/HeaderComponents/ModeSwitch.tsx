@@ -19,7 +19,7 @@ export const ModeSwitch = () => {
   return (
     <button
       type="button"
-      onClick={() => setCurrentModuleCode(isDevelopmentMode ? 'productModel' : 'developmentMode')}
+      onClick={() => setCurrentModuleCode(isDevelopmentMode ? 'productMode' : 'developmentMode')}
       aria-label={shortLabel}
       title={shortLabel}
       aria-pressed={isDevelopmentMode}

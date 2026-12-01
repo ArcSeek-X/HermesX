@@ -130,8 +130,8 @@ describe('resolveHighlightMenuCode', () => {
 /** 路由→模块反查：模块是菜单树顶层节点，page 挂在 children 下。 */
 describe('findModuleCodeByPath / isPathInMenu', () => {
   const twoModules: ModuleMenuData = {
-    productModel: menuNode({
-      menuCode: 'productModel', menuType: 'module', menuRoutePath: '/home',
+    productMode: menuNode({
+      menuCode: 'productMode', menuType: 'module', menuRoutePath: '/home',
       children: [
         menuNode({ menuCode: 'home', menuRoutePath: '/home' }),
         menuNode({ menuCode: 'settings', menuRoutePath: '/settings' }),
@@ -144,7 +144,7 @@ describe('findModuleCodeByPath / isPathInMenu', () => {
   };
 
   it('从路径反查所属模块：/settings 命中产品模块，系统页命中系统模块', () => {
-    expect(findModuleCodeByPath(twoModules, '/settings')).toBe('productModel');
+    expect(findModuleCodeByPath(twoModules, '/settings')).toBe('productMode');
     expect(findModuleCodeByPath(twoModules, '/system/userManagement')).toBe('systemMode');
   });
 
@@ -154,7 +154,7 @@ describe('findModuleCodeByPath / isPathInMenu', () => {
   });
 
   it('isPathInMenu 判断路径是否已属于目标模块菜单树', () => {
-    expect(isPathInMenu(twoModules.productModel.children ?? [], '/settings')).toBe(true);
+    expect(isPathInMenu(twoModules.productMode.children ?? [], '/settings')).toBe(true);
     expect(isPathInMenu(twoModules.systemMode.children ?? [], '/settings')).toBe(false);
     expect(isPathInMenu(twoModules.systemMode.children ?? [], '/system/userManagement')).toBe(true);
   });

@@ -1,6 +1,6 @@
 /**
  * @file AppModeContext.tsx
- * @description 应用模式上下文：产品使用模式（productModel）/ 开发调试模式（developmentMode）
+ * @description 应用模式上下文：产品使用模式（productMode）/ 开发调试模式（developmentMode）
  * @module contexts
  *
  * ## 它解决什么问题
@@ -8,24 +8,24 @@
  * 本文件收敛模式的唯一真相来源（含 localStorage 持久化），供两处共享。
  *
  * ## 模式语义
- * - productModel：产品使用模式，侧边栏呈现产品菜单
+ * - productMode：产品使用模式，侧边栏呈现产品菜单
  * - developmentMode：开发调试模式，侧边栏呈现调试菜单
  *
  * ## 降级策略
- * 未包裹 Provider 时（如单测直接渲染组件）回退到 productModel，保证组件不崩溃。
+ * 未包裹 Provider 时（如单测直接渲染组件）回退到 productMode，保证组件不崩溃。
  */
 import type React from 'react';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
-/** 应用模式：productModel=产品使用模式，developmentMode=开发调试模式 */
-export type AppMode = 'productModel' | 'developmentMode';
+/** 应用模式：productMode=产品使用模式，developmentMode=开发调试模式 */
+export type AppMode = 'productMode' | 'developmentMode';
 
 const STORAGE_KEY = 'hrs.appMode';
 
 /** 读取持久化的模式，无存储或值非法时回退到产品使用模式 */
 const getInitialMode = (): AppMode => {
   const saved = typeof window !== 'undefined' ? window.localStorage.getItem(STORAGE_KEY) : null;
-  return saved === 'developmentMode' ? 'developmentMode' : 'productModel';
+  return saved === 'developmentMode' ? 'developmentMode' : 'productMode';
 };
 
 type AppModeContextValue = {
@@ -40,7 +40,7 @@ type AppModeContextValue = {
 };
 
 const fallbackContext: AppModeContextValue = {
-  mode: 'productModel',
+  mode: 'productMode',
   isDevelopmentMode: false,
   setMode: () => undefined,
   toggleMode: () => undefined,
@@ -63,7 +63,7 @@ export const AppModeProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const toggleMode = useCallback(() => {
     setModeState((prev) => {
-      const next: AppMode = prev === 'developmentMode' ? 'productModel' : 'developmentMode';
+      const next: AppMode = prev === 'developmentMode' ? 'productMode' : 'developmentMode';
       persist(next);
       return next;
     });
@@ -78,7 +78,7 @@ export const AppModeProvider: React.FC<{ children: React.ReactNode }> = ({ child
 };
 
 // eslint-disable-next-line react-refresh/only-export-components -- useAppMode is a hook, co-located for context access
-/** 获取应用模式；在 Provider 外部使用时返回降级值（productModel） */
+/** 获取应用模式；在 Provider 外部使用时返回降级值（productMode） */
 export function useAppMode(): AppModeContextValue {
   return useContext(AppModeContext) ?? fallbackContext;
 }

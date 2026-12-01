@@ -11,7 +11,7 @@ const nodes = flatten(MENU_MANIFEST);
 describe('统一菜单清单契约', () => {
   it('保留三个模块、13 个分组和 46 个页面，统一使用 menuCode/menuType', () => {
     expect(MENU_MANIFEST.map((node) => [node.menuCode, node.menuType])).toEqual([
-      ['productModel', 'module'], ['developmentMode', 'module'], ['systemMode', 'module'],
+      ['productMode', 'module'], ['developmentMode', 'module'], ['systemMode', 'module'],
     ]);
     expect(nodes.filter((node) => node.menuType === 'group')).toHaveLength(13);
     expect(nodes.filter((node) => node.menuType === 'page')).toHaveLength(46);

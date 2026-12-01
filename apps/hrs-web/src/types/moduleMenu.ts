@@ -1,6 +1,6 @@
 import type { RouteAuthPolicy } from './router';
 
-/** 稳定业务标识（如 productModel、stock），不是数据库数字主键。 */
+/** 稳定业务标识（如 productMode、stock），不是数据库数字主键。 */
 export type MenuCode = string;
 /** 节点类型：module 模块入口 / group 分组 / page 可注册路由的页面。 */
 export type MenuType = 'module' | 'group' | 'page';

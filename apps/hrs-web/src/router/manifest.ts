@@ -22,7 +22,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
     menuPosition: 'content',
     menuExpanded: false,
     menuVisible: true,
-    menuCode: 'productModel',
+    menuCode: 'productMode',
     menuName: '产品',
     menuDescription: '产品使用模式菜单',
     menuRoutePath: '/home',
