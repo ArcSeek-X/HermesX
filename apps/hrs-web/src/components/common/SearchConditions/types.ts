@@ -4,8 +4,16 @@
 
 import type { CountryMarketOptionDef } from '../CountryMarketSelect/types';
 
-/** 控件草稿及API支持的值；多选保留数组，不拼逗号字符串。 */
-export type SearchValueDef = string | number | boolean | (string | number)[];
+/** 日期范围控件的草稿及API值；端点为 yyyy-MM-dd 字符串。 */
+export interface SearchDateRangeValueDef {
+  /** 范围起始日期。 */
+  start: string;
+  /** 范围结束日期。 */
+  end: string;
+}
+
+/** 控件草稿及API支持的值；多选保留数组，日期范围保留 start/end 结构。 */
+export type SearchValueDef = string | number | boolean | (string | number)[] | SearchDateRangeValueDef;
 
 /** 可直接放入请求filterList的条件，不包含控件配置或显示文案。 */
 export interface SearchFilterDef {
@@ -42,7 +50,8 @@ export type SearchConditionDef = {
 } & (
     | { formType: 'text'; maxLength?: number }
     | { formType: 'numberField'; min?: number; max?: number; step?: number; hideControls?: boolean; vertical?: boolean; formatOptions?: Intl.NumberFormatOptions }
-    | { formType: 'date'; min?: string; max?: string }
+    | { formType: 'datetime'; min?: string; max?: string }
+    | { formType: 'datetimeRange'; min?: string; max?: string }
     | { formType: 'select'; selectionMode?: 'single' | 'multiple'; option: SearchOptionDef[] }
     // 不传option为布尔框；传入数组（含空数组）为多选组，min/max限制勾选数量。
     | { formType: 'checkbox'; option?: never }

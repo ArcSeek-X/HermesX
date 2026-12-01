@@ -22,7 +22,7 @@ export default function DocsSearchConditionsPage() {
         <h1 className="text-lg font-semibold">SearchConditions 公共筛选器</h1>
         <p className="mt-1 text-xs text-foreground-dim">股票分析报告检索示例：配置决定控件，操作生成筛选条件，查询提交请求；此页面不发送接口请求。</p>
       </header>
-      <DocsSection title="分析报告筛选联动案例" description="使用股票代码、分析评分、报告状态等业务字段，包含NumberField和各选择控件；所属企业输入框禁用。">
+      <DocsSection title="分析报告筛选联动案例" description="使用股票代码、分析评分、报告状态等业务字段，包含NumberField、单日/范围日期选择器及各选择控件；所属企业输入框禁用。">
         <div className="mb-4 flex items-center justify-end">
           <HrsCheckbox size="sm" label="禁用整个筛选器" isSelected={isSearchDisabledState}
             onChange={searchValueData => { if (typeof searchValueData === 'boolean') setSearchDisabledFn(searchValueData); }} />

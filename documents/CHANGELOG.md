@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [新功能] SearchConditions 新增 datetime 与 datetimeRange 表单类型，分别渲染 HrsDatePicker 与 HrsDateRangePicker；日期值以 yyyy-MM-dd 字符串、范围以 start/end 结构输出，支持 min/max 与整体禁用，同时移除原生 date 类型，同步 Demo、README 与回归测试。
+
 - [改进] HrsDatePicker 与 HrsDateRangePicker 移除 value-format 别名，统一使用 valueFormat；仓库内 Demo、测试与文档已同步迁移。
 
 - [修复] 日期选择器 Demo 切换 day/hour/minute/second 粒度时按目标格式重置示例值，避免带秒的旧值与较短 valueFormat 不匹配导致页面渲染报错；补充 Demo 粒度切换回归测试。

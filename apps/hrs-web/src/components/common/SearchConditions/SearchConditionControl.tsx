@@ -3,14 +3,17 @@
  * @author Lensgcx (GaoCangxiong)
  */
 import { useId } from 'react';
+import { parseDate } from '@internationalized/date';
 import { Label, Radio, RadioGroup, TextField } from '@heroui/react';
 import { HrsNumberField } from '@components/basic/NumberField';
 import { CountryMarketSelect } from '../CountryMarketSelect';
 import { HrsInput } from '@components/basic/HrsInput';
 import { HrsSelect } from '@components/basic/HrsSelect';
 import { HrsCheckbox } from '@components/basic/HrsCheckbox';
+import { HrsDatePicker } from '@components/basic/HrsDatePicker';
+import { HrsDateRangePicker } from '@components/basic/HrsDateRangePicker';
 import { querySearchOptionValueFn, querySearchSelectionFn } from './utils/searchConditionUtils';
-import type { SearchConditionDef, SearchValueDef } from './types';
+import type { SearchConditionDef, SearchValueDef, SearchDateRangeValueDef } from './types';
 
 /** 内部渲染参数；不持有草稿、不请求接口。 */
 interface SearchConditionControlProps {
@@ -83,6 +86,40 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
         vertical={conditionData.vertical}
         formatOptions={conditionData.formatOptions}
         onChange={searchValueData => onChangeFn(Number.isNaN(searchValueData) ? '' : searchValueData)} />
+    );
+  }
+
+  // 日期控件以 yyyy-MM-dd 字符串（范围带 start/end）为业务值；空文本映射为 null 交给选择器清空。
+  if (conditionData.formType === 'datetime' || conditionData.formType === 'datetimeRange') {
+    const minDateValueData = conditionData.min ? parseDate(conditionData.min) : undefined;
+    const maxDateValueData = conditionData.max ? parseDate(conditionData.max) : undefined;
+    const dateAriaLabel = labelIdCode ? undefined : fieldName;
+    if (conditionData.formType === 'datetime') {
+      return (
+        <HrsDatePicker
+          width="w-full"
+          value={typeof conditionValue === 'string' && conditionValue !== '' ? conditionValue : null}
+          aria-label={dateAriaLabel}
+          aria-labelledby={labelIdCode}
+          isDisabled={isControlDisabledState}
+          minValue={minDateValueData}
+          maxValue={maxDateValueData}
+          onChange={dateValueData => onChangeFn(dateValueData ?? '')} />
+      );
+    }
+    const dateRangeValueData: SearchDateRangeValueDef | null = valueData && typeof valueData === 'object' && !Array.isArray(valueData) && 'start' in valueData
+      ? valueData
+      : null;
+    return (
+      <HrsDateRangePicker
+        width="w-full"
+        value={dateRangeValueData}
+        aria-label={dateAriaLabel}
+        aria-labelledby={labelIdCode}
+        isDisabled={isControlDisabledState}
+        minValue={minDateValueData}
+        maxValue={maxDateValueData}
+        onChange={dateRangeValueData => onChangeFn(dateRangeValueData ?? '')} />
     );
   }
 
@@ -199,10 +236,8 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
       aria-labelledby={labelIdCode}
       placeholder={placeholder}
       disabled={isControlDisabledState}
-      type={conditionData.formType}
-      min={conditionData.formType === 'text' ? undefined : conditionData.min}
-      max={conditionData.formType === 'text' ? undefined : conditionData.max}
-      maxLength={conditionData.formType === 'text' ? conditionData.maxLength : undefined}
+      type="text"
+      maxLength={conditionData.maxLength}
       onChange={searchEventData => onChangeFn(searchEventData.target.value)} />
   );
 }

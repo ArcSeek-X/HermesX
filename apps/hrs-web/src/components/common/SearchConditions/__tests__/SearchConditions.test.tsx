@@ -176,19 +176,16 @@ it('uses CountryMarketSelect for scalar and array market queries and respects di
   expect(screen.getByRole('button', { name: /市场多选/ })).toBeDisabled();
 });
 
-it('passes checkbox selection bounds and date bounds from the field configuration', () => {
+it('passes checkbox selection bounds from the field configuration', () => {
   render(<SearchConditions onQueryFn={vi.fn()} conditionsData={[
     { fieldName: 'types', fieldLabel: '类型', formType: 'checkbox', min: 1, max: 2, option: [
       { value: 1, label: '一类' }, { value: 2, label: '二类' }, { value: 3, label: '三类' },
     ] },
-    { fieldName: 'day', fieldLabel: '日期', formType: 'date', min: '2026-01-01', max: '2026-12-31' },
   ]} />);
   fireEvent.click(screen.getByRole('checkbox', { name: '一类' }));
   expect(screen.getByRole('checkbox', { name: '一类' })).toBeDisabled();
   fireEvent.click(screen.getByRole('checkbox', { name: '二类' }));
   expect(screen.getByRole('checkbox', { name: '三类' })).toBeDisabled();
-  expect(screen.getByLabelText('日期')).toHaveAttribute('min', '2026-01-01');
-  expect(screen.getByLabelText('日期')).toHaveAttribute('max', '2026-12-31');
 });
 
 it('animates later rows without losing their values or submitting on expand', () => {

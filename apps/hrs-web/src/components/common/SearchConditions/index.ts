@@ -2,4 +2,4 @@
  * @author Lensgcx (GaoCangxiong)
  */
 export { SearchConditions } from './SearchConditions';
-export type { SearchConditionsProps, SearchConditionDef, SearchOptionDef, SearchFilterDef, SearchValueDef } from './types';
+export type { SearchConditionsProps, SearchConditionDef, SearchOptionDef, SearchFilterDef, SearchValueDef, SearchDateRangeValueDef } from './types';

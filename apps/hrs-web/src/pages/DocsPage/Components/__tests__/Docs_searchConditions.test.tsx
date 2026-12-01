@@ -7,11 +7,11 @@ import { searchDemoConditionsData } from '../Docs_searchConditions.data';
 
 it('uses business-oriented fields and keeps live filters separate from submitted requests', () => {
   expect(new Set(searchDemoConditionsData.map(searchFieldData => searchFieldData.formType))).toEqual(new Set([
-    'text', 'numberField', 'date', 'select', 'checkbox', 'radio', 'countryMarketSelect',
+    'text', 'numberField', 'datetime', 'datetimeRange', 'select', 'checkbox', 'radio', 'countryMarketSelect',
   ]));
   expect(searchDemoConditionsData.some(searchFieldData => searchFieldData.fieldName === 'count')).toBe(false);
   for (const searchFieldData of searchDemoConditionsData) {
-    if (['text', 'number', 'numberField', 'date', 'select', 'countryMarketSelect'].includes(searchFieldData.formType)) expect(searchFieldData.placeholder).toBeTruthy();
+    if (['text', 'number', 'numberField', 'datetime', 'datetimeRange', 'select', 'countryMarketSelect'].includes(searchFieldData.formType)) expect(searchFieldData.placeholder).toBeTruthy();
   }
   render(<MemoryRouter><DocsSearchConditionsPage /></MemoryRouter>);
   const searchConfigRegionData = screen.getByRole('region', { name: '输入配置JSON' });

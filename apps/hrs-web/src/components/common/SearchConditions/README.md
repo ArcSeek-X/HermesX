@@ -95,7 +95,8 @@ export function DictSearchExample() {
 | --- | --- | --- | --- | --- |
 | `text` | `HrsInput` | `LIKE` | 去除首尾空格的字符串 | `maxLength?: number` |
 | `numberField` | `HrsNumberField` | `EQUAL` | 数字；空输入不生成条件 | `min`、`max`、`step`、`hideControls`、`vertical`、`formatOptions` |
-| `date` | `HrsInput`，原生 date | `EQUAL` | `YYYY-MM-DD` 字符串 | `min?: string`、`max?: string`，使用日期格式 |
+| `datetime` | `HrsDatePicker` | `EQUAL` | `yyyy-MM-dd` 字符串 | `min?: string`、`max?: string`，使用 `yyyy-MM-dd` 格式 |
+| `datetimeRange` | `HrsDateRangePicker` | `EQUAL` | `{ start, end }`，端点均为 `yyyy-MM-dd` 字符串 | `min?: string`、`max?: string`；建议 `width` 设为 320 |
 | `select`，单选 | `HrsSelect` | `EQUAL` | 选项原始值，字符串或数字 | 必填 `option`；`selectionMode` 默认 `single` |
 | `select`，多选 | `HrsSelect` | `IN` | 选项原始值数组 | 必填 `option`；`selectionMode: "multiple"` |
 | `checkbox`，不传 `option` | `HrsCheckbox` | `EQUAL` | `true` / `false` | 无专用配置；初始未操作不输出 |
@@ -106,11 +107,14 @@ export function DictSearchExample() {
 
 数字输入统一使用 `numberField`，当前不支持 `formType: "number"`。checkbox 与 checkbox 多选组使用同一 `formType`，通过是否传入 `option` 区分；即使传入空数组，也保持多选组语义，不生成布尔勾选框。
 
+`datetime` / `datetimeRange` 使用基础层的日期选择器，绑定值固定为 `yyyy-MM-dd` 字符串，筛选器不暴露 `format` / `valueFormat` 配置；清除后控件回传空，字段不再进入 `filterList`。两类日期控件填满外层单项宽度，`datetimeRange` 因含起止两个输入建议配置 `width: 320`。
+
 | 限制参数 | 类型 / 映射 | 使用边界 |
 | --- | --- | --- |
 | NumberField `min` / `max` / `step` | `number`；上下限分别映射为 `minValue` / `maxValue` | 复用底层数字控件能力 |
 | NumberField `hideControls` / `vertical` | `boolean` | 控制步进按钮隐藏或纵向布局 |
 | NumberField `formatOptions` | `Intl.NumberFormatOptions` | 数字格式化配置 |
+| datetime / datetimeRange `min` / `max` | `string`，`yyyy-MM-dd` | 解析为日期控件的 `minValue` / `maxValue`；格式非法会在渲染时抛错 |
 | checkbox 组 `min` / `max` | `number` | 限制取消/新增勾选，不等同于查询表单必填校验 |
 | 国家/市场 `groupBy` | `"A-Z"` 或 `"flattening"`，底层默认 `"A-Z"` | 按名称拼音首字母分组或平铺 |
 
@@ -203,6 +207,7 @@ select、radio、checkbox 多选组使用 `SearchOptionDef`：
 | 未操作的字段（`undefined`） | 不输出 |
 | 空字符串、纯空白字符串、空数组 | 不输出 |
 | 字符串 | 转换时去除首尾空格 |
+| datetimeRange 的 `{ start, end }` | 原样作为 `fieldValue` 输出，不做 JSON 字符串化 |
 | 数字 `0`、布尔值 `false` | 保留，不作为空值排除 |
 | 初始未操作的布尔 checkbox | 不输出；勾选后再取消则明确输出 `false` |
 | 多选 | 保留数组及选项值类型，不拼接为逗号字符串 |
@@ -232,13 +237,13 @@ select、radio、checkbox 多选组使用 `SearchOptionDef`：
 
 每个筛选项使用 HeroUI `TextField + Label`，标题在上、控件在下；通过 `aria-labelledby` 显式关联可见标题。没有标题时用 `fieldName` 提供可访问名称，不将它显示为标题或占位文案。
 
-checkbox/radio 不重复渲染字段标题，选项 `label` 仍显示在选项旁。未配置 `placeholder` 时不使用 `fieldLabel`，也不启用底层控件默认占位文案；重置后恢复显式配置的占位文案。原生 date 可能显示浏览器的日期格式提示，这不属于 `placeholder`。
+checkbox/radio 不重复渲染字段标题，选项 `label` 仍显示在选项旁。未配置 `placeholder` 时不使用 `fieldLabel`，也不启用底层控件默认占位文案；重置后恢复显式配置的占位文案。
 
 ### 宽度与折叠
 
 | 项目 | 当前行为 |
 | --- | --- |
-| 默认控件宽度 | text、select、countryMarketSelect、numberField、date 均为 `200px` |
+| 默认控件宽度 | text、select、countryMarketSelect、numberField、datetime 均为 `200px`；datetimeRange 建议配置 320px |
 | checkbox/radio | 默认按内容宽度排布；可用 `width` 指定 px 宽度 |
 | 排列方式 | 根据实际容器宽度与控件尺寸换行，不使用固定列数 |
 | 初始状态 | 只展示首行；按钮位于右侧，首行存在标题时向下对齐控件 |
@@ -261,8 +266,9 @@ checkbox/radio 不重复渲染字段标题，选项 `label` 仍显示在选项�
 | `hooks/useSearchConditionsLayout.ts` | 测量首行数量、折叠/展开高度，监听尺寸变化并清理观察器 |
 | `types.ts` | 定义 Props、控件配置联合类型、普通选项、筛选条件及值类型 |
 | `utils/searchConditionUtils.ts` | 纯函数：推导 comparison、生成 filterList、还原普通单选/多选的原始业务值 |
-| `index.ts` | 导出 SearchConditions 及五个公共类型：SearchConditionsProps、SearchConditionDef、SearchOptionDef、SearchFilterDef、SearchValueDef |
+| `index.ts` | 导出 SearchConditions 及公共类型：SearchConditionsProps、SearchConditionDef、SearchOptionDef、SearchFilterDef、SearchValueDef、SearchDateRangeValueDef |
 | `__tests__/SearchConditions.test.tsx` | 使用真实控件验证输出类型、禁用、上下限、重置、占位文字、可选标题及折叠行为 |
+| `__tests__/SearchConditionsDate.test.tsx` | 验证 datetime / datetimeRange 的字符串与 `{start,end}` 输出、清除、禁用及日期上下限 |
 | `README.md` | 使用入口、配置契约、输出规则和实现边界说明 |
 
 ## 8. 完整 Demo 与使用边界
@@ -275,6 +281,6 @@ Demo 地址：[SearchConditions 组件示例](http://localhost:1022/docs/compone
 | `src/pages/DocsPage/Components/Docs_searchConditions.data.ts` | 同时驱动控件渲染与输入 JSON 展示的唯一配置源 |
 | `src/pages/DocsPage/Components/__tests__/Docs_searchConditions.test.tsx` | 验证示例字段、实时条件与提交条件的联动 |
 
-当前案例顺序：股票代码 → 分析评分 → 分析日期 → 报告状态 → 分析维度 → 主要国家/市场 → 关注国家/市场 → 所属企业（禁用）→ 包含已归档报告（checkbox）→ 证券类型（checkbox 多选组）→ 报告来源（radio）。checkbox 与 radio 放在最后属于 Demo 的配置顺序，公共组件不会自动重排。
+当前案例顺序：股票代码 → 分析评分 → 分析日期（datetime）→ 报告时间（datetime）→ 报告日期范围（datetimeRange，320px）→ 报告状态 → 分析维度 → 主要国家/市场 → 关注国家/市场 → 所属企业（禁用）→ 包含已归档报告（checkbox）→ 证券类型（checkbox 多选组）→ 报告来源（radio）。checkbox 与 radio 放在最后属于 Demo 的配置顺序，公共组件不会自动重排。
 
-当前不支持原生 `number`、日期范围、页面指定 `comparison`、自定义控件渲染或任意控件属性透传。输入字段统一为 `formType`、`fieldLabel`、`disabled`、`option`，不使用旧的 `controlType`、字段 `label` / `isDisabled`、`optionsData` 或 `checkboxGroup`。选项自身的文案字段仍叫 `label`；外层整体禁用属性仍叫 `isDisabledState`，底层控件的原生属性名称保持各自约定。
+当前不支持原生 `number`、页面指定 `comparison`、自定义控件渲染或任意控件属性透传。输入字段统一为 `formType`、`fieldLabel`、`disabled`、`option`，不使用旧的 `controlType`、字段 `label` / `isDisabled`、`optionsData` 或 `checkboxGroup`。选项自身的文案字段仍叫 `label`；外层整体禁用属性仍叫 `isDisabledState`，底层控件的原生属性名称保持各自约定。
