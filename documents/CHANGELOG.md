@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] HrsCheckbox 多选组模式支持组件级 errorMessage，在 isInvalid 时渲染于组容器下方且优先于 option.errorMessage，避免重复提示。
+
 - [改进] 将登录页与错误页归入 pages/CommonPage，自选股页归入 pages/ProductMode，System 目录重命名为 SystemMode；同步导入、静态和动态路由、测试与文档引用，访问 URL 不变。
 
 - [改进] 将 Emotion、Market、News、Stock、Trading、Discover 六个目录及九个产品页面统一迁入 pages/ProductMode，同步相对导入、动态路由清单、测试、脚本和文档路径，页面 URL 保持不变。

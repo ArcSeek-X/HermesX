@@ -136,7 +136,11 @@ export interface HrsCheckboxProps extends Omit<CheckboxRootProps, 'children' | '
     label?: React.ReactNode;
     /** 单选框模式的辅助说明文本 */
     description?: React.ReactNode;
-    /** 单选框模式的错误提示文本（存在时优先于 description 渲染） */
+    /**
+     * 错误提示文本：仅在校验失败时显示。
+     * 单选模式渲染在 Checkbox 内；多选组模式在 isInvalid 时渲染在组容器下方，
+     * 且组件级提示优先于 option.errorMessage，避免重复提示。
+     */
     errorMessage?: React.ReactNode;
     /** 自定义指示器内容（覆盖默认的勾选 / 半选图标，选项级 indicator 优先） */
     indicator?: React.ReactNode;
@@ -307,69 +311,74 @@ export const HrsCheckbox: React.FC<HrsCheckboxProps> = ({
 
     // ==================== 多选组模式：循环渲染 options ====================
     if (isMultiple) {
+        const isGroupErrorVisible = Boolean(heroProps.isInvalid && errorMessage);
+
         return (
-            <div className={cn('hrs-checkbox-group flex', ORIENTATION_STYLES[orientation], containerClassName)} >
-                {(options ?? []).map((option) => {
-                    const {
-                        value: optionValue,
-                        label: optionLabel,
-                        disabled,
-                        readOnly,
-                        indeterminate,
-                        required,
-                        invalid,
-                        description: optionDescription,
-                        errorMessage: optionErrorMessage,
-                        indicator: optionIndicator,
-                        className: optionClassName,
-                        onChange: onOptionChange,
-                        // 其余为 HeroUI 原生属性（isDisabled / isReadOnly /
-                        // isIndeterminate / isRequired / isInvalid / name /
-                        // id / autoFocus / onFocus / onBlur / validate ...）
-                        ...optionProps
-                    } = option;
+            <>
+                <div className={cn('hrs-checkbox-group flex', ORIENTATION_STYLES[orientation], containerClassName)}>
+                    {(options ?? []).map((option) => {
+                        const {
+                            value: optionValue,
+                            label: optionLabel,
+                            disabled,
+                            readOnly,
+                            indeterminate,
+                            required,
+                            invalid,
+                            description: optionDescription,
+                            errorMessage: optionErrorMessage,
+                            indicator: optionIndicator,
+                            className: optionClassName,
+                            onChange: onOptionChange,
+                            // 其余为 HeroUI 原生属性（isDisabled / isReadOnly /
+                            // isIndeterminate / isRequired / isInvalid / name /
+                            // id / autoFocus / onFocus / onBlur / validate ...）
+                            ...optionProps
+                        } = option;
 
-                    // min / max 约束下的单项可用性：达上限禁未选，达下限禁已选
-                    const isChecked = selectedSet.has(optionValue);
-                    const atMax = max != null && selectedSet.size >= max;
-                    const atMin = min != null && selectedSet.size <= min;
-                    const effectiveDisabled =
-                        (optionProps.isDisabled ?? disabled ?? heroProps.isDisabled) ||
-                        (!isChecked && atMax) ||
-                        (isChecked && atMin);
+                        // min / max 约束下的单项可用性：达上限禁未选，达下限禁已选
+                        const isChecked = selectedSet.has(optionValue);
+                        const atMax = max != null && selectedSet.size >= max;
+                        const atMin = min != null && selectedSet.size <= min;
+                        const effectiveDisabled =
+                            (optionProps.isDisabled ?? disabled ?? heroProps.isDisabled) ||
+                            (!isChecked && atMax) ||
+                            (isChecked && atMin);
 
-                    return (
-                        <HeroCheckbox
-                            key={optionValue}
-                            // 组件级原生属性先铺底，选项级原生属性覆盖组件级
-                            {...heroProps}
-                            {...optionProps}
-                            // 多选组：子项 value 为 string；整体选中态由组件级 value 经 selectedSet 驱动，受控时通过 isSelected 回灌
-                            value={optionValue}
-                            isSelected={selectedSet.has(optionValue)}
-                            // 状态字段优先级：选项原生 > 选项语义别名 > 组件级
-                            isDisabled={effectiveDisabled}
-                            isReadOnly={optionProps.isReadOnly ?? readOnly ?? heroProps.isReadOnly}
-                            isIndeterminate={
-                                optionProps.isIndeterminate ??
-                                indeterminate ??
-                                heroProps.isIndeterminate
-                            }
-                            isRequired={optionProps.isRequired ?? required ?? heroProps.isRequired}
-                            isInvalid={optionProps.isInvalid ?? invalid ?? heroProps.isInvalid}
-                            onChange={(nextSelected) => {
-                                handleGroupChange(optionValue, nextSelected);
-                                // 选项级原生 onChange 继续保留（单项副作用钩子）
-                                onOptionChange?.(nextSelected);
-                            }}
-                            className={cn(ROOT_BASE_STYLES, className, optionClassName)}
-                        >
-                            {renderInner(optionLabel ? renderLabel(optionLabel) : null, optionIndicator)}
-                            {renderHelpText(optionErrorMessage, optionDescription)}
-                        </HeroCheckbox>
-                    );
-                })}
-            </div>
+                        return (
+                            <HeroCheckbox
+                                key={optionValue}
+                                // 组件级原生属性先铺底，选项级原生属性覆盖组件级
+                                {...heroProps}
+                                {...optionProps}
+                                // 多选组：子项 value 为 string；整体选中态由组件级 value 经 selectedSet 驱动，受控时通过 isSelected 回灌
+                                value={optionValue}
+                                isSelected={selectedSet.has(optionValue)}
+                                // 状态字段优先级：选项原生 > 选项语义别名 > 组件级
+                                isDisabled={effectiveDisabled}
+                                isReadOnly={optionProps.isReadOnly ?? readOnly ?? heroProps.isReadOnly}
+                                isIndeterminate={
+                                    optionProps.isIndeterminate ??
+                                    indeterminate ??
+                                    heroProps.isIndeterminate
+                                }
+                                isRequired={optionProps.isRequired ?? required ?? heroProps.isRequired}
+                                isInvalid={optionProps.isInvalid ?? invalid ?? heroProps.isInvalid}
+                                onChange={(nextSelected) => {
+                                    handleGroupChange(optionValue, nextSelected);
+                                    // 选项级原生 onChange 继续保留（单项副作用钩子）
+                                    onOptionChange?.(nextSelected);
+                                }}
+                                className={cn(ROOT_BASE_STYLES, className, optionClassName)}
+                            >
+                                {renderInner(optionLabel ? renderLabel(optionLabel) : null, optionIndicator)}
+                                {renderHelpText(isGroupErrorVisible ? undefined : optionErrorMessage, optionDescription)}
+                            </HeroCheckbox>
+                        );
+                    })}
+                </div>
+                {isGroupErrorVisible ? <span className={ERROR_STYLES}>{errorMessage}</span> : null}
+            </>
         );
     }
 

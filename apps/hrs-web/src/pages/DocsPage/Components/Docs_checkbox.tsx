@@ -23,7 +23,8 @@ export const DocsCheckboxPage: React.FC = () => {
   const [notifyValues, setNotifyValues] = useState<string[]>(['newsletter']);
   const [groupBValues, setGroupBValues] = useState<string[]>(['b']);
   const [acceptTerms, setAcceptTerms] = useState(false);
-  const [reqGroupValues, setReqGroupValues] = useState<string[]>(['email']);
+  const [agreePolicy, setAgreePolicy] = useState(false);
+  const [reqGroupValues, setReqGroupValues] = useState<string[]>([]);
 
   return (
     <AppPage>
@@ -71,8 +72,11 @@ export const DocsCheckboxPage: React.FC = () => {
           />
         </DocsSection>
 
-        {/* 3. 单选框（原生用法）：isSelected + onChange(boolean) */}
-        <DocsSection title="示例三：单选框（原生 Checkbox 用法）" description="不传 options 时退化为单个勾选框，isSelected 控制选中态，onChange 回传 boolean（与 HeroUI 原生签名一致）。">
+        {/* 3. 单选框（原生用法）：isSelected + onChange(boolean) + 组件级 errorMessage */}
+        <DocsSection
+          title="示例三：单选框（原生 Checkbox 用法）"
+          description="不传 options 时退化为单个勾选框，isSelected 控制选中态，onChange 回传 boolean；组件级 errorMessage 在该模式下生效。"
+        >
           <HrsCheckbox
             name="terms"
             label="我已阅读并接受《用户协议》"
@@ -80,6 +84,18 @@ export const DocsCheckboxPage: React.FC = () => {
             isSelected={acceptTerms}
             onChange={(value) => setAcceptTerms(value as boolean)}
           />
+          <div className="flex flex-col gap-2 border-t border-border/60 pt-3">
+            <span className="text-[11px] text-muted">isInvalid + errorMessage（未勾选时显示错误提示）</span>
+            <HrsCheckbox
+              name="privacy"
+              label="我已阅读并同意《隐私政策》"
+              value="on"
+              isSelected={agreePolicy}
+              isInvalid={!agreePolicy}
+              errorMessage={agreePolicy ? undefined : '请先勾选同意《隐私政策》'}
+              onChange={(value) => setAgreePolicy(value as boolean)}
+            />
+          </div>
         </DocsSection>
 
         {/* 4. size 对比：sm / md / lg */}
@@ -125,25 +141,19 @@ export const DocsCheckboxPage: React.FC = () => {
           </div>
           <div className="flex flex-col gap-2 border-t border-border/60 pt-3">
             <span className="text-[11px] text-muted">
-              invalid + errorMessage（多选组必填，取消到 0 项时联动报错；当前选中 {reqGroupValues.length} 项）
+              invalid（选项描边）+ 组件级 errorMessage（提示在组下方，未选或取消到 0 项时报错；当前选中 {reqGroupValues.length} 项）
             </span>
             <HrsCheckbox
               name="required-group"
               value={reqGroupValues}
+              isInvalid={reqGroupValues.length === 0}
               onChange={(next) => setReqGroupValues(next as string[])}
               options={[
                 { value: 'email', label: '邮件通知' },
                 { value: 'sms', label: '短信通知' },
                 { value: 'push', label: '推送通知' },
-              ].map((option, index) =>
-                reqGroupValues.length === 0
-                  ? {
-                      ...option,
-                      invalid: true,
-                      ...(index === 0 ? { errorMessage: '此项为必填，请至少选择一项' } : {}),
-                    }
-                  : option,
-              )}
+              ].map((option) => (reqGroupValues.length === 0 ? { ...option, invalid: true } : option))}
+              errorMessage="通知方式的选项为必填，请你至少要选择一项通知方式"
             />
           </div>
         </DocsSection>
