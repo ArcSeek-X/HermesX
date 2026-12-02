@@ -17,11 +17,11 @@ const REPORT_TIME_RANGE: HrsDateRangePickerValue<string> = { start: '2026-02-03'
 const RANGE_SIZES: HrsDateRangePickerSize[] = ['xs', 'sm', 'md', 'lg'];
 /** 粒度传给 HeroUI，格式传给 valueFormat，二者通过映射关联。 */
 type RangeGranularityCode = NonNullable<HrsDateRangePickerProps['granularity']>;
-const RANGE_TIME_OPTIONS: { key: RangeGranularityCode; label: string }[] = [
-  { key: 'day', label: '天' },
-  { key: 'hour', label: '小时' },
-  { key: 'minute', label: '分钟' },
-  { key: 'second', label: '秒' },
+const RANGE_TIME_OPTIONS: { value: RangeGranularityCode; label: string }[] = [
+  { value: 'day', label: '天' },
+  { value: 'hour', label: '小时' },
+  { value: 'minute', label: '分钟' },
+  { value: 'second', label: '秒' },
 ];
 
 const RANGE_VALUE_FORMATS = {
@@ -32,8 +32,8 @@ const RANGE_VALUE_FORMATS = {
 } as const satisfies Record<RangeGranularityCode, string>;
 
 const RANGE_HOUR_CYCLE_OPTIONS = [
-  { key: '12', label: '12小时' },
-  { key: '24', label: '24小时' },
+  { value: '12', label: '12小时' },
+  { value: '24', label: '24小时' },
 ];
 
 /** 直接展示组件回传的日期字符串或毫秒时间戳，不在页面再次转换格式。 */
@@ -57,8 +57,8 @@ export default function DocsDateRangePickerPage() {
 
   /** 只接收下拉框已定义的粒度，避免将格式模板或空值传入 HeroUI。 */
   function changeRangeGranularityFn(rangeNextValueData: string | number | (string | number)[] | null) {
-    const rangeNextOptionData = RANGE_TIME_OPTIONS.find(rangeOptionData => rangeOptionData.key === rangeNextValueData);
-    if (rangeNextOptionData) setRangeGranularityFn(rangeNextOptionData.key);
+    const rangeNextOptionData = RANGE_TIME_OPTIONS.find(rangeOptionData => rangeOptionData.value === rangeNextValueData);
+    if (rangeNextOptionData) setRangeGranularityFn(rangeNextOptionData.value);
   }
 
   return (

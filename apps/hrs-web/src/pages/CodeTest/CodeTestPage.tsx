@@ -29,10 +29,10 @@ const toastVariantToButton: Record<
 
 /** HrsSelect 基础单选演示：扁平选项（含禁用子项） */
 const selectMarketOptions: HrsSelectOptionDef[] = [
-    { key: 'a', label: 'A 股' },
-    { key: 'hk', label: '港股' },
-    { key: 'us', label: '美股' },
-    { key: 'tw', label: '台股', disabled: true },
+    { value: 'a', label: 'A 股' },
+    { value: 'hk', label: '港股' },
+    { value: 'us', label: '美股' },
+    { value: 'tw', label: '台股', disabled: true },
 ];
 
 /** HrsSelect 分组演示：数据结构与扁平选项统一走 options 入口（每个分组有 title，分组间自动插入分割线） */
@@ -41,36 +41,36 @@ const selectMarketSections: HrsSelectSectionDef[] = [
         key: 'asia',
         title: '亚洲',
         options: [
-            { key: 'cn', label: '上证指数' },
-            { key: 'hk', label: '恒生指数' },
-            { key: 'jp', label: '日经 225', disabled: true },
+            { value: 'cn', label: '上证指数' },
+            { value: 'hk', label: '恒生指数' },
+            { value: 'jp', label: '日经 225', disabled: true },
         ],
     },
     {
         key: 'europe',
         title: '欧洲',
         options: [
-            { key: 'uk', label: '富时 100' },
-            { key: 'de', label: 'DAX 30' },
+            { value: 'uk', label: '富时 100' },
+            { value: 'de', label: 'DAX 30' },
         ],
     },
     {
         key: 'america',
         title: '美洲',
         options: [
-            { key: 'usa', label: '标普 500' },
-            { key: 'usa-tech', label: '纳斯达克 100' },
+            { value: 'usa', label: '标普 500' },
+            { value: 'usa-tech', label: '纳斯达克 100' },
         ],
     },
 ];
 
 /** HrsSelect 多选演示：扁平选项 */
 const selectMultiOptions: HrsSelectOptionDef[] = [
-    { key: 'macd', label: 'MACD' },
-    { key: 'kdj', label: 'KDJ' },
-    { key: 'rsi', label: 'RSI' },
-    { key: 'boll', label: 'BOLL' },
-    { key: 'ma', label: 'MA 均线' },
+    { value: 'macd', label: 'MACD' },
+    { value: 'kdj', label: 'KDJ' },
+    { value: 'rsi', label: 'RSI' },
+    { value: 'boll', label: 'BOLL' },
+    { value: 'ma', label: 'MA 均线' },
 ];
 
 /** InlineToast 的 variant 枚举（组件内部类型未导出，此处按同名字面量集合声明） */
@@ -654,8 +654,8 @@ const CodeTestPage: React.FC = () => {
                             description="未选择时展示错误提示，选择后切换为本说明"
                             errorMessage={selectStrategy === null ? '请选择一个策略' : undefined}
                             options={[
-                                { key: 'trend', label: '趋势跟踪' },
-                                { key: 'mean-revert', label: '均值回归' },
+                                { value: 'trend', label: '趋势跟踪' },
+                                { value: 'mean-revert', label: '均值回归' },
                             ]}
                             value={selectStrategy}
                             onChange={(value) => setSelectStrategy(value as Key | null)}

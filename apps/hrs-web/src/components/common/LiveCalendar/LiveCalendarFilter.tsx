@@ -119,7 +119,7 @@ export const LiveCalendarFilterPanel = memo(
                                 size="sm"
                                 selectionMode="multiple"
                                 options={ALL_IMPORTANCE_LEVELS.map((level) => ({
-                                    key: level,
+                                    value: level,
                                     label: importanceLabel(
                                         level,
                                         t('component.LiveCalendar.filter.importance.none'),
@@ -145,9 +145,9 @@ export const LiveCalendarFilterPanel = memo(
                             <HrsSelect
                                 size="sm"
                                 options={[
-                                    { key: 'all', label: t('component.LiveCalendar.filter.type.all') },
-                                    { key: 'FD', label: t('component.LiveCalendar.calendarType.FD') },
-                                    { key: 'FE', label: t('component.LiveCalendar.calendarType.FE') },
+                                    { value: 'all', label: t('component.LiveCalendar.filter.type.all') },
+                                    { value: 'FD', label: t('component.LiveCalendar.calendarType.FD') },
+                                    { value: 'FE', label: t('component.LiveCalendar.calendarType.FE') },
                                 ]}
                                 value={draft.calendarType}
                                 onChange={(next) => {

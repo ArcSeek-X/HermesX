@@ -206,7 +206,7 @@ export function StockMetricViewConditionEditor({
               <span className="text-xs text-secondary-text">{t('stockMetricView.filter.field')}</span>
               <HrsSelect
                 options={STOCK_METRIC_FILTERABLE_FIELDS.map((f) => ({
-                  key: f,
+                  value: f,
                   label: t(FIELD_LABEL_KEY[f]),
                 }))}
                 value={draftField}
@@ -218,7 +218,7 @@ export function StockMetricViewConditionEditor({
             <div className="flex w-[130px] flex-col gap-1">
               <span className="text-xs text-secondary-text">{t('stockMetricView.filter.op')}</span>
               <HrsSelect
-                options={STOCK_METRIC_FILTER_OPS.map((op) => ({ key: op, label: t(OP_LABEL_KEY[op]) }))}
+                options={STOCK_METRIC_FILTER_OPS.map((op) => ({ value: op, label: t(OP_LABEL_KEY[op]) }))}
                 value={draftOp}
                 onChange={(v) => {
                   if (typeof v === 'string') setDraftOp(v as StockMetricViewFilterOp);

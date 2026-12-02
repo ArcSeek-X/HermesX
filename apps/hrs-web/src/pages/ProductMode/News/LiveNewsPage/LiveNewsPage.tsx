@@ -35,14 +35,14 @@ const LiveNewsPage: React.FC = () => {
     const [dateValue, setDateValue] = useState('');
 
     // 日期下拉选项：全部 / 今天 / 昨天（按用户本地时区计算）
-    // HrsSelect 的选项约定为 { key, label }，key 为空串表示「不限日期」
+    // HrsSelect 的选项约定为 { value, label }，value 为空串表示「不限日期」
     const dateOptions = useMemo<HrsSelectOptionDef[]>(() => {
         const today = new Date();
         const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
         return [
-            { key: '', label: t('liveNews.dateAll') },
-            { key: toDateKey(today), label: t('liveNews.dateToday') },
-            { key: toDateKey(yesterday), label: t('liveNews.dateYesterday') },
+            { value: '', label: t('liveNews.dateAll') },
+            { value: toDateKey(today), label: t('liveNews.dateToday') },
+            { value: toDateKey(yesterday), label: t('liveNews.dateYesterday') },
         ];
     }, [t]);
 

@@ -76,9 +76,9 @@ export function OrgSearchConditions(props: OrgSearchConditionsProps) {
               label={t('orgManagement.field.status')}
               value={props.organizationSearch.organizationStatus}
               options={[
-                { key: '', label: t('orgManagement.allStatuses') },
-                { key: '1', label: t('orgManagement.enabled') },
-                { key: '0', label: t('orgManagement.disabled') },
+                { value: '', label: t('orgManagement.allStatuses') },
+                { value: '1', label: t('orgManagement.enabled') },
+                { value: '0', label: t('orgManagement.disabled') },
               ]}
               onChange={organizationStatus => props.onSearchChange({
                 ...props.organizationSearch,

@@ -84,8 +84,8 @@ export const PortfolioAccountViewPanel: React.FC<PortfolioAccountViewPanelProps>
             value={costMethod}
             onChange={(v) => onCostMethodChange(v as PortfolioCostMethod)}
             options={[
-              { key: 'fifo', label: text.fifo },
-              { key: 'avg', label: text.avg },
+              { value: 'fifo', label: text.fifo },
+              { value: 'avg', label: text.avg },
             ]}
             className="w-full"
             aria-label={text.costMethod}

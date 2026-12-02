@@ -14,6 +14,6 @@ describe('organization tree derivations', () => {
   });
   it('excludes self, every descendant and other enterprises from edit candidates', () => {
     const tree = [organization(1, 100, [organization(2, 100, [organization(3, 100)])]), organization(4, 200), organization(5, 100)];
-    expect(buildOrgParentOptionDataFn(tree, 2, 100).map(candidate => candidate.key)).toEqual(['1', '5']);
+    expect(buildOrgParentOptionDataFn(tree, 2, 100).map(candidate => candidate.value)).toEqual(['1', '5']);
   });
 });

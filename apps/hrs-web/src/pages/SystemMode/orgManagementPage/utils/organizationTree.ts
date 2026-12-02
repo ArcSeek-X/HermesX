@@ -9,8 +9,8 @@
 
 import type { OrganizationFilterDef, OrganizationNodeDef, OrganizationSearchDef, OrganizationWriteDef } from '@/types/systemOrganization';
 
-/** 父节点选项：key 对齐 HrsSelectOptionDef.key（选项值），label 为完整层级路径。 */
-export type OrgParentOptionDef = { key: string; label: string };
+/** 父节点选项：value 对齐 HrsSelectOptionDef.value（选项值），label 为完整层级路径。 */
+export type OrgParentOptionDef = { value: string; label: string };
 
 /** 空搜索草稿：status 为空串代表不限，与下拉框「全部状态」选项对应。 */
 export const createEmptyOrgSearchDataFn = (): OrganizationSearchDef => ({
@@ -124,7 +124,7 @@ export function buildOrgParentOptionDataFn(
       if (orgNodeData.organizationId === editingOrgId) continue;
       const orgPathNames = [...orgParentNames, orgNodeData.name];
       if (editingOrgId === null || orgNodeData.enterpriseId === enterpriseId) {
-        orgParentOptionData.push({ key: String(orgNodeData.organizationId), label: orgPathNames.join(' / ') });
+        orgParentOptionData.push({ value: String(orgNodeData.organizationId), label: orgPathNames.join(' / ') });
       }
       collectOrgParentOptions(orgNodeData.children, orgPathNames);
     }

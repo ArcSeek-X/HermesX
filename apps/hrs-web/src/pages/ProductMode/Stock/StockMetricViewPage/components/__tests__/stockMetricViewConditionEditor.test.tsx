@@ -27,7 +27,7 @@ vi.mock('@components', () => {
     isLoading?: boolean;
   };
   type SelectProps = {
-    options: { key: string; label: string }[];
+    options: { value: string; label: string }[];
     value: string;
     onChange: (value: string) => void;
   };
@@ -64,7 +64,7 @@ vi.mock('@components', () => {
     HrsSelect: ({ options, value, onChange }: SelectProps) => (
       <select data-testid="select" value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((option) => (
-          <option key={option.key} value={option.key}>{option.label}</option>
+          <option key={option.value} value={option.value}>{option.label}</option>
         ))}
       </select>
     ),

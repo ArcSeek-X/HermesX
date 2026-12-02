@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] HrsSelectOptionDef 将选项标识字段 key 硬改为 value，与 HrsCheckboxOptionDef / HrsRadioOptionDef 对齐；label 放宽为 ReactNode 并新增 textValue 供 react-aria 读取，分组 HrsSelectSectionDef.key 语义不变。已同步全部调用方、测试 mock 与文档，迁移时需将 `{ key, label }` 改写为 `{ value, label }`。
+
 - [新功能] 新增基于 HeroUI RadioGroup 的 HrsRadio 单选组组件，支持 options 配置、受控/非受控绑定、表单状态透传及 xs/sm/md/lg 四档尺寸，同步补充文档演示页并置于复选框菜单之后。
 
 - [改进] HrsCheckbox 多选组模式支持组件级 errorMessage，在 isInvalid 时渲染于组容器下方且优先于 option.errorMessage，避免重复提示。

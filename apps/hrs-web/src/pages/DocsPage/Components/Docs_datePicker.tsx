@@ -14,16 +14,16 @@ const DATE_PICKER_SIZES: HrsDatePickerSize[] = ['xs', 'sm', 'md', 'lg'];
 
 /** 时间粒度演示选项：day / hour / minute / second。 */
 const GRANULARITY_OPTIONS: HrsSelectDataSourceDef = [
-  { key: 'day', label: 'Day' },
-  { key: 'hour', label: 'Hour' },
-  { key: 'minute', label: 'Minute' },
-  { key: 'second', label: 'Second' },
+  { value: 'day', label: 'Day' },
+  { value: 'hour', label: 'Hour' },
+  { value: 'minute', label: 'Minute' },
+  { value: 'second', label: 'Second' },
 ];
 
 /** 小时制演示选项：默认 24 小时制。 */
 const HOUR_CYCLE_OPTIONS: HrsSelectDataSourceDef = [
-  { key: '12', label: '12-hour' },
-  { key: '24', label: '24-hour' },
+  { value: '12', label: '12-hour' },
+  { value: '24', label: '24-hour' },
 ];
 
 /** 粒度决定绑定格式，避免把格式模板误传给 granularity。 */

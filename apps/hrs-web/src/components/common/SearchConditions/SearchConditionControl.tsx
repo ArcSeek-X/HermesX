@@ -219,7 +219,7 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
         placeholder={placeholder}
         isDisabled={isControlDisabledState}
         selectionMode={conditionData.selectionMode ?? 'single'}
-        options={conditionData.option.map(searchOptionData => ({ key: searchOptionData.value, label: searchOptionData.label, disabled: searchOptionData.disabled }))}
+        options={conditionData.option.map(searchOptionData => ({ value: searchOptionData.value, label: searchOptionData.label, disabled: searchOptionData.disabled }))}
         onChange={searchKeysData => onChangeFn(Array.isArray(searchKeysData)
           ? querySearchSelectionFn(conditionData.option, searchKeysData)
           : querySearchOptionValueFn(conditionData.option, searchKeysData))} />

@@ -150,7 +150,7 @@ const WatchlistPage: React.FC = () => {
                 className="w-[100px] shrink-0"
                 value={sortField}
                 onChange={(v) => setSortField(v as WatchlistSortField)}
-                options={WATCHLIST_SORT_OPTIONS.map((option) => ({ key: option.field, label: option.label }))}
+                options={WATCHLIST_SORT_OPTIONS.map((option) => ({ value: option.field, label: option.label }))}
                 placeholder="排序"
               />
               <HrsInput

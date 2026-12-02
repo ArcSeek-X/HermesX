@@ -34,13 +34,13 @@ export interface PendingAccountRemoval {
 }
 
 /** 账户市场选项（与股票市场地区口径一致） */
-export const ACCOUNT_MARKET_OPTIONS: Array<{ key: PortfolioAccountMarket; label: string }> = [
-  { key: 'cn', label: '市场：A 股（cn）' },
-  { key: 'hk', label: '市场：港股（hk）' },
-  { key: 'us', label: '市场：美股（us）' },
-  { key: 'jp', label: '市场：日股（jp）' },
-  { key: 'kr', label: '市场：韩股（kr）' },
-  { key: 'tw', label: '市场：台股（tw）' },
+export const ACCOUNT_MARKET_OPTIONS: Array<{ value: PortfolioAccountMarket; label: string }> = [
+  { value: 'cn', label: '市场：A 股（cn）' },
+  { value: 'hk', label: '市场：港股（hk）' },
+  { value: 'us', label: '市场：美股（us）' },
+  { value: 'jp', label: '市场：日股（jp）' },
+  { value: 'kr', label: '市场：韩股（kr）' },
+  { value: 'tw', label: '市场：台股（tw）' },
 ];
 
 const INITIAL_ACCOUNT_DRAFT: AccountDraft = {

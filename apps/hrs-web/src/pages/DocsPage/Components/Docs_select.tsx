@@ -10,9 +10,9 @@ import { DocsSection } from '../DocsSection';
 
 /** 基础单选数据源（示例一 / 四 / 五 / 六共用） */
 const MARKET_OPTIONS: HrsSelectDataSourceDef = [
-  { key: 'a', label: 'A 股' },
-  { key: 'hk', label: '港股', disabled: true },
-  { key: 'us', label: '美股' },
+  { value: 'a', label: 'A 股' },
+  { value: 'hk', label: '港股', disabled: true },
+  { value: 'us', label: '美股' },
 ];
 
 /** 分组数据源（示例二）：含 options 数组的项识别为分组，分组间自动插入分隔线 */
@@ -21,28 +21,28 @@ const GROUPED_OPTIONS: HrsSelectDataSourceDef = [
     key: 'asia',
     title: '亚洲',
     options: [
-      { key: 'cn', label: '中国' },
-      { key: 'jp', label: '日本', disabled: true },
-      { key: 'kr', label: '韩国' },
+      { value: 'cn', label: '中国' },
+      { value: 'jp', label: '日本', disabled: true },
+      { value: 'kr', label: '韩国' },
     ],
   },
   {
     key: 'europe',
     title: '欧洲',
     options: [
-      { key: 'uk', label: '英国' },
-      { key: 'de', label: '德国' },
+      { value: 'uk', label: '英国' },
+      { value: 'de', label: '德国' },
     ],
   },
-  { key: 'global', label: '全球（扁平项）' },
+  { value: 'global', label: '全球（扁平项）' },
 ];
 
 /** 多选数据源（示例三） */
 const MULTI_OPTIONS: HrsSelectDataSourceDef = [
-  { key: 'watchlist', label: '自选股' },
-  { key: 'sector', label: '板块' },
-  { key: 'kline', label: 'K 线' },
-  { key: 'news', label: '快讯' },
+  { value: 'watchlist', label: '自选股' },
+  { value: 'sector', label: '板块' },
+  { value: 'kline', label: 'K 线' },
+  { value: 'news', label: '快讯' },
 ];
 
 /** 尺寸档位（示例四展示） */

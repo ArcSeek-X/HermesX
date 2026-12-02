@@ -44,7 +44,7 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
 
   // 根节点作为固定选项；其余候选由工具函数排除自身及后代，避免形成环。
   const parentOptions = [
-    { key: '0', label: t('orgManagement.root') },
+    { value: '0', label: t('orgManagement.root') },
     ...buildOrgParentOptionDataFn(
       props.orgEditorDialogData.parentCandidates,
       props.orgEditorDialogData.organizationId,
@@ -170,7 +170,7 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
                 className="w-full"
                 label={t('orgManagement.field.nature')}
                 value={organizationDraft.nature}
-                options={organizationDraft.nature ? [{ key: organizationDraft.nature, label: organizationDraft.nature }] : []}
+                options={organizationDraft.nature ? [{ value: organizationDraft.nature, label: organizationDraft.nature }] : []}
                 isDisabled
                 placeholder={t('orgManagement.dictionaryPending')}
               />
@@ -178,7 +178,7 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
                 className="w-full"
                 label={t('orgManagement.field.type')}
                 value={organizationDraft.type}
-                options={organizationDraft.type ? [{ key: organizationDraft.type, label: organizationDraft.type }] : []}
+                options={organizationDraft.type ? [{ value: organizationDraft.type, label: organizationDraft.type }] : []}
                 isDisabled
                 placeholder={t('orgManagement.dictionaryPending')}
               />

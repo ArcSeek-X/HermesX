@@ -204,9 +204,9 @@ export const PortfolioEventsPanel: React.FC<PortfolioEventsPanelProps> = ({
             value={eventFilters.eventType}
             onChange={(v) => updateEventFilters({ eventType: v as EventType })}
             options={[
-              { key: 'trade', label: '交易流水' },
-              { key: 'cash', label: '资金流水' },
-              { key: 'corporate', label: '公司行为' },
+              { value: 'trade', label: '交易流水' },
+              { value: 'cash', label: '资金流水' },
+              { value: 'corporate', label: '公司行为' },
             ]}
           />
           <HrsButton variant="secondary" onClick={() => void loadEvents(eventsLoadTokenRef.current += 1)} isDisabled={eventLoading}>
@@ -244,9 +244,9 @@ export const PortfolioEventsPanel: React.FC<PortfolioEventsPanelProps> = ({
             value={eventFilters.side}
             onChange={(v) => updateEventFilters({ side: v as '' | PortfolioSide })}
             options={[
-              { key: '', label: '全部买卖方向' },
-              { key: 'buy', label: '买入' },
-              { key: 'sell', label: '卖出' },
+              { value: '', label: '全部买卖方向' },
+              { value: 'buy', label: '买入' },
+              { value: 'sell', label: '卖出' },
             ]}
           />
         ) : null}
@@ -256,9 +256,9 @@ export const PortfolioEventsPanel: React.FC<PortfolioEventsPanelProps> = ({
             value={eventFilters.direction}
             onChange={(v) => updateEventFilters({ direction: v as '' | PortfolioCashDirection })}
             options={[
-              { key: '', label: '全部资金方向' },
-              { key: 'in', label: '流入' },
-              { key: 'out', label: '流出' },
+              { value: '', label: '全部资金方向' },
+              { value: 'in', label: '流入' },
+              { value: 'out', label: '流出' },
             ]}
           />
         ) : null}
@@ -268,9 +268,9 @@ export const PortfolioEventsPanel: React.FC<PortfolioEventsPanelProps> = ({
             value={eventFilters.actionType}
             onChange={(v) => updateEventFilters({ actionType: v as '' | PortfolioCorporateActionType })}
             options={[
-              { key: '', label: '全部公司行为' },
-              { key: 'cash_dividend', label: '现金分红' },
-              { key: 'split_adjustment', label: '拆并股调整' },
+              { value: '', label: '全部公司行为' },
+              { value: 'cash_dividend', label: '现金分红' },
+              { value: 'split_adjustment', label: '拆并股调整' },
             ]}
           />
         ) : null}

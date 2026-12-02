@@ -87,7 +87,7 @@ export const CountryMarketSelect = memo(
         );
 
       const flatOptions: HrsSelectOptionDef[] = pinyinSorted.map((item) => ({
-        key: item.country.countryMarketId,
+        value: item.country.countryMarketId,
         label: item.country.countryMarketName,
       }));
 
@@ -111,7 +111,7 @@ export const CountryMarketSelect = memo(
     }, [options, groupBy]);
 
     const renderCountryOption = (option: HrsSelectOptionDef) => {
-      const flagUri = marketFlagMap.get(String(option.key));
+      const flagUri = marketFlagMap.get(String(option.value));
       return (
         <span className="flex min-w-0 items-center gap-1.5">
           {flagUri ? (

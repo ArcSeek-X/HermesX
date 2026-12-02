@@ -15,16 +15,16 @@
  *   label="市场"
  *   placeholder="请选择市场"
  *   options={[
- *     { key: 'a', label: 'A 股' },
- *     { key: 'hk', label: '港股', disabled: true },
- *     { key: 'us', label: '美股' },
+ *     { value: 'a', label: 'A 股' },
+ *     { value: 'hk', label: '港股', disabled: true },
+ *     { value: 'us', label: '美股' },
  *   ]}
  *   value={market}
  *   onChange={(value) => setMarket(value as string)}
  * />
  *
  * // 分组选项：同样通过 options 传入（含 options 数组即识别为分组），
- * // 每个分组有 title，分组间自动用 <Separator /> 分隔，子项同样支持 disabled
+ * // 每个分组有 key/title，分组间自动用 <Separator /> 分隔，子项同样支持 disabled
  * <HrsSelect
  *   label="国家"
  *   selectionMode="multiple"
@@ -33,11 +33,11 @@
  *       key: 'asia',
  *       title: '亚洲',
  *       options: [
- *         { key: 'cn', label: '中国' },
- *         { key: 'jp', label: '日本', disabled: true },
+ *         { value: 'cn', label: '中国' },
+ *         { value: 'jp', label: '日本', disabled: true },
  *       ],
  *     },
- *     { key: 'europe', title: '欧洲', options: [{ key: 'uk', label: '英国' }] },
+ *     { key: 'europe', title: '欧洲', options: [{ value: 'uk', label: '英国' }] },
  *   ]}
  * />
  * ```
@@ -65,13 +65,16 @@ export type HrsSelectSize = 'xs' | 'sm' | 'md' | 'lg';
 
 /**
  * 扁平选项数据结构。
+ * 字段与 HrsCheckboxOptionDef / HrsRadioOptionDef 对齐：value + label。
  * disabled 为 true 时该选项不可被选中（由数据驱动）。
  */
 export interface HrsSelectOptionDef {
     /** 选项唯一标识（对应 HeroUI ListBox.Item 的 id / value） */
-    key: Key;
-    /** 选项显示文本 */
-    label: string;
+    value: Key;
+    /** 选项显示文本（与 checkbox / radio 的 option.label 对齐） */
+    label: React.ReactNode;
+    /** 可访问名称文本；label 非 string 时提供，用于 react-aria 类型选择 */
+    textValue?: string;
     /** 是否禁用该选项（可选）；禁用后不可选中且降透明度 */
     disabled?: boolean;
 }
@@ -79,6 +82,7 @@ export interface HrsSelectOptionDef {
 /**
  * 分组选项数据结构。title 渲染为分组 Header，
  * 每个分组之前由组件自动插入分隔线（首个之前不插入）。
+ * 注意：key 是分组自身标识（非选项值），与 HrsSelectOptionDef.value 语义不同。
  */
 export interface HrsSelectSectionDef {
     /** 分组唯一标识 */
@@ -262,9 +266,10 @@ const renderOption = (
     renderItem?: HrsSelectProps['renderItem'],
 ): React.ReactElement => (
     <ListBox.Item
-        key={option.key}
-        id={option.key}
-        textValue={option.label}
+        key={option.value}
+        id={option.value}
+        // label 允许 ReactNode；react-aria 的可访问名称仍需字符串，优先用显式 textValue
+        textValue={option.textValue ?? (typeof option.label === 'string' ? option.label : undefined)}
         // disabled 桥接为 HeroUI 的 isDisabled，由 react-aria 保证禁用项不可选中
         isDisabled={option.disabled}
         className={ITEM_STYLES}
@@ -353,25 +358,25 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
     // 多选折叠标签：不走 Select.Value 函数子节点（其拿到的是 RAC 渲染状态对象而非条目数组），
     // 改为在 trigger 内直接渲染；空值显示 placeholder。
     /**
-     * 根据选项 key 从 options 查出对应的显示文本 label。
-     * @param k - 选项 key（扁平项或分组子项的 key）
-     * @returns 对应的 label；找不到时回退为 String(k)
+     * 根据选项 value 从 options 查出对应的显示文本 label。
+     * @param v - 选项 value（扁平项或分组子项的 value）
+     * @returns 对应的 label；找不到时回退为 String(v)
      */
-    const getLabelByKey = (k: Key): string => {
-        if (!options) return String(k);
+    const getLabelByValue = (v: Key): React.ReactNode => {
+        if (!options) return String(v);
         for (const item of options) {
             if ('options' in item && Array.isArray(item.options)) {
                 for (const sub of item.options) {
-                    if (sub.key === k) return sub.label;
+                    if (sub.value === v) return sub.label;
                 }
             } else if (
-                'key' in item &&
-                (item as HrsSelectOptionDef).key === k
+                'value' in item &&
+                (item as HrsSelectOptionDef).value === v
             ) {
                 return (item as HrsSelectOptionDef).label;
             }
         }
-        return String(k);
+        return String(v);
     };
     /**
      * 渲染多选折叠态的触发器内容。
@@ -391,7 +396,7 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
                 <span className={cn(SIZE_TEXT_STYLES[size], 'truncate text-muted-text')}>{placeholder}</span>
             );
         }
-        const firstLabel = getLabelByKey(keys[0]);
+        const firstLabel = getLabelByValue(keys[0]);
         const restCount = keys.length - 1;
         return (
             <span className="flex min-w-0 flex-1 items-center gap-1">

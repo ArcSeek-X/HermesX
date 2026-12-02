@@ -159,8 +159,8 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
               value={selectedBroker}
               onChange={(v) => setSelectedBroker(v as string)}
               options={brokers.length > 0
-                ? brokers.map((broker) => ({ key: broker.broker, label: formatBrokerLabel(broker.broker, broker.displayName) }))
-                : [{ key: 'huatai', label: 'huatai（华泰）' }]}
+                ? brokers.map((broker) => ({ value: broker.broker, label: formatBrokerLabel(broker.broker, broker.displayName) }))
+                : [{ value: 'huatai', label: 'huatai（华泰）' }]}
             />
             <label className={CSV_FILE_PICKER_CLASS}>
               选择 CSV

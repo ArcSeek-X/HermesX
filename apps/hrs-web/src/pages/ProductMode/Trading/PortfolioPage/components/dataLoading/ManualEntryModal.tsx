@@ -220,8 +220,8 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
                   value={tradeForm.side}
                   onChange={(v) => setTradeForm((prev) => ({ ...prev, side: v as PortfolioSide }))}
                   options={[
-                    { key: 'buy', label: '买入' },
-                    { key: 'sell', label: '卖出' },
+                    { value: 'buy', label: '买入' },
+                    { value: 'sell', label: '卖出' },
                   ]}
                 />
               </div>
@@ -280,8 +280,8 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
                   value={cashForm.direction}
                   onChange={(v) => setCashForm((prev) => ({ ...prev, direction: v as PortfolioCashDirection }))}
                   options={[
-                    { key: 'in', label: '流入' },
-                    { key: 'out', label: '流出' },
+                    { value: 'in', label: '流入' },
+                    { value: 'out', label: '流出' },
                   ]}
                 />
               </div>
@@ -325,8 +325,8 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
                   value={corpForm.actionType}
                   onChange={(v) => setCorpForm((prev) => ({ ...prev, actionType: v as PortfolioCorporateActionType }))}
                   options={[
-                    { key: 'cash_dividend', label: '现金分红' },
-                    { key: 'split_adjustment', label: '拆并股调整' },
+                    { value: 'cash_dividend', label: '现金分红' },
+                    { value: 'split_adjustment', label: '拆并股调整' },
                   ]}
                 />
               </div>
