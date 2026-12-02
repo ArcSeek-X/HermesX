@@ -38,6 +38,9 @@ export type { HrsDrawerProps, HrsDrawerPlacement, HrsDrawerVariant, HrsDrawerSiz
 export { HrsCheckbox } from './HrsCheckbox';
 export type { HrsCheckboxProps, HrsCheckboxOptionDef, HrsCheckboxSize, HrsCheckboxOrientation } from './HrsCheckbox';
 
+export { HrsRadio } from './HrsRadio';
+export type { HrsRadioProps, HrsRadioOptionDef, HrsRadioSize } from './HrsRadio';
+
 export { HrsNumberField } from './NumberField';
 export type { HrsNumberFieldProps } from './NumberField';
 

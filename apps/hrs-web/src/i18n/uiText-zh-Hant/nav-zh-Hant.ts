@@ -110,6 +110,8 @@ export const navZhHant = {
   'layout.nav.menuManagement.description': '維護系統選單與頁面入口', // 選單管理導航項描述
   'layout.nav.development.docsCheckbox.title': '複選框', // 複選框組件文檔導航項
   'layout.nav.development.docsCheckbox.description': 'HrsCheckbox 勾選框組件演示與用法', // 复选框导航项描述
+  'layout.nav.development.docsRadio.title': '單選框', // 單選框組件文檔導航項
+  'layout.nav.development.docsRadio.description': 'HrsRadio 單選組組件演示與用法', // 單選框導航項描述
   'layout.nav.development.docsDrawer.title': '抽屜', // 抽屜組件文檔導航項
   'layout.nav.development.docsDrawer.description': 'HrsDrawer 側滑抽屜組件演示與用法', // 抽屉导航项描述
   'layout.nav.development.docsButton.title': '按鈕', // 按鈕組件文檔導航項

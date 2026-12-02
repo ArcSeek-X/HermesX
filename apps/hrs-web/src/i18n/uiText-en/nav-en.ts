@@ -110,6 +110,8 @@ export const navEn = {
   'layout.nav.menuManagement.description': 'Maintain system menus and page entries',
   'layout.nav.development.docsCheckbox.title': 'Checkbox',
   'layout.nav.development.docsCheckbox.description': 'HrsCheckbox component demo and usage',
+  'layout.nav.development.docsRadio.title': 'Radio',
+  'layout.nav.development.docsRadio.description': 'HrsRadio radio group component demo and usage',
   'layout.nav.development.docsDrawer.title': 'Drawer',
   'layout.nav.development.docsDrawer.description': 'HrsDrawer side drawer component demo and usage',
   'layout.nav.development.docsButton.title': 'Button',

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [新功能] 新增基于 HeroUI RadioGroup 的 HrsRadio 单选组组件，支持 options 配置、受控/非受控绑定、表单状态透传及 xs/sm/md/lg 四档尺寸，同步补充文档演示页并置于复选框菜单之后。
+
 - [改进] HrsCheckbox 多选组模式支持组件级 errorMessage，在 isInvalid 时渲染于组容器下方且优先于 option.errorMessage，避免重复提示。
 
 - [改进] 将登录页与错误页归入 pages/CommonPage，自选股页归入 pages/ProductMode，System 目录重命名为 SystemMode；同步导入、静态和动态路由、测试与文档引用，访问 URL 不变。

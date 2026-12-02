@@ -9,12 +9,12 @@ const flatten = (nodes: NavMenuNode[]): NavMenuNode[] =>
 const nodes = flatten(MENU_MANIFEST);
 
 describe('统一菜单清单契约', () => {
-  it('保留三个模块、13 个分组和 46 个页面，统一使用 menuCode/menuType', () => {
+  it('保留三个模块、13 个分组和 47 个页面，统一使用 menuCode/menuType', () => {
     expect(MENU_MANIFEST.map((node) => [node.menuCode, node.menuType])).toEqual([
       ['productMode', 'module'], ['developmentMode', 'module'], ['systemMode', 'module'],
     ]);
     expect(nodes.filter((node) => node.menuType === 'group')).toHaveLength(13);
-    expect(nodes.filter((node) => node.menuType === 'page')).toHaveLength(46);
+    expect(nodes.filter((node) => node.menuType === 'page')).toHaveLength(47);
     expect(new Set(nodes.map((node) => node.menuCode)).size).toBe(nodes.length);
     for (const node of nodes) {
       expect(['module', 'group', 'page']).toContain(node.menuType);
@@ -42,6 +42,9 @@ describe('统一菜单清单契约', () => {
       expect(page.auth).toBe('protected');
       expect(resolvePageImporter(page.menuPagePath)).toBeTypeOf('function');
     }
+    expect(pages.find((node) => node.menuCode === 'docs-radio')).toMatchObject({
+      menuRoutePath: '/docs/component/radio', menuPagePath: 'pages/DocsPage/Components/Docs_radio',
+    });
     expect(pages.find((node) => node.menuCode === 'watchlist')).toMatchObject({
       menuRoutePath: '/watchlist', menuPagePath: 'pages/ProductMode/WatchlistPage/WatchlistPage',
     });
