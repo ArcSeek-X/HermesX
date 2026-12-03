@@ -16,7 +16,7 @@ describe('HrsDatePicker', () => {
   it.each([
     ['xs', 'h-7', '!text-xs'],
     ['sm', 'h-8', '!text-xs'],
-    ['md', 'h-9', '!text-xs'],
+    ['md', 'h-9', '!text-sm'],
     ['lg', 'h-10', '!text-sm'],
   ] as const)('applies the %s size classes', (size, heightClass, textClass) => {
     const { container } = render(<HrsDatePicker size={size} aria-label="日期" />);

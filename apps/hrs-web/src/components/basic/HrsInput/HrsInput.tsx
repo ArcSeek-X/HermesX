@@ -13,6 +13,7 @@ import { useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Input as HeroInput, InputGroup } from '@heroui/react';
 import { cn } from '../../../utils/cn';
+import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE } from '../../config/formSize';
 
 export interface InputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
@@ -27,13 +28,6 @@ export interface InputProps
   /** 清除按钮的无障碍标签，默认 '清除'。 */
   clearLabel?: string;
 }
-
-const SIZE_CLASSES: Record<NonNullable<InputProps['size']>, string> = {
-  xs: 'h-7 !text-xs rounded-sm',
-  sm: 'h-8 !text-xs rounded-sm',
-  md: 'h-9 !text-sm rounded-md',
-  lg: 'h-10 !text-sm rounded-md',
-};
 
 const SURFACE = 'form-field-surface [--field-border-focus:color-mix(in_oklab,hsl(var(--primary))_60%,transparent)]';
 
@@ -73,7 +67,9 @@ export const HrsInput = ({
       : clearable
         ? cn('w-full', SURFACE)
         : cn('w-50', SURFACE),
-    SIZE_CLASSES[size],
+    FORM_HEIGHT_SIZE[size],
+    FORM_RADIUS_SIZE[size],
+    FORM_TEXT_SIZE[size],
     clearable ? 'pr-7' : '',
   );
 
@@ -116,7 +112,9 @@ export const HrsInput = ({
       className={cn(
         'w-50',
         SURFACE,
-        SIZE_CLASSES[size],
+        FORM_HEIGHT_SIZE[size],
+        FORM_RADIUS_SIZE[size],
+        FORM_TEXT_SIZE[size],
         clearable ? 'w-full' : '',
         !clearable ? className : '',
       )}

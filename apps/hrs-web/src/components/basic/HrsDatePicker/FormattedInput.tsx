@@ -9,7 +9,8 @@ import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from
 import { fromDate, getLocalTimeZone, type DateValue } from '@internationalized/date';
 import { HrsInput } from '../HrsInput';
 import { cn } from '@/utils/cn';
-import { SIZE_TEXT_CLASSES, type HrsDatePickerSize } from './datePickerStyles';
+import { FORM_TEXT_SIZE } from '../../config/formSize';
+import { type HrsDatePickerSize } from './datePickerStyles';
 import { datetimeFormat, parseDatetimeFormat } from './utils/datetimeFormat';
 import { toNativeDate } from './utils/dateValue';
 
@@ -87,7 +88,7 @@ export function FormattedInput({
             clearable={false}
             size={size}
             aria-label={ariaLabel}
-            className={cn('min-w-0 w-full flex-1 border-0 !bg-transparent px-2 !shadow-none', SIZE_TEXT_CLASSES[size])}
+            className={cn('min-w-0 w-full flex-1 border-0 !bg-transparent px-2 !shadow-none', FORM_TEXT_SIZE[size])}
             value={inputTextMsg} placeholder={format} disabled={isDisabled} readOnly={isReadOnly}
             aria-invalid={isInputInvalidState || undefined}
             onChange={inputEventData => {

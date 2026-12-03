@@ -16,7 +16,8 @@ import type { HrsDateRangePickerProps, HrsDateRangePickerValue, HrsDateRangeBind
 export type { HrsDateRangePickerProps, HrsDateRangePickerValue, HrsDateRangePickerSize } from './types';
 import { useUiLanguage } from '@/contexts/UiLanguageContext';
 import { cn } from '@/utils/cn';
-import { SIZE_CLASSES, SIZE_TEXT_CLASSES, DATE_FIELD_SURFACE_CLASSES, DATE_SEGMENT_CLASSES, YEAR_CELL_CLASSES, DATE_TRIGGER_CLASSES } from '../HrsDatePicker/datePickerStyles';
+import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE } from '../../config/formSize';
+import { DATE_FIELD_SURFACE_CLASSES, DATE_SEGMENT_CLASSES, YEAR_CELL_CLASSES, DATE_TRIGGER_CLASSES } from '../HrsDatePicker/datePickerStyles';
 
 /** 默认文案与分段日期的 locale 同步，调用方仍可覆盖各标题。clear/calendar 的无障碍名称由 prop 默认值提供。 */
 const RANGE_LOCALES = {
@@ -154,7 +155,7 @@ export function HrsDateRangePicker<Format extends string | undefined = undefined
               {props.startName && <input type="hidden" name={props.startName} disabled={isDisabled} value={serializeFormValueFn(rangeFormValueData?.start)} />}
               {props.endName && <input type="hidden" name={props.endName} disabled={isDisabled} value={serializeFormValueFn(rangeFormValueData?.end)} />}
               {label && <Label className="mb-1 block text-xs text-secondary-text">{label}</Label>}
-              <DateField.Group className={cn(DATE_FIELD_SURFACE_CLASSES, SIZE_CLASSES[size])}>
+              <DateField.Group className={cn(DATE_FIELD_SURFACE_CLASSES, FORM_HEIGHT_SIZE[size], FORM_RADIUS_SIZE[size])}>
                 <DateField.InputContainer className="min-w-0">
                   {/* format 存在时用自定义文本输入；否则用 HeroUI 按语言排版的年月日分段输入。 */}
                   {format ? (
@@ -182,11 +183,11 @@ export function HrsDateRangePicker<Format extends string | undefined = undefined
                     </>
                   ) : (
                     <>
-                      <DateField.Input slot="start" className={cn('bg-transparent px-2 outline-none', SIZE_TEXT_CLASSES[size])}>
+                      <DateField.Input slot="start" className={cn('bg-transparent px-2 outline-none', FORM_TEXT_SIZE[size])}>
                         {rangeSegmentData => <DateField.Segment segment={rangeSegmentData} className={DATE_SEGMENT_CLASSES} />}
                       </DateField.Input>
                       <HeroDateRangePicker.RangeSeparator />
-                      <DateField.Input slot="end" className={cn('bg-transparent px-2 outline-none', SIZE_TEXT_CLASSES[size])}>
+                      <DateField.Input slot="end" className={cn('bg-transparent px-2 outline-none', FORM_TEXT_SIZE[size])}>
                         {rangeSegmentData => <DateField.Segment segment={rangeSegmentData} className={DATE_SEGMENT_CLASSES} />}
                       </DateField.Input>
                     </>
@@ -264,7 +265,7 @@ export function HrsDateRangePicker<Format extends string | undefined = undefined
                           {rangePartCode === 'start' ? startTimeLabel ?? rangeLocaleData.startTime : endTimeLabel ?? rangeLocaleData.endTime}
                         </Label>
                         <TimeField.Group variant="secondary">
-                          <TimeField.Input className={SIZE_TEXT_CLASSES[size]}>
+                          <TimeField.Input className={FORM_TEXT_SIZE[size]}>
                             {rangeTimeSegmentData => <TimeField.Segment segment={rangeTimeSegmentData} className={DATE_SEGMENT_CLASSES} />}
                           </TimeField.Input>
                         </TimeField.Group>

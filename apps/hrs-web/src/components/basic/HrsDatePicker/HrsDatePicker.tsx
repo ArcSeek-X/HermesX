@@ -22,7 +22,8 @@ import { getDatetimeGranularity } from './utils/datetimeFormat';
 import { toPickerDate, formatDateValue, DEFAULT_VALUE_FORMAT } from './utils/dateValue';
 import { useUiLanguage } from '@/contexts/UiLanguageContext';
 import { cn } from '../../../utils/cn';
-import { SIZE_CLASSES, SIZE_TEXT_CLASSES, DATE_FIELD_SURFACE_CLASSES, DATE_SEGMENT_CLASSES, YEAR_CELL_CLASSES, DATE_TRIGGER_CLASSES, type HrsDatePickerSize } from './datePickerStyles';
+import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE } from '../../config/formSize';
+import { DATE_FIELD_SURFACE_CLASSES, DATE_SEGMENT_CLASSES, YEAR_CELL_CLASSES, DATE_TRIGGER_CLASSES, type HrsDatePickerSize } from './datePickerStyles';
 export type { HrsDatePickerSize } from './datePickerStyles';
 
 /** 默认文案与分段日期的 locale 同步，调用方仍可覆盖各标题。 */
@@ -190,7 +191,7 @@ export function HrsDatePicker<Format extends string | undefined = undefined>({
             <>
               {name && <input type="hidden" name={name} disabled={isDisabled} value={serializeFormValueFn(formValueData)} />}
               {label ? <Label className="mb-1 block text-xs text-secondary-text">{label}</Label> : null}
-              <DateField.Group className={cn(DATE_FIELD_SURFACE_CLASSES, SIZE_CLASSES[size])}>
+              <DateField.Group className={cn(DATE_FIELD_SURFACE_CLASSES, FORM_HEIGHT_SIZE[size], FORM_RADIUS_SIZE[size])}>
                 {format ? (
                   <>
                     {/* 保留 HeroUI 日期字段的校验与上下文；格式化文本负责编辑和显示。 */}
@@ -206,7 +207,7 @@ export function HrsDatePicker<Format extends string | undefined = undefined>({
                       onCommitFn={dateValueData => state.setValue(dateValueData)} />
                   </>
                 ) : (
-                  <DateField.Input className={cn('flex-1 bg-transparent px-2 outline-none', SIZE_TEXT_CLASSES[size])}>
+                  <DateField.Input className={cn('flex-1 bg-transparent px-2 outline-none', FORM_TEXT_SIZE[size])}>
                     {(segment) => <DateField.Segment segment={segment} className={DATE_SEGMENT_CLASSES} />}
                   </DateField.Input>
                 )}

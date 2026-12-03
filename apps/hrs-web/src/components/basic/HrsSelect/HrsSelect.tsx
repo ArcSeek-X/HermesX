@@ -54,6 +54,7 @@ import {
     type Key,
 } from '@heroui/react';
 import { cn } from '../../../utils/cn';
+import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE } from '../../config/formSize';
 import { Chip } from '../Chip';
 import { Separator } from '../Separator';
 
@@ -182,50 +183,18 @@ export interface HrsSelectProps {
     autoComplete?: string;
 }
 
-/**
- * 各尺寸触发器样式（高度 / 圆角 / 内边距）。
- * 注：HeroUI 的 .select__trigger 自带 min-h-9，CSS 中 min-height 会钳制 height，
- * 因此每档必须同步声明匹配的 min-h-*；圆角随尺寸缩放（小尺寸小圆角）。
- * 字号不在此处声明——见下方 SIZE_TEXT_STYLES 说明。
- */
-const SIZE_TRIGGER_STYLES: Record<HrsSelectSize, string> = {
-    xs: 'h-7 min-h-7 rounded-sm px-2.5 py-1',
-    sm: 'h-8 min-h-8 rounded-sm px-2.5 py-1.5',
-    md: 'h-9 min-h-9 rounded-md px-3',
-    lg: 'h-10 min-h-10 rounded-md px-3.5',
+const TRIGGER_PADDING_CLASSES: Record<HrsSelectSize, string> = {
+    xs: 'px-2.5 py-1',
+    sm: 'px-2.5 py-1.5',
+    md: 'px-3',
+    lg: 'px-3.5',
 };
 
-/**
- * 各尺寸字号类（触发器与选中值文本共用，单一数据源）。
- * 必须同时作用于 HeroSelect.Trigger 与 HeroSelect.Value：
- * HeroUI 的 .select__trigger 与 .select__value 在 @heroui/styles 中各自写死了
- * font-size: var(--text-sm)，若只加在触发器上，选中值文本（由 .select__value
- * 这个独立子元素渲染）会被其自带规则钳回 text-sm，字号档位不生效。
- */
-const SIZE_TEXT_STYLES: Record<HrsSelectSize, string> = {
-    xs: 'text-xs',
-    sm: 'text-xs',
-    md: 'text-sm',
-    lg: 'text-sm',
-};
-
-/** 各尺寸下拉弹层圆角，与触发器同档保证视觉连贯 */
-const SIZE_POPOVER_STYLE: Record<HrsSelectSize, string> = {
-    xs: 'rounded-sm',
-    sm: 'rounded-sm',
-    md: 'rounded-md',
-    lg: 'rounded-md',
-};
-
-/**
- * 触发器基础样式（边框 / 悬浮 / 键盘焦点反馈，基于主题 token）。
- * 必须带 items-center：HeroUI 的 .select__trigger 未声明垂直对齐，
- * 固定高度下文字会顶部对齐，导致与绝对定位的箭头错位。
- */
+/** min-h-0 解除 HeroUI 的默认最小高度，由表单高度档位决定触发器高度。 */
 const TRIGGER_BASE_STYLES =
-    'form-field-surface flex w-full items-center transition-colors data-[focus-visible=true]:border-primary/60 data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-primary/15 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50';
+    'form-field-surface flex min-h-0 w-full items-center transition-colors data-[focus-visible=true]:border-primary/60 data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-primary/15 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50';
 
-/** 下拉弹层基础样式：边框 / 背景 / 阴影（圆角由 SIZE_POPOVER_STYLE 决定） */
+/** 下拉弹层基础样式：边框 / 背景 / 阴影 */
 const POPOVER_STYLES =
     'border border-border bg-popover p-1 shadow-lg';
 
@@ -273,7 +242,7 @@ const renderOption = (
         textValue={option.textValue ?? (typeof option.label === 'string' ? option.label : undefined)}
         // disabled 桥接为 HeroUI 的 isDisabled，由 react-aria 保证禁用项不可选中
         isDisabled={option.disabled}
-        className={cn(ITEM_STYLES, SIZE_TEXT_STYLES[size])}
+        className={cn(ITEM_STYLES, FORM_TEXT_SIZE[size])}
     >
         {renderItem ? renderItem(option) : option.label}
         {/* 选中指示器（勾选图标），沿用 HeroUI 默认图标仅追加样式 */}
@@ -396,7 +365,7 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
         };
         if (keys.length === 0) {
             return (
-                <span className={cn(SIZE_TEXT_STYLES[size], 'truncate text-field-placeholder')}>{placeholder}</span>
+                <span className={cn(FORM_TEXT_SIZE[size], 'truncate text-field-placeholder')}>{placeholder}</span>
             );
         }
         const firstLabel = getLabelByValue(keys[0]);
@@ -437,17 +406,17 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
             {label && <Label className={LABEL_STYLES}>{label}</Label>}
 
             {/* 触发器 */}
-            <HeroSelect.Trigger className={cn('hrs-select-trigger', TRIGGER_BASE_STYLES, SIZE_TRIGGER_STYLES[size], SIZE_TEXT_STYLES[size])}>
+            <HeroSelect.Trigger className={cn('hrs-select-trigger', TRIGGER_BASE_STYLES, FORM_HEIGHT_SIZE[size], FORM_RADIUS_SIZE[size], TRIGGER_PADDING_CLASSES[size], FORM_TEXT_SIZE[size])}>
                 {/* 多选折叠标签：文字 + 内嵌 × */}
                 {selectionMode === 'multiple' && collapseTags
                     ? renderCollapsedValue()
-                    : <HeroSelect.Value className={SIZE_TEXT_STYLES[size]} />}
+                    : <HeroSelect.Value className={FORM_TEXT_SIZE[size]} />}
                 {/* 展开箭头 */}
                 <HeroSelect.Indicator className="transition-transform duration-200 data-[open=true]:rotate-180" />
             </HeroSelect.Trigger>
 
             {/* 下拉弹层 */}
-            <HeroSelect.Popover className={cn('hrs-select-popover', SIZE_POPOVER_STYLE[size], POPOVER_STYLES, popoverClassName)}>
+            <HeroSelect.Popover className={cn('hrs-select-popover', FORM_RADIUS_SIZE[size], POPOVER_STYLES, popoverClassName)}>
                 <ListBox selectionMode={selectionMode}>
                     {isEmpty ? (
                         /* 空态：以禁用项形式展示提示文案 */
@@ -456,7 +425,7 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
                             id={EMPTY_OPTION_KEY}
                             textValue={placeholder}
                             isDisabled
-                            className={cn('cursor-default px-2 py-3 text-center text-muted-text', SIZE_TEXT_STYLES[size])}
+                            className={cn('cursor-default px-2 py-3 text-center text-muted-text', FORM_TEXT_SIZE[size])}
                         >
                             {placeholder}
                         </ListBox.Item>

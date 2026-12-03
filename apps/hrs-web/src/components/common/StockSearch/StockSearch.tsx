@@ -17,14 +17,7 @@ import { StockSearchList } from './StockSearchList';
 import { cn } from '../../../utils/cn';
 import type { StockSuggestion } from '../../../types/stockIndex';
 import type { StockSearchSelection, StockSearchSize } from './types';
-import { STOCK_SEARCH_TEXT_SIZE_STYLES } from './stockSearchStyles';
-
-const SEARCH_FIELD_SIZE_CLASS: Record<StockSearchSize, string> = {
-  xs: '!h-7 !rounded-sm',
-  sm: '!h-8 !rounded-sm',
-  md: '!h-9 !rounded-md',
-  lg: '!h-10 !rounded-md',
-};
+import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE } from '../../config/formSize';
 
 /** 失焦后延迟收起下拉，给候选点击留出触发窗口 */
 const SUGGESTION_BLUR_CLOSE_DELAY_MS = 200;
@@ -296,7 +289,8 @@ function StockSearchInner({
         <SearchField.Group
           ref={searchFieldGroupRef}
           className={cn(
-            SEARCH_FIELD_SIZE_CLASS[size],
+            FORM_HEIGHT_SIZE[size],
+            FORM_RADIUS_SIZE[size],
             'form-field-surface w-full flex items-center transition-all focus:outline-none',
             'disabled:cursor-not-allowed disabled:opacity-60',
             'focus:!border-border focus:!shadow-[0_0_0_2px_hsl(var(--primary)/0.10)]',
@@ -313,7 +307,7 @@ function StockSearchInner({
             autoCapitalize="off"
             className={cn(
               'h-full ![overflow:visible] ![text-overflow:clip]',
-              STOCK_SEARCH_TEXT_SIZE_STYLES[size],
+              FORM_TEXT_SIZE[size],
             )}
             disabled={disabled}
             placeholder={stockSearchPlaceholder}

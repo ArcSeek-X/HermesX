@@ -18,6 +18,7 @@
 import React from 'react';
 import { NumberField as HeroNumberField, Label, Description } from '@heroui/react';
 import { cn } from '../../../utils/cn';
+import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE } from '../../config/formSize';
 
 /**
  * HrsNumberField 的 Props。
@@ -37,16 +38,6 @@ export interface HrsNumberFieldProps extends Omit<React.ComponentProps<typeof He
   /** 控制步进按钮排列方式：true 为右侧上下垂直排列（chevron），false 为左右水平排列（- / +），默认 false。 */
   vertical?: boolean;
 }
-
-/**
- * 不同尺寸对应的整体高度 / 字号 / 圆角，集中维护便于统一调整。
- */
-const SIZE_CLASSES: Record<NonNullable<HrsNumberFieldProps['size']>, string> = {
-  xs: 'h-7 !text-xs rounded-sm',
-  sm: 'h-8 !text-xs rounded-sm',
-  md: 'h-9 !text-sm rounded-md',
-  lg: 'h-10 !text-sm rounded-md',
-};
 
 /**
  * Chevron 向上图标（用于步进增加按钮）。
@@ -157,7 +148,9 @@ export const HrsNumberField: React.FC<HrsNumberFieldProps> = ({
       <HeroNumberField.Group
         className={cn(
           'form-field-surface flex items-stretch overflow-hidden',
-          SIZE_CLASSES[size],
+          FORM_HEIGHT_SIZE[size],
+          FORM_RADIUS_SIZE[size],
+          FORM_TEXT_SIZE[size],
         )}
       >
         {/* 水平布局：左侧减少按钮 */}

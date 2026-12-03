@@ -6,7 +6,7 @@ import type { StockSearchSize } from './types';
 import { Chip } from '../../basic/Chip';
 import { cn } from '../../../utils/cn';
 import AnimCard from '../Card/AnimCard/AnimCard';
-import { STOCK_SEARCH_TEXT_SIZE_STYLES } from './stockSearchStyles';
+import { FORM_TEXT_SIZE } from '../../config/formSize';
 
 const SUGGESTION_DROPDOWN_CORNER_CLASS: Record<StockSearchSize, string> = {
   xs: 'rounded-b-sm',
@@ -60,7 +60,7 @@ export function StockSearchList({
 }: StockSearchListProps) {
   if (stockSuggestions.length === 0) return null;
 
-  const textSizeClass = STOCK_SEARCH_TEXT_SIZE_STYLES[size];
+  const textSizeClass = FORM_TEXT_SIZE[size];
 
   return (
     // z-[100000] 与 HeroUI 遮罩持平；Portal 挂 body 且晚于遮罩，同层级按 DOM 顺序胜出
