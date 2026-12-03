@@ -191,7 +191,7 @@ export interface HrsSelectProps {
 const SIZE_TRIGGER_STYLES: Record<HrsSelectSize, string> = {
     xs: 'h-7 min-h-7 rounded-sm px-2.5 py-1',
     sm: 'h-8 min-h-8 rounded-sm px-2.5 py-1.5',
-    md: 'h-9 min-h-9 rounded-sm px-3',
+    md: 'h-9 min-h-9 rounded-md px-3',
     lg: 'h-10 min-h-10 rounded-md px-3.5',
 };
 
@@ -203,7 +203,7 @@ const SIZE_TRIGGER_STYLES: Record<HrsSelectSize, string> = {
  * 这个独立子元素渲染）会被其自带规则钳回 text-sm，字号档位不生效。
  */
 const SIZE_TEXT_STYLES: Record<HrsSelectSize, string> = {
-    xs: 'text-xxs',
+    xs: 'text-xs',
     sm: 'text-xs',
     md: 'text-sm',
     lg: 'text-sm',
@@ -213,7 +213,7 @@ const SIZE_TEXT_STYLES: Record<HrsSelectSize, string> = {
 const SIZE_POPOVER_STYLE: Record<HrsSelectSize, string> = {
     xs: 'rounded-sm',
     sm: 'rounded-sm',
-    md: 'rounded-sm',
+    md: 'rounded-md',
     lg: 'rounded-md',
 };
 
@@ -263,6 +263,7 @@ const ERROR_MESSAGE_STYLES = 'text-xs text-danger';
  */
 const renderOption = (
     option: HrsSelectOptionDef,
+    size: HrsSelectSize,
     renderItem?: HrsSelectProps['renderItem'],
 ): React.ReactElement => (
     <ListBox.Item
@@ -272,7 +273,7 @@ const renderOption = (
         textValue={option.textValue ?? (typeof option.label === 'string' ? option.label : undefined)}
         // disabled 桥接为 HeroUI 的 isDisabled，由 react-aria 保证禁用项不可选中
         isDisabled={option.disabled}
-        className={ITEM_STYLES}
+        className={cn(ITEM_STYLES, SIZE_TEXT_STYLES[size])}
     >
         {renderItem ? renderItem(option) : option.label}
         {/* 选中指示器（勾选图标），沿用 HeroUI 默认图标仅追加样式 */}
@@ -288,13 +289,14 @@ const renderOption = (
  */
 const renderSection = (
     section: HrsSelectSectionDef,
+    size: HrsSelectSize,
     renderItem?: HrsSelectProps['renderItem'],
 ): React.ReactElement => (
     <ListBox.Section key={section.key}>
         {section.title && (
             <Header className={SECTION_HEADER_STYLES}>{section.title}</Header>
         )}
-        {section.options.map((option) => renderOption(option, renderItem))}
+        {section.options.map((option) => renderOption(option, size, renderItem))}
     </ListBox.Section>
 );
 
@@ -306,6 +308,7 @@ const renderSection = (
  */
 const buildListBoxChildren = (
     dataSource: HrsSelectDataSourceDef,
+    size: HrsSelectSize,
     renderItem?: HrsSelectProps['renderItem'],
 ): React.ReactNode[] => {
     const children: React.ReactNode[] = [];
@@ -319,9 +322,9 @@ const buildListBoxChildren = (
                     <Separator key={`${item.key}__separator`} className="w-auto" gradient />,
                 );
             }
-            children.push(renderSection(item, renderItem));
+            children.push(renderSection(item, size, renderItem));
         } else {
-            children.push(renderOption(item, renderItem));
+            children.push(renderOption(item, size, renderItem));
         }
     });
 
@@ -453,13 +456,13 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
                             id={EMPTY_OPTION_KEY}
                             textValue={placeholder}
                             isDisabled
-                            className="cursor-default px-2 py-3 text-center text-xs text-muted-text"
+                            className={cn('cursor-default px-2 py-3 text-center text-muted-text', SIZE_TEXT_STYLES[size])}
                         >
                             {placeholder}
                         </ListBox.Item>
                     ) : (
                         /* 扁平 / 分组由数据结构动态解析：含 options 数组识别为分组，否则为普通选项 */
-                        buildListBoxChildren(options!, renderItem)
+                        buildListBoxChildren(options!, size, renderItem)
                     )}
                 </ListBox>
             </HeroSelect.Popover>

@@ -22,6 +22,7 @@ export function SearchConditions({
   onQueryFn, // 查询/回车/重置时提交标准条件，入参为 filterList；重置时传空数组
   onChangeFn, // 控件变化时同步标准条件，可选；不传则只在提交时通知
   isDisabledState = false, // 是否禁用整个筛选器，默认 false；禁用时控件与按钮均不可交互
+  size = 'sm',
   queryLabel, // 查询按钮文案，默认取 i18n 的 component.searchConditions.query
   resetLabel, // 重置按钮文案，默认取 i18n 的 component.searchConditions.reset
   className // 表单根节点附加类名；默认首行展示，更多按钮展开后续行
@@ -71,6 +72,7 @@ export function SearchConditions({
           {conditionsData.map((searchConditionData, searchIndexCode) => (
             <SearchConditionControl
               key={searchConditionData.fieldName} conditionData={searchConditionData}
+              size={size}
               valueData={searchValuesData[searchConditionData.fieldName]}
               isDisabledState={isDisabledState}
               isSearchHiddenState={!isSearchExpandedState && searchIndexCode >= searchLayoutData.firstRowCount}
@@ -85,6 +87,7 @@ export function SearchConditions({
       <div className={cn('flex shrink-0 items-center gap-2 py-1',
         conditionsData.slice(0, searchLayoutData.firstRowCount).some(searchConditionData => searchConditionData.fieldLabel) && 'pt-6')}>
         <HrsButton
+          size={size}
           className={cn(!hasSearchOverflowState && 'invisible')}
           type="button"
           variant="ghost"
@@ -97,8 +100,8 @@ export function SearchConditions({
           {t(isSearchExpandedState ? 'component.searchConditions.less' : 'component.searchConditions.more')}
           <ChevronDown size={14} aria-hidden="true" className={cn('transition-transform motion-reduce:transition-none', isSearchExpandedState && 'rotate-180')} />
         </HrsButton>
-        <HrsButton type="submit" isDisabled={isDisabledState}>{queryLabel ?? t('component.searchConditions.query')}</HrsButton>
-        <HrsButton type="reset" variant="outline" isDisabled={isDisabledState}>{resetLabel ?? t('component.searchConditions.reset')}</HrsButton>
+        <HrsButton size={size} type="submit" isDisabled={isDisabledState}>{queryLabel ?? t('component.searchConditions.query')}</HrsButton>
+        <HrsButton size={size} type="reset" variant="outline" isDisabled={isDisabledState}>{resetLabel ?? t('component.searchConditions.reset')}</HrsButton>
       </div>
     </form>
   );

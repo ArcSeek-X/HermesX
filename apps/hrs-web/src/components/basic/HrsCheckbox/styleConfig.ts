@@ -13,13 +13,14 @@
  */
 
 /** 尺寸档位（业务增量：同时缩放勾选框、图标与文案） */
-export type HrsCheckboxSize = 'sm' | 'md' | 'lg';
+export type HrsCheckboxSize = 'xs' | 'sm' | 'md' | 'lg';
 
 /** 多选组的排列方向 */
 export type HrsCheckboxOrientation = 'vertical' | 'horizontal';
 
 /** 勾选框 - 各尺寸档位对应的勾选框（Control）尺寸 */
 export const CONTROL_SIZE_STYLES: Record<HrsCheckboxSize, string> = {
+    xs: 'size-3',
     sm: 'size-3.5',
     md: 'size-4',
     lg: 'size-5',
@@ -27,6 +28,7 @@ export const CONTROL_SIZE_STYLES: Record<HrsCheckboxSize, string> = {
 
 /** 各尺寸档位对应的指示器（Indicator）尺寸 */
 export const INDICATOR_SIZE_STYLES: Record<HrsCheckboxSize, string> = {
+    xs: 'size-2',
     sm: 'size-2.5',
     md: 'size-3',
     lg: 'size-3.5',
@@ -34,6 +36,7 @@ export const INDICATOR_SIZE_STYLES: Record<HrsCheckboxSize, string> = {
 
 /** 各尺寸档位对应的文案字号 */
 export const LABEL_SIZE_STYLES: Record<HrsCheckboxSize, string> = {
+    xs: 'text-[11px]',
     sm: 'text-xs',
     md: 'text-sm',
     lg: 'text-base',

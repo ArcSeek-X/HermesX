@@ -1,13 +1,46 @@
 /** 股票报告案例覆盖各选择配置变体，并验证真实控件、实时JSON和提交JSON之间的关系。 */
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import DocsSearchConditionsPage from '../Docs_searchConditions';
-import { searchDemoConditionsData } from '../Docs_searchConditions.data';
+import { buildSearchDemoConditions } from '../Docs_searchConditions.data';
 
-it('uses business-oriented fields and keeps live filters separate from submitted requests', () => {
+const countryOptions = vi.hoisted(() => [
+  { countryMarketId: 'CN', countryMarketName: '中国' },
+  { countryMarketId: 'US', countryMarketName: '美国' },
+  { countryMarketId: 'JP', countryMarketName: '日本' },
+  { countryMarketId: 'KR', countryMarketName: '韩国' },
+  { countryMarketId: 'DE', countryMarketName: '德国' },
+].map(country => ({ ...country, currency: '', currencyName: '', flagUri: `/flags/${country.countryMarketId}.svg` })));
+
+vi.mock('@/hooks/useSystemCountries', () => ({
+  useSystemCountries: () => ({ countryOptions, countriesDegraded: false, countriesError: null, isFetchingCountries: false }),
+}));
+
+vi.mock('@/hooks/useStockIndex', () => {
+  const index = [{
+    canonicalCode: '600519.SH',
+    displayCode: '600519',
+    name: '贵州茅台',
+    pinyinFull: 'guizhoumaotai',
+    pinyinAbbr: 'gzmt',
+    aliases: ['茅台'],
+    market: 'CN',
+    assetType: 'stock',
+    active: true,
+    popularity: 100,
+  }];
+  return { useStockIndex: () => ({ index, loading: false }) };
+});
+
+it('uses business-oriented fields and keeps live filters separate from submitted requests', async () => {
+  const searchDemoConditionsData = buildSearchDemoConditions(countryOptions);
+  expect(searchDemoConditionsData.filter(field => field.formType === 'countryMarketSelect')).toMatchObject([
+    { fieldLabel: '主要国家/市场', selectionMode: 'multiple', groupBy: 'A-Z', option: countryOptions },
+    { fieldLabel: '关注国家/市场', selectionMode: 'single', groupBy: 'flattening', option: countryOptions.slice(0, 4) },
+  ]);
   expect(new Set(searchDemoConditionsData.map(searchFieldData => searchFieldData.formType))).toEqual(new Set([
-    'text', 'numberField', 'datetime', 'datetimeRange', 'select', 'checkbox', 'radio', 'countryMarketSelect',
+    'text', 'stockSearch', 'numberField', 'datetime', 'datetimeRange', 'select', 'checkbox', 'radio', 'countryMarketSelect',
   ]));
   expect(searchDemoConditionsData.some(searchFieldData => searchFieldData.fieldName === 'count')).toBe(false);
   for (const searchFieldData of searchDemoConditionsData) {
@@ -20,16 +53,39 @@ it('uses business-oriented fields and keeps live filters separate from submitted
   expect(searchConfigRegionData).not.toHaveTextContent('controlType');
   const searchDraftRegionData = screen.getByRole('region', { name: '实时筛选JSON' });
   const searchSubmittedRegionData = screen.getByRole('region', { name: '提交请求JSON' });
-  fireEvent.change(screen.getByRole('textbox', { name: '股票代码' }), { target: { value: '  AAPL  ' } });
+  const stockCodeInput = screen.getByRole('combobox', { name: '股票代码' });
+  expect(stockCodeInput.parentElement).toHaveClass('!h-8');
+  fireEvent.change(stockCodeInput, { target: { value: '  AAPL  ' } });
+  fireEvent.click(screen.getByRole('button', { name: /筛选器尺寸/ }));
+  const largeSizeOption = screen.getByRole('option', { name: '大尺寸（lg）' });
+  expect(largeSizeOption).toHaveClass('text-xs');
+  fireEvent.click(largeSizeOption);
+  expect(stockCodeInput.parentElement).toHaveClass('!h-10');
+  fireEvent.click(screen.getByRole('button', { name: /筛选器尺寸/ }));
+  fireEvent.click(screen.getByRole('option', { name: '小尺寸（xs）' }));
+  expect(stockCodeInput.parentElement).toHaveClass('!h-7');
+  expect(stockCodeInput).toHaveValue('  AAPL  ');
+  expect(fireEvent.keyDown(stockCodeInput, { key: 'Enter' })).toBe(false);
+  expect(searchDraftRegionData).toHaveTextContent(/"comparison":\s*"EQUAL"/);
   expect(searchDraftRegionData).toHaveTextContent(/"fieldValue":\s*"AAPL"/);
   expect(searchSubmittedRegionData).not.toHaveTextContent('AAPL');
   const searchFilterRegionData = screen.getByRole('region', { name: '分析报告筛选器' });
   fireEvent.click(within(searchFilterRegionData).getByRole('button', { name: '查询' }));
   expect(searchSubmittedRegionData).toHaveTextContent(/"fieldValue":\s*"AAPL"/);
+
+  fireEvent.change(stockCodeInput, { target: { value: '茅台' } });
+  fireEvent.click(await screen.findByRole('option', { name: /贵州茅台/ }));
+  expect(stockCodeInput).toHaveValue('贵州茅台（600519.SH）');
+  expect(searchDraftRegionData).toHaveTextContent(/"fieldValue":\s*"600519"/);
+  expect(searchSubmittedRegionData).toHaveTextContent(/"fieldValue":\s*"AAPL"/);
+  fireEvent.click(within(searchFilterRegionData).getByRole('button', { name: '查询' }));
+  expect(searchSubmittedRegionData).toHaveTextContent(/"fieldValue":\s*"600519"/);
+
   expect(screen.getByRole('textbox', { name: '所属企业' })).toBeDisabled();
   fireEvent.click(within(searchFilterRegionData).getByRole('button', { name: '重置' }));
-  expect(searchSubmittedRegionData).not.toHaveTextContent('AAPL');
-  expect(searchDraftRegionData).not.toHaveTextContent('AAPL');
+  expect(stockCodeInput).toHaveValue('');
+  expect(searchSubmittedRegionData).not.toHaveTextContent('600519');
+  expect(searchDraftRegionData).not.toHaveTextContent('600519');
 
   const radioFilterRegionData = screen.getByRole('region', { name: 'radio 筛选器' });
   const radioDraftRegionData = screen.getByRole('region', { name: 'radio 实时筛选JSON' });

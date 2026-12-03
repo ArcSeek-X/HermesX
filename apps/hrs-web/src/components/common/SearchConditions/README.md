@@ -68,6 +68,7 @@ export function DictSearchExample() {
 | `onQueryFn` | `(searchFiltersData: SearchFilterDef[]) => void` | 必填 | 查询或表单回车提交当前条件；重置时提交 `[]` |
 | `onChangeFn` | `(searchFiltersData: SearchFilterDef[]) => void` | 可选 | 控件变化时同步标准条件；重置时通知 `[]` |
 | `isDisabledState` | `boolean` | `false` | 禁用全部控件、更多/收起、查询及重置；不清空已有草稿 |
+| `size` | `"xs" \| "sm" \| "md" \| "lg"` | `sm` | 同时设置筛选控件和操作按钮的尺寸，切换时保留筛选值 |
 | `queryLabel` | `string` | 公共多语言查询文案 | 查询按钮文案 |
 | `resetLabel` | `string` | 公共多语言重置文案 | 重置按钮文案 |
 | `className` | `string` | 可选 | 表单根节点的附加样式 |
@@ -101,9 +102,12 @@ export function DictSearchExample() {
 | `select`，多选 | `HrsSelect` | `IN` | 选项原始值数组 | 必填 `option`；`selectionMode: "multiple"` |
 | `checkbox`，不传 `option` | `HrsCheckbox` | `EQUAL` | `true` / `false` | 无专用配置；初始未操作不输出 |
 | `checkbox`，传入 `option` | `HrsCheckbox` 多选组 | `IN` | 选项原始值数组 | 必填 `option`；可选 `min` / `max` 限制勾选数量 |
-| `radio` | `HrsRadio` 单选组 | `EQUAL` | 选项原始值，字符串或数字 | 必填 `option`；固定横向排列、`sm` 尺寸 |
+| `radio` | `HrsRadio` 单选组 | `EQUAL` | 选项原始值，字符串或数字 | 必填 `option`；固定横向排列，尺寸随筛选器设置 |
 | `countryMarketSelect`，单选 | `CountryMarketSelect` | `EQUAL` | 单个 `countryMarketId` 字符串 | 必填 `option`；`selectionMode` 默认 `single`；可选 `groupBy` |
 | `countryMarketSelect`，多选 | `CountryMarketSelect` | `IN` | `countryMarketId` 字符串数组 | 必填 `option`；`selectionMode: "multiple"`；可选 `groupBy` |
+| `stockSearch` | `StockSearch` | `EQUAL` | 候选股票的显示代码，如 `600519`，或手工输入的字符串 | 无专用配置 |
+
+股票搜索支持按名称或代码找候选。选中候选后，输入框显示股票名称和规范代码，筛选条件使用股票的显示代码。股票框内的回车用于确认候选，点击查询提交整组条件。清空股票框或重置表单后，股票字段从 `filterList` 移除。
 
 数字输入统一使用 `numberField`，当前不支持 `formType: "number"`。checkbox 与 checkbox 多选组使用同一 `formType`，通过是否传入 `option` 区分；即使传入空数组，也保持多选组语义，不生成布尔勾选框。
 
@@ -277,7 +281,7 @@ Demo 地址：[SearchConditions 组件示例](http://localhost:1022/docs/compone
 
 | 文件（相对于 `apps/hrs-web/`） | 内容 |
 | --- | --- |
-| `src/pages/DocsPage/Components/Docs_searchConditions.tsx` | 示例页面、主案例整体禁用开关、两组案例及各自三组 JSON 展示；不请求后端、不持久化 |
+| `src/pages/DocsPage/Components/Docs_searchConditions.tsx` | 示例页面读取系统国家字典；分析报告查询只展示请求 JSON |
 | `src/pages/DocsPage/Components/Docs_searchConditions.data.ts` | 两个案例的集中配置源，同时驱动控件渲染与输入 JSON 展示 |
 | `src/pages/DocsPage/Components/__tests__/Docs_searchConditions.test.tsx` | 验证示例字段、实时条件与提交条件的联动 |
 

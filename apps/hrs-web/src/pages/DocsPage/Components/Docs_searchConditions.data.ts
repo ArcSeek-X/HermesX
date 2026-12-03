@@ -1,15 +1,12 @@
 /** Demo唯一配置源，同时用于渲染控件与展示输入JSON；不请求业务接口。 */
 import type { SearchConditionDef } from '@components/common/SearchConditions';
+import type { CountryMarketOptionDef } from '@components/common/CountryMarketSelect';
 
-/** 国家控件沿用项目原始字典结构，选中后仅输出countryMarketId。 */
-const searchDemoMarketsData = [
-  { countryMarketId: 'cn', countryMarketName: '中国', currency: 'CNY', currencyName: '人民币', flagUri: '' },
-  { countryMarketId: 'us', countryMarketName: '美国', currency: 'USD', currencyName: '美元', flagUri: '' },
-];
+const WATCHED_COUNTRY_IDS = new Set(['CN', 'US', 'JP', 'KR']);
 
-/** 股票分析报告检索案例；省略原生number，数字输入统一展示NumberField。 */
-export const searchDemoConditionsData: SearchConditionDef[] = [
-  { fieldName: 'stockCode', fieldLabel: '股票代码', formType: 'text', placeholder: '例如 600519、AAPL', maxLength: 20 },
+/** 股票分析报告检索案例，国家选项由系统字典提供。 */
+export const buildSearchDemoConditions = (countryOptions: CountryMarketOptionDef[]): SearchConditionDef[] => [
+  { fieldName: 'stockCode', fieldLabel: '股票代码', formType: 'stockSearch', placeholder: '搜索股票名称或代码', width: 240 },
   { fieldName: 'analysisScore', fieldLabel: '分析评分', placeholder: '请输入分析评分', formType: 'numberField', min: 0, max: 100, step: 1, formatOptions: { maximumFractionDigits: 1 } },
   { fieldName: 'analysisDate', fieldLabel: '分析日期', placeholder: '请选择分析日期', formType: 'datetime', min: '2026-01-01', max: '2026-12-31' },
   { fieldName: 'reportDatetime', fieldLabel: '报告时间', placeholder: '请选择报告时间', formType: 'datetime', min: '2026-01-01', max: '2026-12-31' },
@@ -24,8 +21,15 @@ export const searchDemoConditionsData: SearchConditionDef[] = [
       { value: 'technical', label: '技术面' }, { value: 'fundamental', label: '基本面' }, { value: 'news', label: '消息面' },
     ]
   },
-  { fieldName: 'countryMarketId', fieldLabel: '主要国家/市场', placeholder: '请选择主要国家/市场', formType: 'countryMarketSelect', option: searchDemoMarketsData, groupBy: 'flattening' },
-  { fieldName: 'countryMarketIds', fieldLabel: '关注国家/市场', placeholder: '请选择关注国家/市场', formType: 'countryMarketSelect', selectionMode: 'multiple', option: searchDemoMarketsData },
+  {
+    fieldName: 'countryMarketIds', fieldLabel: '主要国家/市场', placeholder: '请选择主要国家/市场',
+    formType: 'countryMarketSelect', selectionMode: 'multiple', groupBy: 'A-Z', option: countryOptions,
+  },
+  {
+    fieldName: 'countryMarketId', fieldLabel: '关注国家/市场', placeholder: '请选择关注国家/市场',
+    formType: 'countryMarketSelect', selectionMode: 'single', groupBy: 'flattening',
+    option: countryOptions.filter(country => WATCHED_COUNTRY_IDS.has(country.countryMarketId)),
+  },
   { fieldName: 'enterpriseId', fieldLabel: '所属企业', placeholder: '由当前登录身份确定', formType: 'text', disabled: true },
   {
     fieldName: 'securityTypes', fieldLabel: '证券类型（最多2项）', formType: 'checkbox', max: 2, option: [

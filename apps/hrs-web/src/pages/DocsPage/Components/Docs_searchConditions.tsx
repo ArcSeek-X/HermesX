@@ -1,36 +1,62 @@
 /**
  * SearchConditions完整Demo：单个案例展示配置JSON → 真实控件 → 标准筛选条件 → 查询请求。
- * 所有数据仅在当前页面内存中维护，不调用后端、不持久化。
+ * 国家选项读取系统字典，筛选结果仅在当前页面内展示。
  * @author Lensgcx (GaoCangxiong)
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useSystemCountries } from '@/hooks/useSystemCountries';
 import { AppPage } from '@components/layout/AppPage';
+import { PageHeader } from '@components/layout/PageLayout/PageHeader';
 import { HrsCheckbox } from '@components/basic/HrsCheckbox';
+import { HrsSelect } from '@components/basic/HrsSelect';
 import { JsonViewer } from '@components';
-import { SearchConditions, type SearchFilterDef } from '@components/common/SearchConditions';
+import { SearchConditions, type SearchConditionsProps, type SearchFilterDef } from '@components/common/SearchConditions';
 import { DocsSection } from '../DocsSection';
-import { searchDemoConditionsData, searchRadioDemoConditionsData } from './Docs_searchConditions.data';
+import { buildSearchDemoConditions, searchRadioDemoConditionsData } from './Docs_searchConditions.data';
 
 /** 股票分析报告检索的单个筛选器实例；变化条件和查询条件分别展示，便于理解提交时机。 */
 export default function DocsSearchConditionsPage() {
+  const { countryOptions, countriesDegraded, countriesError, isFetchingCountries } = useSystemCountries();
+  const searchDemoConditionsData = useMemo(() => buildSearchDemoConditions(countryOptions), [countryOptions]);
   const [searchDraftFiltersData, setSearchDraftFiltersFn] = useState<SearchFilterDef[]>([]);
   const [searchSubmittedFiltersData, setSearchSubmittedFiltersFn] = useState<SearchFilterDef[]>([]);
   const [isSearchDisabledState, setSearchDisabledFn] = useState(false);
+  const [searchSize, setSearchSizeFn] = useState<NonNullable<SearchConditionsProps['size']>>('sm');
   const [radioDraftFiltersData, setRadioDraftFiltersFn] = useState<SearchFilterDef[]>([]);
   const [radioSubmittedFiltersData, setRadioSubmittedFiltersFn] = useState<SearchFilterDef[]>([]);
   return (
     <AppPage className="flex flex-col gap-4">
-      <header>
-        <h1 className="text-lg font-semibold">SearchConditions 公共筛选器</h1>
-        <p className="mt-1 text-xs text-foreground-dim">股票分析报告检索示例：配置决定控件，操作生成筛选条件，查询提交请求；此页面不发送接口请求。</p>
-      </header>
-      <DocsSection title="分析报告筛选联动案例" description="使用股票代码、分析评分、报告状态等业务字段，包含NumberField、单日/范围日期选择器及各选择控件；所属企业输入框禁用。">
-        <div className="mb-4 flex items-center justify-end">
-          <HrsCheckbox size="sm" label="禁用整个筛选器" isSelected={isSearchDisabledState}
-            onChange={searchValueData => { if (typeof searchValueData === 'boolean') setSearchDisabledFn(searchValueData); }} />
-        </div>
+      <PageHeader
+        title="SearchConditions 公共筛选器"
+        description="股票分析报告检索示例。国家选项来自系统字典，点击查询仅展示请求 JSON。"
+        rightSlot={(
+          <div className="flex flex-wrap items-end gap-3">
+            <HrsSelect
+              label="筛选器尺寸"
+              className="w-32"
+              value={searchSize}
+              options={[
+                { value: 'xs', label: '小尺寸（xs）' }, { value: 'sm', label: '标准尺寸（sm）' },
+                { value: 'md', label: '中尺寸（md）' }, { value: 'lg', label: '大尺寸（lg）' },
+              ]}
+              onChange={searchSizeValue => {
+                if (searchSizeValue === 'xs' || searchSizeValue === 'sm' || searchSizeValue === 'md' || searchSizeValue === 'lg') {
+                  setSearchSizeFn(searchSizeValue);
+                }
+              }} />
+            <HrsCheckbox size="sm" label="禁用整个筛选器" isSelected={isSearchDisabledState}
+              onChange={searchValueData => { if (typeof searchValueData === 'boolean') setSearchDisabledFn(searchValueData); }} />
+          </div>
+        )}
+      />
+      <DocsSection title="分析报告筛选联动案例" description="可按股票、国家/市场、分析评分、报告日期与状态等条件筛选。股票搜索框内按回车确认候选，点击查询提交筛选条件。">
+        {(isFetchingCountries || countriesError || countriesDegraded) && (
+          <p role="status" className="mb-2 text-xs text-foreground-dim">
+            {isFetchingCountries ? '正在加载国家字典…' : countriesError ?? '国家字典暂不完整，当前展示可用选项。'}
+          </p>
+        )}
         <div role="region" aria-label="分析报告筛选器">
-          <SearchConditions conditionsData={searchDemoConditionsData} onChangeFn={setSearchDraftFiltersFn}
+          <SearchConditions size={searchSize} conditionsData={searchDemoConditionsData} onChangeFn={setSearchDraftFiltersFn}
             onQueryFn={setSearchSubmittedFiltersFn} isDisabledState={isSearchDisabledState} />
         </div>
       </DocsSection>

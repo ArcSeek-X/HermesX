@@ -29,10 +29,10 @@ const CONTROL_SIZE_STYLES: Record<HrsRadioSize, string> = {
 };
 /** 各尺寸档位对应的白色小圆尺寸。 */
 const DOT_SIZE_STYLES: Record<HrsRadioSize, string> = {
-  xs: '!size-1.5',
-  sm: '!size-2',
-  md: '!size-2.5',
-  lg: '!size-3',
+  xs: '!size-2',
+  sm: '!size-2.5',
+  md: '!size-3',
+  lg: '!size-3.5',
 };
 /** 各尺寸档位对应的文案字号。 */
 const LABEL_SIZE_STYLES: Record<HrsRadioSize, string> = {

@@ -12,7 +12,7 @@
 | 文档编写日期 | 2026-12-01 |
 | 实现文件 / 导出入口 | `HrsCheckbox.tsx` / `index.ts` |
 | 底层结构 | HeroUI Checkbox → Content → Control → Indicator |
-| 主要能力 | 单框布尔状态、多选数组、受控/非受控、数量限制、三档尺寸、横竖排列、选项级状态及样式定制 |
+| 主要能力 | 单框布尔状态、多选数组、受控/非受控、数量限制、四档尺寸、横竖排列、选项级状态及样式定制 |
 | 职责边界 | 管理选择与事件，不请求接口、不持久化、不生成 filterList，不提供树形父子联动 |
 
 ## 2. 模式与取值规则
@@ -44,7 +44,7 @@
 | `description` | `ReactNode` | 单框辅助说明；多选组请在选项中配置 |
 | `errorMessage` | `ReactNode` | 错误内容，仅在校验失败时显示：单框渲染在 Checkbox 内，多选组在 `isInvalid` 时渲染在组容器下方且优先于 option.errorMessage |
 | `indicator` | `ReactNode` | 自定义指示器，覆盖默认勾选/半选内容；选项级值优先 |
-| `size` | `sm \| md \| lg` | `md`，缩放控件、图标及文案 |
+| `size` | `xs \| sm \| md \| lg` | `md`，缩放控件、图标及文案 |
 | `orientation` | `horizontal \| vertical` | `horizontal`；只影响多选组排列 |
 | `min` / `max` | `number` | 多选组数量下限/上限；未设置则不限制 |
 | `isDisabled` | `boolean` | 组件级禁用，单框直接透传；多选组受选项级优先级影响 |
@@ -91,6 +91,7 @@
 
 | `size` | 方框边长 | 指示器边长 | 文案字号类 |
 | --- | --- | --- | --- |
+| `xs` | 12px（size-3） | 8px（size-2） | `text-[11px]` |
 | `sm` | 14px（size-3.5） | 10px（size-2.5） | `text-xs` |
 | `md`（默认） | 16px（size-4） | 12px（size-3） | `text-sm` |
 | `lg` | 20px（size-5） | 14px（size-3.5） | `text-base` |

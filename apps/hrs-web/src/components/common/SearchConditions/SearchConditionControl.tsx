@@ -7,6 +7,7 @@ import { parseDate } from '@internationalized/date';
 import { Label, TextField } from '@heroui/react';
 import { HrsNumberField } from '@components/basic/NumberField';
 import { CountryMarketSelect } from '../CountryMarketSelect';
+import { StockSearch } from '@components/StockSearch';
 import { HrsInput } from '@components/basic/HrsInput';
 import { HrsSelect } from '@components/basic/HrsSelect';
 import { HrsCheckbox } from '@components/basic/HrsCheckbox';
@@ -14,12 +15,15 @@ import { HrsRadio } from '@components/basic/HrsRadio';
 import { HrsDatePicker } from '@components/basic/HrsDatePicker';
 import { HrsDateRangePicker } from '@components/basic/HrsDateRangePicker';
 import { querySearchOptionValueFn, querySearchSelectionFn } from './utils/searchConditionUtils';
-import type { SearchConditionDef, SearchValueDef, SearchDateRangeValueDef } from './types';
+import type { SearchConditionDef, SearchValueDef, SearchDateRangeValueDef, SearchConditionsProps } from './types';
+
+const CHOICE_ROW_HEIGHT_CLASSES = { xs: 'min-h-7', sm: 'min-h-8', md: 'min-h-9', lg: 'min-h-10' };
 
 /** 内部渲染参数；不持有草稿、不请求接口。 */
 interface SearchConditionControlProps {
   /** 必填，字段与控件配置；formType决定分支，option区分布尔框与复选组。 */
   conditionData: SearchConditionDef;
+  size: NonNullable<SearchConditionsProps['size']>;
   /** 可选的受控业务值；undefined表示尚未操作，false和0均为有效值。 */
   valueData?: SearchValueDef;
   /** 必填，外部禁用态，与conditionData.disabled合并后传给实际控件。 */
@@ -41,7 +45,7 @@ interface SearchConditionInputProps extends SearchConditionControlProps {
  * 外层div承载布局与折叠语义（HeroUI TextField 会把aria属性转发到内部input，故必须独立包裹）。
  * @returns 单个筛选项容器；没有fieldLabel时不生成标题或保留标题空位。
  */
-export function SearchConditionControl({ conditionData, valueData, isDisabledState, onChangeFn, isSearchHiddenState = false }: SearchConditionControlProps) {
+export function SearchConditionControl({ conditionData, size, valueData, isDisabledState, onChangeFn, isSearchHiddenState = false }: SearchConditionControlProps) {
   const searchLabelIdCode = useId();
   const { fieldName, fieldLabel, formType, width } = conditionData;
   return (
@@ -53,15 +57,15 @@ export function SearchConditionControl({ conditionData, valueData, isDisabledSta
       style={{ width: width ?? (formType === 'checkbox' || formType === 'radio' ? 'auto' : 200) }}>
       <TextField className="flex min-w-0 flex-col gap-0 [&>div]:!w-full">
         {fieldLabel && <Label id={searchLabelIdCode} data-search-field-label className="mb-1 text-xs leading-4 text-foreground-soft">{fieldLabel}</Label>}
-        <SearchConditionInput conditionData={conditionData} valueData={valueData} isDisabledState={isDisabledState}
-          onChangeFn={onChangeFn} labelIdCode={fieldLabel ? searchLabelIdCode : undefined} />
+        <SearchConditionInput conditionData={conditionData} size={size} valueData={valueData} isDisabledState={isDisabledState}
+          onChangeFn={onChangeFn} labelIdCode={fieldLabel ? searchLabelIdCode : undefined} isSearchHiddenState={isSearchHiddenState} />
       </TextField>
     </div>
   );
 }
 
 /** 渲染受控控件，不重复渲染fieldLabel；无可见标题时仅以fieldName提供可访问名称。 */
-function SearchConditionInput({ conditionData, valueData, isDisabledState, onChangeFn, labelIdCode }: SearchConditionInputProps) {
+function SearchConditionInput({ conditionData, size, valueData, isDisabledState, onChangeFn, labelIdCode, isSearchHiddenState }: SearchConditionInputProps) {
   const { fieldName } = conditionData;
   const isControlDisabledState = isDisabledState || conditionData.disabled;
   // 未配置也显式传空字符串，避免触发下层控件默认占位文案。
@@ -74,6 +78,7 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
   if (conditionData.formType === 'numberField') {
     return (
       <HrsNumberField
+        size={size}
         value={typeof valueData === 'number' ? valueData : Number.NaN}
         aria-label={labelIdCode ? undefined : fieldName}
         aria-labelledby={labelIdCode}
@@ -98,6 +103,7 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
     if (conditionData.formType === 'datetime') {
       return (
         <HrsDatePicker
+          size={size}
           width="w-full"
           value={typeof conditionValue === 'string' && conditionValue !== '' ? conditionValue : null}
           aria-label={dateAriaLabel}
@@ -113,6 +119,7 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
       : null;
     return (
       <HrsDateRangePicker
+        size={size}
         width="w-full"
         value={dateRangeValueData}
         aria-label={dateAriaLabel}
@@ -129,6 +136,7 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
     const isMultipleState = conditionData.selectionMode === 'multiple';
     return (
       <CountryMarketSelect
+        size={size}
         value={isMultipleState ? selectedKeysData : (conditionValue === '' ? [] : [String(conditionValue)])}
         aria-label={labelIdCode ? undefined : fieldName}
         aria-labelledby={labelIdCode}
@@ -141,12 +149,26 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
     );
   }
 
+  if (conditionData.formType === 'stockSearch') {
+    return (
+      <StockSearch
+        size={size}
+        value={String(conditionValue)}
+        ariaLabel={labelIdCode ? undefined : fieldName}
+        ariaLabelledBy={labelIdCode}
+        placeholder={placeholder}
+        disabled={isControlDisabledState || isSearchHiddenState}
+        onChange={onChangeFn}
+        isClearable />
+    );
+  }
+
   // 不用数组长度判断模式：option=[]仍是多选组，不应退化为布尔框。
   if (conditionData.formType === 'checkbox') {
     const searchOptionsData = conditionData.option;
     if (searchOptionsData !== undefined) {
       return (
-        <div className="flex min-h-8 items-center">
+        <div className={`flex items-center ${CHOICE_ROW_HEIGHT_CLASSES[size]}`}>
           <fieldset
             disabled={isControlDisabledState}
             aria-label={labelIdCode ? undefined : fieldName}
@@ -155,7 +177,7 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
             {searchOptionsData.length > 0 && (
               <HrsCheckbox
                 value={selectedKeysData}
-                size="sm"
+                size={size}
                 name={fieldName}
                 isDisabled={isControlDisabledState}
                 min={conditionData.min}
@@ -170,9 +192,9 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
       );
     }
     return (
-      <div className="flex min-h-8 items-center">
+      <div className={`flex items-center ${CHOICE_ROW_HEIGHT_CLASSES[size]}`}>
         <HrsCheckbox
-          size="sm"
+          size={size}
           name={fieldName}
           aria-label={labelIdCode ? undefined : fieldName}
           aria-labelledby={labelIdCode}
@@ -188,14 +210,14 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
   // 选择控件以字符串标识选项，转换方法保留数字0与字符串001的区别。
   if (conditionData.formType === 'radio') {
     return (
-      <div className="flex min-h-8 items-center">
+      <div className={`flex items-center ${CHOICE_ROW_HEIGHT_CLASSES[size]}`}>
         <HrsRadio
           value={String(conditionValue)}
           name={fieldName}
           aria-label={labelIdCode ? undefined : fieldName}
           aria-labelledby={labelIdCode}
           orientation="horizontal"
-          size="sm"
+          size={size}
           isDisabled={isControlDisabledState}
           options={conditionData.option.map(searchOptionData => ({
             value: String(searchOptionData.value),
@@ -210,6 +232,7 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
   if (conditionData.formType === 'select') {
     return (
       <HrsSelect
+        size={size}
         value={conditionData.selectionMode === 'multiple' ? searchSelectedValuesData : (conditionValue === '' ? null : conditionValue)}
         aria-label={labelIdCode ? undefined : fieldName}
         aria-labelledby={labelIdCode}
@@ -226,6 +249,7 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
   // 普通输入共享一个分支；日期上下限为文本，数字上下限及步长为数值。
   return (
     <HrsInput
+      size={size}
       className="w-full"
       value={conditionValue}
       name={fieldName}

@@ -25,7 +25,7 @@ import { cn } from '../../../utils/cn';
  */
 export interface HrsNumberFieldProps extends Omit<React.ComponentProps<typeof HeroNumberField.Root>, 'children'> {
   /** 输入框尺寸，控制整体高度、字号与圆角，默认 'sm'。 */
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   /** 标签文本；传入时会在输入框上方渲染 HeroUI Label。 */
   label?: React.ReactNode;
   /** 辅助描述文本；传入时会在输入框下方渲染 HeroUI Description。 */
@@ -45,8 +45,7 @@ const SIZE_CLASSES: Record<NonNullable<HrsNumberFieldProps['size']>, string> = {
   xs: 'h-7 !text-xs rounded-sm',
   sm: 'h-8 !text-xs rounded-sm',
   md: 'h-9 !text-sm rounded-md',
-  lg: 'h-10 !text-base rounded-md',
-  xl: 'h-12 !text-base rounded-md',
+  lg: 'h-10 !text-sm rounded-md',
 };
 
 /**

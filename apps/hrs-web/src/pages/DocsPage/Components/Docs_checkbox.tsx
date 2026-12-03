@@ -98,11 +98,11 @@ export const DocsCheckboxPage: React.FC = () => {
           </div>
         </DocsSection>
 
-        {/* 4. size 对比：sm / md / lg */}
+        {/* 4. size 对比 */}
         <DocsSection title="示例四：尺寸对比（size）">
-          <p className="text-xs text-muted">size 支持 sm / md / lg，默认 md，会同时缩放勾选框、图标与文案。</p>
+          <p className="text-xs text-muted">size 支持 xs / sm / md / lg，默认 md，会同时缩放勾选框、图标与文案。</p>
           <div className="flex flex-wrap items-start gap-6">
-            {(['sm', 'md', 'lg'] as HrsCheckboxSize[]).map((size) => (
+            {(['xs', 'sm', 'md', 'lg'] satisfies HrsCheckboxSize[]).map((size) => (
               <HrsCheckbox
                 key={size}
                 size={size}

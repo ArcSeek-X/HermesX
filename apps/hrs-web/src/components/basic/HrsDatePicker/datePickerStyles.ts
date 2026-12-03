@@ -22,7 +22,7 @@ export const SIZE_CLASSES: Record<HrsDatePickerSize, string> = {
 export const SIZE_TEXT_CLASSES: Record<HrsDatePickerSize, string> = {
   xs: '!text-xs',
   sm: '!text-xs',
-  md: '!text-xs',
+  md: '!text-sm',
   lg: '!text-sm',
 };
 

@@ -17,13 +17,13 @@ import { StockSearchList } from './StockSearchList';
 import { cn } from '../../utils/cn';
 import type { StockSuggestion } from '../../types/stockIndex';
 import type { StockSearchSelection, StockSearchSize } from './types';
+import { STOCK_SEARCH_TEXT_SIZE_STYLES } from './stockSearchStyles';
 
 const SEARCH_FIELD_SIZE_CLASS: Record<StockSearchSize, string> = {
-  xs: '!h-7 !rounded-xs !text-xs',
-  sm: '!h-8 !rounded-sm !text-xs',
-  md: '!h-9 !rounded-md !text-sm',
-  lg: '!h-10 !rounded-md !text-sm',
-  xl: '!h-12 !rounded-md !text-sm',
+  xs: '!h-7 !rounded-sm',
+  sm: '!h-8 !rounded-sm',
+  md: '!h-9 !rounded-md',
+  lg: '!h-10 !rounded-md',
 };
 
 /** 失焦后延迟收起下拉，给候选点击留出触发窗口 */
@@ -31,16 +31,19 @@ const SUGGESTION_BLUR_CLOSE_DELAY_MS = 200;
 
 export interface StockSearchProps {
   ariaLabel?: string;
+  ariaLabelledBy?: string;
+  placeholder?: string;
   /** 受控值，通常是解析后的纯代码 */
   value: string;
   /** 展示标签「名称（规范代码）」；仅用于初始化 / 重置，优先级：编辑原文 > 本值 > value */
   displayValue?: string;
   onChange: (value: string) => void;
-  onSubmit: (stock: StockSearchSelection) => void;
+  onSubmit?: (stock: StockSearchSelection) => void;
   disabled?: boolean;
   size?: StockSearchSize;
   className?: string;
   onClear?: () => void;
+  isClearable?: boolean;
   /** 原位渲染下拉（默认经 Portal 挂 body） */
   originalRender?: boolean;
 }
@@ -64,11 +67,14 @@ class StockSearchBoundary extends Component<{ children: ReactNode }, { hasRender
 
 function StockSearchInner({
   ariaLabel,
+  ariaLabelledBy,
+  placeholder,
   value,
   displayValue,
   onChange,
   onSubmit,
   onClear,
+  isClearable = Boolean(onClear),
   disabled = false,
   size = 'sm',
   className,
@@ -105,7 +111,7 @@ function StockSearchInner({
   const [confirmedStockLabel, setConfirmedStockLabel] = useState(displayValue ?? '');
 
   const visibleInputText = stockQueryDraft ?? (confirmedStockLabel || value);
-  const stockSearchPlaceholder = t('component.stockSearch.placeholder');
+  const stockSearchPlaceholder = placeholder ?? t('component.stockSearch.placeholder');
 
   const syncSuggestionDropdownPosition = useCallback(() => {
     if (!searchFieldGroupRef.current) {
@@ -147,7 +153,7 @@ function StockSearchInner({
     setConfirmedStockLabel(displayLabel);
     onChange(suggestion.displayCode);
     closeSuggestionDropdown();
-    onSubmit({
+    onSubmit?.({
       ...suggestion,
       code: suggestion.displayCode,
       displayLabel,
@@ -190,7 +196,7 @@ function StockSearchInner({
 
         closeSuggestionDropdown();
         if (submittedText) {
-          onSubmit({
+          onSubmit?.({
             canonicalCode: submittedText,
             code: submittedText,
             displayLabel: submittedText,
@@ -249,8 +255,9 @@ function StockSearchInner({
     }
   }, [autocompleteError]);
 
+  const isSuggestionExpanded = !disabled && isSuggestionDropdownOpen;
   const renderSuggestionDropdown = () => {
-    if (!isSuggestionDropdownOpen || !suggestionDropdownPosition) return null;
+    if (!isSuggestionExpanded || !suggestionDropdownPosition) return null;
     const suggestionDropdown = (
       <StockSearchList
         size={size}
@@ -270,6 +277,8 @@ function StockSearchInner({
     <div className="relative stock-autocomplete">
       <SearchField
         name="stock-search"
+        aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : stockSearchPlaceholder)}
+        aria-labelledby={ariaLabelledBy}
         value={visibleInputText}
         // react-aria 的 ClearButton 走 onClear，不能只依赖 onChange('')，否则展示标签可能残留
         onClear={handleStockSearchClear}
@@ -288,8 +297,8 @@ function StockSearchInner({
           ref={searchFieldGroupRef}
           className={cn(
             SEARCH_FIELD_SIZE_CLASS[size],
-            'w-full flex items-center transition-all border focus:outline-none',
-            '!shadow-xs disabled:cursor-not-allowed disabled:opacity-60',
+            'form-field-surface w-full flex items-center transition-all focus:outline-none',
+            'disabled:cursor-not-allowed disabled:opacity-60',
             'focus:!border-border focus:!shadow-[0_0_0_2px_hsl(var(--primary)/0.10)]',
             isSuggestionDropdownOpen && '!rounded-b-none border-b-0',
             className,
@@ -302,10 +311,12 @@ function StockSearchInner({
             autoComplete="off"
             autoCorrect="off"
             autoCapitalize="off"
-            className="h-full !placeholder:text-xs ![overflow:visible] ![text-overflow:clip]"
+            className={cn(
+              'h-full ![overflow:visible] ![text-overflow:clip]',
+              STOCK_SEARCH_TEXT_SIZE_STYLES[size],
+            )}
             disabled={disabled}
             placeholder={stockSearchPlaceholder}
-            aria-label={ariaLabel ?? stockSearchPlaceholder}
             onKeyDown={handleStockSearchKeyDown}
             onCompositionStart={() => setIsImeComposing(true)}
             onCompositionEnd={() => setIsImeComposing(false)}
@@ -322,11 +333,11 @@ function StockSearchInner({
             }}
             aria-autocomplete="none"
             role="combobox"
-            aria-expanded={isSuggestionDropdownOpen}
+            aria-expanded={isSuggestionExpanded}
             aria-haspopup="listbox"
             aria-controls="suggestions-list"
           />
-          {visibleInputText && onClear && !disabled && (
+          {visibleInputText && isClearable && !disabled && (
             <SearchField.ClearButton aria-label={t('common.clear')} />
           )}
         </SearchField.Group>

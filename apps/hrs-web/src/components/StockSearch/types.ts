@@ -5,7 +5,7 @@
 import type { StockSuggestion } from '../../types/stockIndex';
 
 /** 搜索框尺寸：决定输入高度与下拉圆角 */
-export type StockSearchSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+export type StockSearchSize = 'xs' | 'sm' | 'md' | 'lg';
 
 /** 搜索提交载荷：下拉选中时含完整候选信息；手工输入兜底时仅代码 / 展示标签 / 来源 */
 export type StockSearchSelection = Partial<StockSuggestion> & {

@@ -117,7 +117,7 @@ export const CountryMarketSelect = memo(
           {flagUri ? (
             <img className="h-3 w-4 shrink-0 object-cover" src={flagUri} alt="" aria-hidden />
           ) : null}
-          <span className="truncate text-xs">{option.label}</span>
+          <span className="truncate">{option.label}</span>
         </span>
       );
     };

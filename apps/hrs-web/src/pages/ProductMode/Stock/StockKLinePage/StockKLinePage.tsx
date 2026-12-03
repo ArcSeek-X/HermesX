@@ -346,7 +346,7 @@ const StockKLinePage: React.FC = () => {
           <StockSearch
             value={stockSearchValue}
             displayValue={stockDisplayLabel || undefined}
-            size="xl"
+            size="lg"
             onChange={setStockSearchValue}
             onSubmit={handleStockSearchSubmit}
             onClear={clearSelectedStock}

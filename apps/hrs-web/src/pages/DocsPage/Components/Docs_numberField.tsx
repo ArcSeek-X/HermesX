@@ -14,7 +14,6 @@ const SIZE_ITEMS = [
   { size: 'sm', label: 'sm（默认）' },
   { size: 'md', label: 'md' },
   { size: 'lg', label: 'lg' },
-  { size: 'xl', label: 'xl' },
 ] as const;
 
 /**
@@ -23,7 +22,7 @@ const SIZE_ITEMS = [
  * HrsNumberField 基于 HeroUI NumberField 封装：默认呈现左右水平 +/- 步进按钮；
  * vertical 为 true 时切换为右侧上下 chevron 排列；hideControls 可完全隐藏步进按钮。
  * 继承 HeroUI 原生属性（minValue / maxValue / step / formatOptions / value / onChange 等）全透传；
- * size 五档控制整体高度 / 字号 / 圆角；label / description 可选。
+ * size 四档控制整体高度 / 字号 / 圆角；label / description 可选。
  */
 export const DocsNumberFieldPage: React.FC = () => {
   const { t } = useUiLanguage();
@@ -52,7 +51,7 @@ export const DocsNumberFieldPage: React.FC = () => {
         </header>
 
         {/* 1. 尺寸对比 */}
-        <DocsSection title="示例一：尺寸对比" description="size 五档控制整体高度 / 字号 / 圆角：xs（h-7）、sm（h-8，默认）、md（h-9）、lg（h-10）、xl（h-12）。">
+        <DocsSection title="示例一：尺寸对比" description="size 四档控制整体高度 / 字号 / 圆角：xs（h-7）、sm（h-8，默认）、md（h-9）、lg（h-10）。">
           <div className="flex flex-wrap items-end gap-4">
             {SIZE_ITEMS.map((item) => (
               <div key={item.size} className="flex flex-col gap-1">

@@ -3,16 +3,16 @@
 import type { CSSProperties } from 'react';
 import type { StockSuggestion } from '../../types/stockIndex';
 import type { StockSearchSize } from './types';
-import { Chip } from '../';
+import { Chip } from '../basic/Chip';
 import { cn } from '../../utils/cn';
 import AnimCard from '../common/Card/AnimCard/AnimCard';
+import { STOCK_SEARCH_TEXT_SIZE_STYLES } from './stockSearchStyles';
 
 const SUGGESTION_DROPDOWN_CORNER_CLASS: Record<StockSearchSize, string> = {
   xs: 'rounded-b-sm',
   sm: 'rounded-b-sm',
   md: 'rounded-b-md',
   lg: 'rounded-b-lg',
-  xl: 'rounded-b-xl',
 };
 
 const MARKET_BADGE_STYLES = {
@@ -60,6 +60,8 @@ export function StockSearchList({
 }: StockSearchListProps) {
   if (stockSuggestions.length === 0) return null;
 
+  const textSizeClass = STOCK_SEARCH_TEXT_SIZE_STYLES[size];
+
   return (
     // z-[100000] 与 HeroUI 遮罩持平；Portal 挂 body 且晚于遮罩，同层级按 DOM 顺序胜出
     <AnimCard
@@ -91,12 +93,12 @@ export function StockSearchList({
             {/* min-w-0 防止长名称撑破栅格 */}
             <div className="flex flex-col min-w-0 overflow-hidden">
               <span
-                className="!text-xs font-medium text-foreground break-all line-clamp-2"
+                className={cn('font-medium text-foreground-dim break-all line-clamp-2', textSizeClass)}
                 title={suggestion.name}
               >
                 {suggestion.name}
               </span>
-              <span className="!text-xs text-secondary-text truncate">
+              <span className="text-xs text-foreground-soft truncate">
                 {suggestion.displayCode}
               </span>
             </div>

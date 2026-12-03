@@ -49,6 +49,7 @@ export type SearchConditionDef = {
   disabled?: boolean;
 } & (
     | { formType: 'text'; maxLength?: number }
+    | { formType: 'stockSearch' }
     | { formType: 'numberField'; min?: number; max?: number; step?: number; hideControls?: boolean; vertical?: boolean; formatOptions?: Intl.NumberFormatOptions }
     | { formType: 'datetime'; min?: string; max?: string }
     | { formType: 'datetimeRange'; min?: string; max?: string }
@@ -70,6 +71,8 @@ export interface SearchConditionsProps {
   onChangeFn?: (searchFiltersData: SearchFilterDef[]) => void;
   /** 禁用整个筛选器，默认false。 */
   isDisabledState?: boolean;
+  /** 筛选控件和操作按钮的尺寸，默认 sm。 */
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   /** 查询按钮文案，默认使用公共翻译。 */
   queryLabel?: string;
   /** 重置按钮文案，默认使用公共翻译。 */

@@ -32,7 +32,7 @@ const SIZE_CLASSES: Record<NonNullable<InputProps['size']>, string> = {
   xs: 'h-7 !text-xs rounded-sm',
   sm: 'h-8 !text-xs rounded-sm',
   md: 'h-9 !text-sm rounded-md',
-  lg: 'h-10 !text-base rounded-md',
+  lg: 'h-10 !text-sm rounded-md',
 };
 
 const SURFACE = 'form-field-surface [--field-border-focus:color-mix(in_oklab,hsl(var(--primary))_60%,transparent)]';
