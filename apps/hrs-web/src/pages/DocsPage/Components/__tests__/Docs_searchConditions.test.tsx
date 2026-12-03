@@ -42,6 +42,7 @@ it('uses business-oriented fields and keeps live filters separate from submitted
   expect(new Set(searchDemoConditionsData.map(searchFieldData => searchFieldData.formType))).toEqual(new Set([
     'text', 'stockSearch', 'numberField', 'datetime', 'datetimeRange', 'select', 'checkbox', 'radio', 'countryMarketSelect',
   ]));
+  expect(searchDemoConditionsData[0]).toMatchObject({ fieldName: 'keyword', fieldLabel: '关键字', formType: 'text' });
   expect(searchDemoConditionsData.some(searchFieldData => searchFieldData.fieldName === 'count')).toBe(false);
   for (const searchFieldData of searchDemoConditionsData) {
     if (['text', 'number', 'numberField', 'datetime', 'datetimeRange', 'select', 'countryMarketSelect'].includes(searchFieldData.formType)) expect(searchFieldData.placeholder).toBeTruthy();
@@ -53,7 +54,12 @@ it('uses business-oriented fields and keeps live filters separate from submitted
   expect(searchConfigRegionData).not.toHaveTextContent('controlType');
   const searchDraftRegionData = screen.getByRole('region', { name: '实时筛选JSON' });
   const searchSubmittedRegionData = screen.getByRole('region', { name: '提交请求JSON' });
+  const keywordInput = screen.getByRole('textbox', { name: '关键字' });
   const stockCodeInput = screen.getByRole('combobox', { name: '股票代码' });
+  expect(stockCodeInput.compareDocumentPosition(keywordInput) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  fireEvent.change(keywordInput, { target: { value: '  年度报告  ' } });
+  expect(searchDraftRegionData).toHaveTextContent(/"fieldName":\s*"keyword"/);
+  expect(searchDraftRegionData).toHaveTextContent(/"fieldValue":\s*"年度报告"/);
   expect(stockCodeInput.parentElement).toHaveClass('h-8');
   fireEvent.change(stockCodeInput, { target: { value: '  AAPL  ' } });
   fireEvent.click(screen.getByRole('button', { name: /筛选器尺寸/ }));
@@ -86,14 +92,4 @@ it('uses business-oriented fields and keeps live filters separate from submitted
   expect(stockCodeInput).toHaveValue('');
   expect(searchSubmittedRegionData).not.toHaveTextContent('600519');
   expect(searchDraftRegionData).not.toHaveTextContent('600519');
-
-  const radioFilterRegionData = screen.getByRole('region', { name: 'radio 筛选器' });
-  const radioDraftRegionData = screen.getByRole('region', { name: 'radio 实时筛选JSON' });
-  const radioSubmittedRegionData = screen.getByRole('region', { name: 'radio 提交请求JSON' });
-  expect(within(radioFilterRegionData).getByRole('radio', { name: '生成失败' })).toBeDisabled();
-  fireEvent.click(within(radioFilterRegionData).getByRole('radio', { name: '待生成' }));
-  expect(radioDraftRegionData).toHaveTextContent(/"fieldValue":\s*0/);
-  expect(radioSubmittedRegionData).not.toHaveTextContent(/"fieldValue":\s*0/);
-  fireEvent.click(within(radioFilterRegionData).getByRole('button', { name: '查询' }));
-  expect(radioSubmittedRegionData).toHaveTextContent(/"fieldValue":\s*0/);
 });

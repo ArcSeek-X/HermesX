@@ -12,7 +12,7 @@ import { HrsSelect } from '@components/basic/HrsSelect';
 import { JsonViewer } from '@components';
 import { SearchConditions, type SearchConditionsProps, type SearchFilterDef } from '@components/common/SearchConditions';
 import { DocsSection } from '../DocsSection';
-import { buildSearchDemoConditions, searchRadioDemoConditionsData } from './Docs_searchConditions.data';
+import { buildSearchDemoConditions } from './Docs_searchConditions.data';
 
 /** 股票分析报告检索的单个筛选器实例；变化条件和查询条件分别展示，便于理解提交时机。 */
 export default function DocsSearchConditionsPage() {
@@ -22,8 +22,6 @@ export default function DocsSearchConditionsPage() {
   const [searchSubmittedFiltersData, setSearchSubmittedFiltersFn] = useState<SearchFilterDef[]>([]);
   const [isSearchDisabledState, setSearchDisabledFn] = useState(false);
   const [searchSize, setSearchSizeFn] = useState<NonNullable<SearchConditionsProps['size']>>('sm');
-  const [radioDraftFiltersData, setRadioDraftFiltersFn] = useState<SearchFilterDef[]>([]);
-  const [radioSubmittedFiltersData, setRadioSubmittedFiltersFn] = useState<SearchFilterDef[]>([]);
   return (
     <AppPage className="flex flex-col gap-4">
       <PageHeader
@@ -31,21 +29,35 @@ export default function DocsSearchConditionsPage() {
         description="股票分析报告检索示例。国家选项来自系统字典，点击查询仅展示请求 JSON。"
         rightSlot={(
           <div className="flex flex-wrap items-end gap-3">
-            <HrsSelect
-              label="筛选器尺寸"
-              className="w-32"
-              value={searchSize}
-              options={[
-                { value: 'xs', label: '小尺寸（xs）' }, { value: 'sm', label: '标准尺寸（sm）' },
-                { value: 'md', label: '中尺寸（md）' }, { value: 'lg', label: '大尺寸（lg）' },
-              ]}
-              onChange={searchSizeValue => {
-                if (searchSizeValue === 'xs' || searchSizeValue === 'sm' || searchSizeValue === 'md' || searchSizeValue === 'lg') {
-                  setSearchSizeFn(searchSizeValue);
-                }
-              }} />
-            <HrsCheckbox size="sm" label="禁用整个筛选器" isSelected={isSearchDisabledState}
-              onChange={searchValueData => { if (typeof searchValueData === 'boolean') setSearchDisabledFn(searchValueData); }} />
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-foreground-dim">筛选器尺寸</span>
+              <HrsSelect
+                aria-label="筛选器尺寸"
+                className="w-40"
+                value={searchSize}
+                options={[
+                  { value: 'xs', label: '小尺寸（xs）' }, { value: 'sm', label: '标准尺寸（sm）' },
+                  { value: 'md', label: '中尺寸（md）' }, { value: 'lg', label: '大尺寸（lg）' },
+                ]}
+                onChange={searchSizeValue => {
+                  if (searchSizeValue === 'xs' || searchSizeValue === 'sm' || searchSizeValue === 'md' || searchSizeValue === 'lg') {
+                    setSearchSizeFn(searchSizeValue);
+                  }
+                }} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-foreground-dim">筛选器状态</span>
+              <div className="flex min-h-8 items-center">
+                <HrsCheckbox
+                  size="sm"
+                  label="禁用整个筛选器"
+                  isSelected={isSearchDisabledState}
+                  onChange={searchValueData => {
+                    if (typeof searchValueData === 'boolean')
+                      setSearchDisabledFn(searchValueData);
+                  }} />
+              </div>
+            </div>
           </div>
         )}
       />
@@ -78,29 +90,6 @@ export default function DocsSearchConditionsPage() {
           <JsonViewer data={{ pageNum: 1, pageSize: 20, filterList: searchSubmittedFiltersData }} maxHeight="420px" size="xs" />
         </section>
       </div>
-      <DocsSection title="formType: radio 单选筛选" description="单选条件由 HrsRadio 渲染，固定横向排列、sm 尺寸；选项 value 支持字符串与数字，数字 0 与空字符串按原始类型输出，禁用项不可选中。">
-        <div role="region" aria-label="radio 筛选器">
-          <SearchConditions conditionsData={searchRadioDemoConditionsData}
-            onChangeFn={setRadioDraftFiltersFn} onQueryFn={setRadioSubmittedFiltersFn} />
-        </div>
-        <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-3">
-          <section aria-label="radio 输入配置JSON" className="min-w-0 rounded-lg border border-border p-3">
-            <h2 className="mb-2 text-sm font-semibold">1. 输入配置 JSON</h2>
-            <p className="mb-2 text-xs text-foreground-dim">第一组为字符串 value（含全部与禁用项），第二组为数字 value（含 0）。</p>
-            <JsonViewer data={{ conditionsData: searchRadioDemoConditionsData }} maxHeight="240px" size="xs" />
-          </section>
-          <section aria-label="radio 实时筛选JSON" className="min-w-0 rounded-lg border border-border p-3">
-            <h2 className="mb-2 text-sm font-semibold">2. 实时筛选值 JSON</h2>
-            <p className="mb-2 text-xs text-foreground-dim">选择后立即更新；comparison 固定为 EQUAL，数字 0 保留原始类型。</p>
-            <JsonViewer data={radioDraftFiltersData} maxHeight="240px" size="xs" />
-          </section>
-          <section aria-label="radio 提交请求JSON" className="min-w-0 rounded-lg border border-border p-3">
-            <h2 className="mb-2 text-sm font-semibold">3. 查询请求 JSON</h2>
-            <p className="mb-2 text-xs text-foreground-dim">点击查询或回车更新；重置清空。分页参数由页面组合。</p>
-            <JsonViewer data={{ pageNum: 1, pageSize: 20, filterList: radioSubmittedFiltersData }} maxHeight="240px" size="xs" />
-          </section>
-        </div>
-      </DocsSection>
     </AppPage>
   );
 }
