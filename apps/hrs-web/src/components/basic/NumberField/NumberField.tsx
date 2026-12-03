@@ -12,7 +12,7 @@
  *   - 可通过 hideControls 完全隐藏步进按钮。
  *   - 支持可选 label 属性，渲染 HeroUI Label 在输入框上方。
  *   - 支持可选 placeholder 占位提示，透传至 HeroUI NumberField.Input（复合结构下仅 Input 接受该属性）。
- *   - 内部样式全部基于 Tailwind 工具类，不引入或新建样式文件。
+ *   - 输入区复用 form-field-surface 的边框与悬停样式。
  * @author Lensgcx (GaoCangxiong)
  */
 import React from 'react';
@@ -157,7 +157,7 @@ export const HrsNumberField: React.FC<HrsNumberFieldProps> = ({
       ) : null}
       <HeroNumberField.Group
         className={cn(
-          'flex items-stretch overflow-hidden border',
+          'form-field-surface flex items-stretch overflow-hidden',
           SIZE_CLASSES[size],
         )}
       >

@@ -223,7 +223,7 @@ const SIZE_POPOVER_STYLE: Record<HrsSelectSize, string> = {
  * 固定高度下文字会顶部对齐，导致与绝对定位的箭头错位。
  */
 const TRIGGER_BASE_STYLES =
-    'flex w-full items-center border border-border bg-transparent text-foreground transition-colors hover:border-primary/40 data-[focus-visible=true]:border-primary/60 data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-primary/15 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50';
+    'form-field-surface flex w-full items-center transition-colors data-[focus-visible=true]:border-primary/60 data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-primary/15 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50';
 
 /** 下拉弹层基础样式：边框 / 背景 / 阴影（圆角由 SIZE_POPOVER_STYLE 决定） */
 const POPOVER_STYLES =
@@ -393,7 +393,7 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
         };
         if (keys.length === 0) {
             return (
-                <span className={cn(SIZE_TEXT_STYLES[size], 'truncate text-muted-text')}>{placeholder}</span>
+                <span className={cn(SIZE_TEXT_STYLES[size], 'truncate text-field-placeholder')}>{placeholder}</span>
             );
         }
         const firstLabel = getLabelByValue(keys[0]);
@@ -402,7 +402,7 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
             <span className="flex min-w-0 flex-1 items-center gap-1">
                 {/* 首个选中项：Chip 渲染，onClose 即内嵌 ×（移除该项） */}
                 <Chip size={size} radius="sm" variant="secondary" onClose={removeFirst}>
-                    <span className="min-w-0 truncate">{firstLabel}</span>
+                    <span className="min-w-0 truncate text-field-foreground">{firstLabel}</span>
                 </Chip>
                 {/* 其余选中数量：+ N（无 ×） */}
                 {restCount > 0 && (
@@ -438,7 +438,7 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
                 {/* 多选折叠标签：文字 + 内嵌 × */}
                 {selectionMode === 'multiple' && collapseTags
                     ? renderCollapsedValue()
-                    : <HeroSelect.Value className={cn(SIZE_TEXT_STYLES[size], 'data-[placeholder=true]:text-muted-text')} />}
+                    : <HeroSelect.Value className={SIZE_TEXT_STYLES[size]} />}
                 {/* 展开箭头 */}
                 <HeroSelect.Indicator className="transition-transform duration-200 data-[open=true]:rotate-180" />
             </HeroSelect.Trigger>

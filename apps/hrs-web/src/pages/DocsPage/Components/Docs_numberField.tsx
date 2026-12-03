@@ -47,7 +47,7 @@ export const DocsNumberFieldPage: React.FC = () => {
             通用数字输入组件（NumberField），基于 HeroUI NumberField 封装。默认呈现左右水平 +/- 步进按钮；
             vertical 为 true 时切换为右侧上下 chevron 排列，hideControls 可完全隐藏按钮；
             继承原生属性（minValue / maxValue / step / formatOptions / value / onChange）全透传；
-            size 控制整体高度 / 字号 / 圆角，description 传入时在输入框下方渲染辅助说明。
+            size 控制整体高度 / 字号 / 圆角，description 传入时在输入框下方渲染辅助说明。输入区与 HrsInput 共用默认边框、悬停边框和非聚焦背景。
           </p>
         </header>
 

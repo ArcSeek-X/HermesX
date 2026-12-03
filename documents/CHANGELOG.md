@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] HrsNumberField 复用表单输入区外观，与 HrsInput 对齐默认边框、悬停边框及非聚焦背景。
+
+- [改进] 统一 HrsDatePicker 和 HrsDateRangePicker 的默认边框、悬停边框及非聚焦背景，与项目输入框和下拉框对齐。
+
 - [改进] HrsCheckbox 与 HrsRadio 选项统一右侧留白 12px，checkbox 多选组容器水平 gap 归零避免叠加，与输入框、下拉框视觉节奏对齐。
 
 - [修复] SearchConditions 统一 checkbox 组与 radio 控件容器为 min-h-8 并垂直居中，使其与输入框、下拉框在同一水平线对齐。

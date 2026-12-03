@@ -35,8 +35,7 @@ const SIZE_CLASSES: Record<NonNullable<InputProps['size']>, string> = {
   lg: 'h-10 !text-base rounded-md',
 };
 
-// 边框由 Tailwind 承载（不再依赖 global.scss 的 .hrs-input-surface 等未定义类）。
-const SURFACE = 'border';
+const SURFACE = 'form-field-surface [--field-border-focus:color-mix(in_oklab,hsl(var(--primary))_60%,transparent)]';
 
 export const HrsInput = ({
   className = '',

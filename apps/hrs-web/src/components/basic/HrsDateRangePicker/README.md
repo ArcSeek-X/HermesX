@@ -91,6 +91,8 @@ granularity 只能使用 day / hour / minute / second，不能传入 yyyy-MM-dd 
 | md | 36px | !text-xs | rounded-md |
 | lg | 40px | !text-sm | rounded-md |
 
+日期范围输入区与 `HrsDatePicker` 共用外框样式。默认使用 1px 主题边框和透明背景，未聚焦、校验有效时的悬停边框使用 40% 主色。
+
 ## 3. 输出参数与事件
 
 | 输出 | 类型 | 说明 |

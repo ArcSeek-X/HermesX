@@ -5,6 +5,7 @@
 @config "../../tailwind.config.js";
 @import "./hsl-inline.css";
 @import "./global.scss";
+@import "./form.scss";
 /* @import "./hrs-global.css"; */
 
 /* =====================================================================

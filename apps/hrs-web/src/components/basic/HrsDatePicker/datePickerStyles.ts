@@ -1,6 +1,9 @@
 /** 日期与日期范围选择器共用的尺寸及交互样式。
  * @author Lensgcx (GaoCangxiong)
  */
+export const DATE_FIELD_SURFACE_CLASSES =
+  'form-field-surface flex items-stretch overflow-hidden';
+
 /** DatePicker 尺寸档位。 */
 export type HrsDatePickerSize = 'xs' | 'sm' | 'md' | 'lg';
 

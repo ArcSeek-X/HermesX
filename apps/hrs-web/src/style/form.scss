@@ -1,0 +1,30 @@
+@layer utilities {
+  /* 表单控件共用外观。:where() 使基础规则易于被组件的工具类覆盖。 */
+  :where(.form-field-surface) {
+    /* 在当前控件及其子元素内覆盖 HeroUI 的边框与文字变量。 */
+    --border-width-field: 1px;
+    --field-border: hsl(var(--border));
+    --field-border-hover: color-mix(in oklab, hsl(var(--primary)) 40%, transparent);
+    --field-foreground: hsl(var(--foreground));
+    /* text-field-placeholder 读取此变量，使用项目的 muted-text 主题色。 */
+    --field-placeholder: hsl(var(--muted-text));
+
+    border-style: solid;
+    border-width: 1px;
+    color: var(--field-foreground);
+
+    /* 默认和悬停共用字段阴影与透明背景，聚焦和校验失败时由组件负责反馈。下拉框的校验状态也可能标在根节点上。 */
+    &:not(:focus-within, [data-focus-visible="true"], [data-invalid="true"], [aria-invalid="true"], .hrs-select[data-invalid="true"] *, .hrs-select[aria-invalid="true"] *) {
+      /* 将 Tailwind 的 shadow-field 工具类展开到这里，阴影取自 HeroUI 主题的 --field-shadow。 */
+      @apply shadow-field;
+      background-color: transparent;
+    }
+
+    /* 同时匹配输入框自身和组合控件内的 input，并统一占位文字的不透明度。 */
+    &::placeholder,
+    & input::placeholder {
+      color: var(--field-placeholder);
+      opacity: 1;
+    }
+  }
+}
