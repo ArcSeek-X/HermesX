@@ -4,12 +4,13 @@
  */
 import { useId } from 'react';
 import { parseDate } from '@internationalized/date';
-import { Label, Radio, RadioGroup, TextField } from '@heroui/react';
+import { Label, TextField } from '@heroui/react';
 import { HrsNumberField } from '@components/basic/NumberField';
 import { CountryMarketSelect } from '../CountryMarketSelect';
 import { HrsInput } from '@components/basic/HrsInput';
 import { HrsSelect } from '@components/basic/HrsSelect';
 import { HrsCheckbox } from '@components/basic/HrsCheckbox';
+import { HrsRadio } from '@components/basic/HrsRadio';
 import { HrsDatePicker } from '@components/basic/HrsDatePicker';
 import { HrsDateRangePicker } from '@components/basic/HrsDateRangePicker';
 import { querySearchOptionValueFn, querySearchSelectionFn } from './utils/searchConditionUtils';
@@ -145,25 +146,27 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
     const searchOptionsData = conditionData.option;
     if (searchOptionsData !== undefined) {
       return (
-        <fieldset
-          disabled={isControlDisabledState}
-          aria-label={labelIdCode ? undefined : fieldName}
-          aria-labelledby={labelIdCode}
-          className="min-w-0">
-          {searchOptionsData.length > 0 && (
-            <HrsCheckbox
-              value={selectedKeysData}
-              size="sm"
-              name={fieldName}
-              isDisabled={isControlDisabledState}
-              min={conditionData.min}
-              max={conditionData.max}
-              options={searchOptionsData.map(searchOptionData => ({ value: String(searchOptionData.value), label: searchOptionData.label, disabled: searchOptionData.disabled }))}
-              onChange={searchKeysData => {
-                if (Array.isArray(searchKeysData)) onChangeFn(querySearchSelectionFn(searchOptionsData, searchKeysData));
-              }} />
-          )}
-        </fieldset>
+        <div className="flex min-h-8 items-center">
+          <fieldset
+            disabled={isControlDisabledState}
+            aria-label={labelIdCode ? undefined : fieldName}
+            aria-labelledby={labelIdCode}
+            className="min-w-0">
+            {searchOptionsData.length > 0 && (
+              <HrsCheckbox
+                value={selectedKeysData}
+                size="sm"
+                name={fieldName}
+                isDisabled={isControlDisabledState}
+                min={conditionData.min}
+                max={conditionData.max}
+                options={searchOptionsData.map(searchOptionData => ({ value: String(searchOptionData.value), label: searchOptionData.label, disabled: searchOptionData.disabled }))}
+                onChange={searchKeysData => {
+                  if (Array.isArray(searchKeysData)) onChangeFn(querySearchSelectionFn(searchOptionsData, searchKeysData));
+                }} />
+            )}
+          </fieldset>
+        </div>
       );
     }
     return (
@@ -185,28 +188,22 @@ function SearchConditionInput({ conditionData, valueData, isDisabledState, onCha
   // 选择控件以字符串标识选项，转换方法保留数字0与字符串001的区别。
   if (conditionData.formType === 'radio') {
     return (
-      <RadioGroup
-        value={String(conditionValue)}
-        name={fieldName}
-        aria-label={labelIdCode ? undefined : fieldName}
-        aria-labelledby={labelIdCode}
-        orientation="horizontal"
-        isDisabled={isControlDisabledState}
-        onChange={searchKeyCode => onChangeFn(querySearchOptionValueFn(conditionData.option, searchKeyCode))}>
-        <div className="flex min-h-8 flex-wrap items-center gap-3">
-          {conditionData.option.map(searchOptionData => (
-            <Radio
-              key={searchOptionData.value}
-              value={String(searchOptionData.value)}
-              isDisabled={searchOptionData.disabled}>
-              <Radio.Content>
-                <Radio.Control><Radio.Indicator /></Radio.Control>
-                <Label className="text-xs">{searchOptionData.label}</Label>
-              </Radio.Content>
-            </Radio>
-          ))}
-        </div>
-      </RadioGroup>
+      <div className="flex min-h-8 items-center">
+        <HrsRadio
+          value={String(conditionValue)}
+          name={fieldName}
+          aria-label={labelIdCode ? undefined : fieldName}
+          aria-labelledby={labelIdCode}
+          orientation="horizontal"
+          size="sm"
+          isDisabled={isControlDisabledState}
+          options={conditionData.option.map(searchOptionData => ({
+            value: String(searchOptionData.value),
+            label: searchOptionData.label,
+            disabled: searchOptionData.disabled,
+          }))}
+          onChange={searchKeyCode => onChangeFn(querySearchOptionValueFn(conditionData.option, searchKeyCode))} />
+      </div>
     );
   }
 

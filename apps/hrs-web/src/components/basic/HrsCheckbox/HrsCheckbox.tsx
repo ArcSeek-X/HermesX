@@ -347,6 +347,7 @@ export const HrsCheckbox: React.FC<HrsCheckboxProps> = ({
 
                         return (
                             <HeroCheckbox
+                                className={cn(ROOT_BASE_STYLES, 'mr-3', className, optionClassName)}
                                 key={optionValue}
                                 // 组件级原生属性先铺底，选项级原生属性覆盖组件级
                                 {...heroProps}
@@ -369,7 +370,7 @@ export const HrsCheckbox: React.FC<HrsCheckboxProps> = ({
                                     // 选项级原生 onChange 继续保留（单项副作用钩子）
                                     onOptionChange?.(nextSelected);
                                 }}
-                                className={cn(ROOT_BASE_STYLES, className, optionClassName)}
+
                             >
                                 {renderInner(optionLabel ? renderLabel(optionLabel) : null, optionIndicator)}
                                 {renderHelpText(isGroupErrorVisible ? undefined : optionErrorMessage, optionDescription)}

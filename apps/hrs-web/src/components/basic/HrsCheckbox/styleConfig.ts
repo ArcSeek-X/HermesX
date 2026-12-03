@@ -42,7 +42,7 @@ export const LABEL_SIZE_STYLES: Record<HrsCheckboxSize, string> = {
 /** 多选组各排列方向的容器布局 */
 export const ORIENTATION_STYLES: Record<HrsCheckboxOrientation, string> = {
     vertical: 'flex-col gap-2',
-    horizontal: 'flex-row flex-wrap gap-x-5 gap-y-2',
+    horizontal: 'flex-row flex-wrap gap-x-0 gap-y-2',
 };
 
 /**

@@ -177,7 +177,7 @@ export const HrsRadio: React.FC<HrsRadioProps> = ({
             {...optionProps}
             isDisabled={isOptionDisabled}
             value={optionValue}
-            className={cn('hrs-radio', isOptionInvalidState ? 'hrs-radio-invalid' : null, optionClassName)}
+            className={cn('hrs-radio mr-3', isOptionInvalidState ? 'hrs-radio-invalid' : null, optionClassName)}
           >
             <Radio.Content className={cn(CONTENT_BASE_STYLES, contentClassName)}>
               <Radio.Control className={cn(CONTROL_BASE_STYLES, CONTROL_SIZE_STYLES[size], controlClassName)}>

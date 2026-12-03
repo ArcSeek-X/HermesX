@@ -27,7 +27,6 @@ export const searchDemoConditionsData: SearchConditionDef[] = [
   { fieldName: 'countryMarketId', fieldLabel: '主要国家/市场', placeholder: '请选择主要国家/市场', formType: 'countryMarketSelect', option: searchDemoMarketsData, groupBy: 'flattening' },
   { fieldName: 'countryMarketIds', fieldLabel: '关注国家/市场', placeholder: '请选择关注国家/市场', formType: 'countryMarketSelect', selectionMode: 'multiple', option: searchDemoMarketsData },
   { fieldName: 'enterpriseId', fieldLabel: '所属企业', placeholder: '由当前登录身份确定', formType: 'text', disabled: true },
-  { fieldName: 'includeArchived', fieldLabel: '包含已归档报告', formType: 'checkbox' },
   {
     fieldName: 'securityTypes', fieldLabel: '证券类型（最多2项）', formType: 'checkbox', max: 2, option: [
       { value: 'stock', label: '股票' }, { value: 'etf', label: 'ETF' }, { value: 'index', label: '指数' },
@@ -36,6 +35,20 @@ export const searchDemoConditionsData: SearchConditionDef[] = [
   {
     fieldName: 'reportSource', fieldLabel: '报告来源', formType: 'radio', option: [
       { value: '', label: '全部' }, { value: 'scheduled', label: '定时分析' }, { value: 'manual', label: '手动分析' }, { value: 'import', label: '外部导入', disabled: true },
+    ]
+  },
+];
+
+/** formType: radio 独立案例：分别覆盖字符串 value（含“全部”与禁用项）和数字 value（含 0）。 */
+export const searchRadioDemoConditionsData: SearchConditionDef[] = [
+  {
+    fieldName: 'reportSource', fieldLabel: '报告来源', formType: 'radio', option: [
+      { value: '', label: '全部' }, { value: 'scheduled', label: '定时分析' }, { value: 'manual', label: '手动分析' }, { value: 'import', label: '外部导入', disabled: true },
+    ]
+  },
+  {
+    fieldName: 'reportStatus', fieldLabel: '报告状态', formType: 'radio', option: [
+      { value: 0, label: '待生成' }, { value: 1, label: '已生成' }, { value: 2, label: '生成失败', disabled: true },
     ]
   },
 ];

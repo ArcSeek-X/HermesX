@@ -101,7 +101,7 @@ export function DictSearchExample() {
 | `select`，多选 | `HrsSelect` | `IN` | 选项原始值数组 | 必填 `option`；`selectionMode: "multiple"` |
 | `checkbox`，不传 `option` | `HrsCheckbox` | `EQUAL` | `true` / `false` | 无专用配置；初始未操作不输出 |
 | `checkbox`，传入 `option` | `HrsCheckbox` 多选组 | `IN` | 选项原始值数组 | 必填 `option`；可选 `min` / `max` 限制勾选数量 |
-| `radio` | HeroUI `RadioGroup` / `Radio` | `EQUAL` | 选项原始值，字符串或数字 | 必填 `option` |
+| `radio` | `HrsRadio` 单选组 | `EQUAL` | 选项原始值，字符串或数字 | 必填 `option`；固定横向排列、`sm` 尺寸 |
 | `countryMarketSelect`，单选 | `CountryMarketSelect` | `EQUAL` | 单个 `countryMarketId` 字符串 | 必填 `option`；`selectionMode` 默认 `single`；可选 `groupBy` |
 | `countryMarketSelect`，多选 | `CountryMarketSelect` | `IN` | `countryMarketId` 字符串数组 | 必填 `option`；`selectionMode: "multiple"`；可选 `groupBy` |
 
@@ -273,14 +273,14 @@ checkbox/radio 不重复渲染字段标题，选项 `label` 仍显示在选项�
 
 ## 8. 完整 Demo 与使用边界
 
-Demo 地址：[SearchConditions 组件示例](http://localhost:1022/docs/component/searchConditions)。只有一个股票分析报告检索案例，同时展示输入 JSON、实时筛选 JSON 和提交请求 JSON。
+Demo 地址：[SearchConditions 组件示例](http://localhost:1022/docs/component/searchConditions)。包含股票分析报告检索与 `formType: radio` 独立案例，每个案例同时展示输入 JSON、实时筛选 JSON 和提交请求 JSON。
 
 | 文件（相对于 `apps/hrs-web/`） | 内容 |
 | --- | --- |
-| `src/pages/DocsPage/Components/Docs_searchConditions.tsx` | 示例页面、整体禁用开关及三组 JSON 展示；不请求后端、不持久化 |
-| `src/pages/DocsPage/Components/Docs_searchConditions.data.ts` | 同时驱动控件渲染与输入 JSON 展示的唯一配置源 |
+| `src/pages/DocsPage/Components/Docs_searchConditions.tsx` | 示例页面、主案例整体禁用开关、两组案例及各自三组 JSON 展示；不请求后端、不持久化 |
+| `src/pages/DocsPage/Components/Docs_searchConditions.data.ts` | 两个案例的集中配置源，同时驱动控件渲染与输入 JSON 展示 |
 | `src/pages/DocsPage/Components/__tests__/Docs_searchConditions.test.tsx` | 验证示例字段、实时条件与提交条件的联动 |
 
-当前案例顺序：股票代码 → 分析评分 → 分析日期（datetime）→ 报告时间（datetime）→ 报告日期范围（datetimeRange，320px）→ 报告状态 → 分析维度 → 主要国家/市场 → 关注国家/市场 → 所属企业（禁用）→ 包含已归档报告（checkbox）→ 证券类型（checkbox 多选组）→ 报告来源（radio）。checkbox 与 radio 放在最后属于 Demo 的配置顺序，公共组件不会自动重排。
+主案例顺序：股票代码 → 分析评分 → 分析日期（datetime）→ 报告时间（datetime）→ 报告日期范围（datetimeRange，320px）→ 报告状态 → 分析维度 → 主要国家/市场 → 关注国家/市场 → 所属企业（禁用）→ 证券类型（checkbox 多选组）→ 报告来源（radio）。radio 独立案例包含两组条件：报告来源为字符串 value（含全部与禁用项），报告状态为数字 value（含 0）。checkbox 与 radio 放在主案例末尾属于 Demo 的配置顺序，公共组件不会自动重排。
 
 当前不支持原生 `number`、页面指定 `comparison`、自定义控件渲染或任意控件属性透传。输入字段统一为 `formType`、`fieldLabel`、`disabled`、`option`，不使用旧的 `controlType`、字段 `label` / `isDisabled`、`optionsData` 或 `checkboxGroup`。选项自身的文案字段仍叫 `label`；外层整体禁用属性仍叫 `isDisabledState`，底层控件的原生属性名称保持各自约定。
