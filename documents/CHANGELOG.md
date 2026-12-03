@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 统一输入框、数字输入、日期和日期范围选择、下拉选择及股票搜索的表单反馈。悬停时改变背景和阴影，聚焦或展开时显示主题色边框。
+
 - [新功能] SearchConditions 可配置股票搜索筛选，组件示例展示股票选择与国家／市场单选、多选的条件输出。
 
 - [改进] HrsNumberField 复用表单输入区外观，与 HrsInput 对齐默认边框、悬停边框及非聚焦背景。
@@ -73,6 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - [新功能] HrsDatePicker 支持 granularity 传入 day/hour/minute/second，非 day 时弹层内渲染 TimeField 编辑时间，hourCycle 默认 24 小时制，可传 timeLabel 自定义时间标签。
 
+
+- [文档] 新增HrsButton按钮组件使用说明，列出作者与可核实创建时间、输入参数、18种变体、6档尺寸、事件与ref、加载及表单示例，并说明当前onClick事件参数限制。
 
 - [改进] HrsDatePicker 年份选择视图字号缩小为 12px 并淡化文字，选中年份保持主色高亮。
 

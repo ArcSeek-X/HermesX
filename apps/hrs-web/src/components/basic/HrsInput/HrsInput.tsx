@@ -29,8 +29,6 @@ export interface InputProps
   clearLabel?: string;
 }
 
-const SURFACE = 'form-field-surface [--field-border-focus:color-mix(in_oklab,hsl(var(--primary))_60%,transparent)]';
-
 export const HrsInput = ({
   className = '',
   size = 'sm',
@@ -60,17 +58,13 @@ export const HrsInput = ({
     props.onChange?.(event);
   };
 
-  // 输入框样式：有插槽时不带边框（边框上提到 group）；clearable 时 w-full 填满外层容器并留出清除按钮空间。
+  // 有插槽时边框由 group 承载；clearable 时 w-full 填满外层容器并留出清除按钮空间。
   const inputClassName = cn(
-    hasSlots
-      ? 'w-full'
-      : clearable
-        ? cn('w-full', SURFACE)
-        : cn('w-50', SURFACE),
+    hasSlots ? 'w-full' : clearable ? 'w-full form-field-surface' : 'w-50 form-field-surface',
     FORM_HEIGHT_SIZE[size],
     FORM_RADIUS_SIZE[size],
     FORM_TEXT_SIZE[size],
-    clearable ? 'pr-7' : '',
+    clearable && 'pr-7',
   );
 
   const heroProps = {
@@ -110,13 +104,12 @@ export const HrsInput = ({
     // 有插槽：用 HeroUI InputGroup 承载边框，插槽落入 Prefix / Suffix，避免 React 节点透传到 <input>。
     <InputGroup.Root
       className={cn(
-        'w-50',
-        SURFACE,
+        'w-50 form-field-surface',
         FORM_HEIGHT_SIZE[size],
         FORM_RADIUS_SIZE[size],
         FORM_TEXT_SIZE[size],
         clearable ? 'w-full' : '',
-        !clearable ? className : '',
+        !clearable && className,
       )}
       style={heroProps.style as React.CSSProperties}
     >

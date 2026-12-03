@@ -1,26 +1,85 @@
+/*
+ * 表单字段共用外观，由 index.css 加载。规则只作用于挂载 form-field-surface 的元素及指定的子元素。
+ * 样式放在 Tailwind 的 utilities 层，:where() 将基础选择器的优先级降为零，便于各组件覆盖。
+ */
 @layer utilities {
-  /* 表单控件共用外观。:where() 使基础规则易于被组件的工具类覆盖。 */
   :where(.form-field-surface) {
-    /* 在当前控件及其子元素内覆盖 HeroUI 的边框与文字变量。 */
+    /* 这些变量在当前字段内覆盖 HeroUI 默认值，子元素可继承。项目颜色取自 palette.css，随主题切换。 */
+
+    /* HeroUI 用此变量设置字段外框宽度，统一为 1px。 */
     --border-width-field: 1px;
+    /* 字段的默认边框色。hsl() 将主题 --border 的 HSL 分量转换为可用颜色。 */
     --field-border: hsl(var(--border));
-    --field-border-hover: color-mix(in oklab, hsl(var(--primary)) 40%, transparent);
+    /* 字段的正文颜色，取自主题 --foreground，也参与计算悬停的边框和背景色。 */
     --field-foreground: hsl(var(--foreground));
-    /* text-field-placeholder 读取此变量，使用项目的 muted-text 主题色。 */
+    /* 悬停边框色。在 OKLab 中按 88:10 混合默认边框色和正文色，并乘以 98% 的不透明度系数。 */
+    --field-border-hover: color-mix(in oklab, var(--field-border) 88%, var(--field-foreground) 10%);
+    /* 字段聚焦或候选弹层展开时的边框色，使用不透明度为 70% 的主题主色 --primary。 */
+    --field-border-focus: hsl(var(--primary) / 70%);
+    /* 占位文字颜色，取自主题 --muted-text，供原生 ::placeholder 和 text-field-placeholder 工具类共用。 */
     --field-placeholder: hsl(var(--muted-text));
 
+    /* 直接为表面设定 1px 实线边框和正文颜色，边框颜色由 HeroUI 及下方的状态规则决定。 */
     border-style: solid;
     border-width: 1px;
     color: var(--field-foreground);
 
-    /* 默认和悬停共用字段阴影与透明背景，聚焦和校验失败时由组件负责反馈。下拉框的校验状态也可能标在根节点上。 */
-    &:not(:focus-within, [data-focus-visible="true"], [data-invalid="true"], [aria-invalid="true"], .hrs-select[data-invalid="true"] *, .hrs-select[aria-invalid="true"] *) {
-      /* 将 Tailwind 的 shadow-field 工具类展开到这里，阴影取自 HeroUI 主题的 --field-shadow。 */
+    /*
+     * 无效标记可能在字段表面、组合控件根节点或内部的实际输入框上。
+     * 检出无效状态时跳过下面的透明背景、默认阴影、悬停和聚焦规则，保留组件自己的校验反馈。
+     */
+    &:not(:where(
+      [data-invalid="true"], [aria-invalid="true"],
+      :is(.hrs-select, .number-field, .date-picker, .date-range-picker, .search-field):is([data-invalid="true"], [aria-invalid="true"]) *,
+      :has(input:not([type="hidden"])[aria-invalid="true"])
+    )) {
+      /* 无效状态之外，字段表面默认透明，阴影由 HeroUI 的 --field-shadow 主题变量提供。 */
       @apply shadow-field;
       background-color: transparent;
+
+      /* 检查表面、组合控件根节点和非隐藏输入框的禁用状态。禁用字段仍使用上面的基础外观。 */
+      &:not(:where(
+        :disabled, [data-disabled="true"], [aria-disabled="true"],
+        :is(.hrs-select, .number-field, .date-picker, .date-range-picker, .search-field):is([data-disabled="true"], [aria-disabled="true"]) *,
+        :has(input:not([type="hidden"]):disabled)
+      )) {
+        /*
+         * 悬停样式仅用于启用且未标记为无效的字段，并要求主要输入设备支持悬停（例如鼠标）。
+         * 悬停时，字段默认阴影 shadow-field 切换为 shadow-sm，透明背景切换为轻微着色的背景。
+         * 背景在 OKLab 色彩空间中混合 99% 的聚焦背景色和 1% 的字段文字色。
+         * 边框仍为 1px，颜色切换为 --field-border-hover，正文和占位文字颜色保持原值。
+         * 同时聚焦或展开时，后面的规则优先应用对应的背景、边框和阴影。
+         */
+        @media (hover: hover) {
+          &:hover {
+            @apply shadow-sm;
+            background-color: color-mix(in oklab, var(--field-focus) 99%, var(--field-foreground));
+            border-color: var(--field-border-hover);
+          }
+        }
+
+        /*
+         * 字段自身或子元素获得焦点时显示聚焦外观。下拉框、日期面板和股票候选列表展开后，
+         * 即使焦点移入弹层，也通过 aria-expanded 或 data-open 保持聚焦外观。
+         * 使用 HeroUI 的 --field-focus 背景、70% 不透明度的主色边框和默认字段阴影，
+         * 并叠加 1px、20% 不透明度的主色描边。
+         */
+        &:is(
+          :focus-within, [aria-expanded="true"],
+          :is(.date-picker, .date-range-picker)[data-open="true"] *,
+          :has([role="combobox"][aria-expanded="true"])
+        ) {
+          @apply shadow-field ring-1 ring-primary/20;
+          border-color: var(--field-border-focus);
+          background-color: var(--field-focus);
+        }
+      }
     }
 
-    /* 同时匹配输入框自身和组合控件内的 input，并统一占位文字的不透明度。 */
+    /*
+     * 匹配字段本身的 ::placeholder 和组合控件内 input 的 ::placeholder。
+     * 使用 --field-placeholder 并设为完全不透明，避免浏览器额外淡化占位文字。字号由控件自身控制。
+     */
     &::placeholder,
     & input::placeholder {
       color: var(--field-placeholder);

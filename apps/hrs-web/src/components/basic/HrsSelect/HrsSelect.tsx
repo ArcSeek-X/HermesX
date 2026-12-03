@@ -192,7 +192,7 @@ const TRIGGER_PADDING_CLASSES: Record<HrsSelectSize, string> = {
 
 /** min-h-0 解除 HeroUI 的默认最小高度，由表单高度档位决定触发器高度。 */
 const TRIGGER_BASE_STYLES =
-    'form-field-surface flex min-h-0 w-full items-center transition-colors data-[focus-visible=true]:border-primary/60 data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-primary/15 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50';
+    'form-field-surface flex min-h-0 w-full items-center transition-[background-color,border-color,box-shadow] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50';
 
 /** 下拉弹层基础样式：边框 / 背景 / 阴影 */
 const POPOVER_STYLES =
