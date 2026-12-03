@@ -814,7 +814,7 @@ for p in prefixes:
 | 表格 | `components/basic/Table/Table.tsx`（`TableColumnDef` / `PaginationDef` / `renderEmptyState` / `isLoading`） |
 | 页面骨架 | `components/layout/AppPage`、`components/layout/PageLayout` 的 `PageHeader`、`components/basic` 的 `EmptyState`、`InlineTipCard` |
 | 卡片/按钮/提示 | `Card` / `HrsButton` / `InlineAlert` |
-| 代码+联想 | **不直接复用** `components/StockSearch/StockSearch.tsx`（其数据源是 HermesX 股票索引），参考其交互另建 `StockDbCodeInput` |
+| 代码+联想 | **不直接复用** `components/common/StockSearch/StockSearch.tsx`（其数据源是 HermesX 股票索引），参考其交互另建 `StockDbCodeInput` |
 | 日期输入 | 无专用 DatePicker，沿用 `<input type="date">` 方案（`BacktestPage.tsx` 已有先例） |
 | 请求 | `src/api/index.ts` 的 `apiClient`（注意 GET 有 L1 内存缓存，见 §11.4） |
 

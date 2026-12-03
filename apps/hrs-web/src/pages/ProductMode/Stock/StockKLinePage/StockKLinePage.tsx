@@ -7,7 +7,7 @@ import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppPage } from '@components/layout/AppPage';
 import { PageHeader } from '@components/layout/PageLayout/PageHeader';
-import { StockSearch } from '@components/StockSearch/StockSearch';
+import { StockSearch } from '@components/common/StockSearch/StockSearch';
 import { useSearchParams } from 'react-router-dom';
 
 import { klineApi, type StockInfo } from '@/api/market/kline';
@@ -29,7 +29,7 @@ import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
 import { useStockIndex } from '../../../../hooks/useStockIndex';
 import { getStockDisplayLabel } from '../../../../utils/stock/stockNameDisplay';
 import type { StockIndexItem } from '../../../../types/stockIndex';
-import type { StockSearchSelection } from '@components/StockSearch/types';
+import type { StockSearchSelection } from '@components/common/StockSearch/types';
 import type { StockRef } from '../../../../types/stock';
 import RecentSearchStockList from './components/RecentSearchStockList';
 import StockKLineChartPanel from './components/StockKLineChartPanel';

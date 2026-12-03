@@ -337,7 +337,7 @@ const applyPreview = (m, c) => {
 | `src/components/layout/Shell.tsx` | 订阅 `sidebarTheme` 透传 `SidebarNavNew` |
 | `src/components/layout/SideBar/SidebarNav-new.tsx` | 消费 `sidebarTheme` 渲染导航外观 |
 | `src/components/basic/ColorPicker.tsx` | 主色取色器（HEX 输入 + 预设色板） |
-| `src/components/common/TabNav/TabNav.tsx` | 模式/侧栏风格的 Tab 切换控件 |
+| `src/components/basic/TabNav/TabNav.tsx` | 模式/侧栏风格的 Tab 切换控件 |
 | `index.html` | 首屏内联脚本：挂载前读应用键防 FOUC |
 | `src/style/palette.css` / `hrs-global.css` | 主题/语义 token 与 `--primary` 兜底定义 |
 

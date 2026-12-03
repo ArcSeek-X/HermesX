@@ -681,7 +681,7 @@ CREATE INDEX ix_intel_item_channel_time ON intelligence_items (scope_value, publ
 
 | 用途        | 组件                  | 路径                                    | 关键 Props                                                                                 |
 | --------- | ------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 频道 Tab    | **`TabNav`**        | `components/common/TabNav.tsx`        | `items:{value,label}[]`、`value`、`onChange`、`variant:'secondary'`、`rightSlot`、`ariaLabel` |
+| 频道 Tab    | **`TabNav`**        | `components/basic/TabNav/TabNav.tsx`        | `items:{value,label}[]`、`value`、`onChange`、`variant:'secondary'`、`rightSlot`、`ariaLabel` |
 | 搜索框       | **`Input`**         | `components/basic/Input.tsx`          | 原生 `value` / `onChange` / `placeholder` 透传                                               |
 | 只看重要的     | **`Checkbox`**      | `components/basic/Checkbox.tsx`       | `isSelected` / `onValueChange`                                                           |
 | 日期选择      | **`Select`**        | `components/basic/Select.tsx`         | 日期过滤下拉                                                                                   |

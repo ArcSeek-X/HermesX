@@ -31,7 +31,7 @@ vi.mock('echarts', () => {
   return { init: vi.fn(() => chartInstance), dispose: vi.fn(), graphic: { LinearGradient } };
 });
 
-vi.mock('@components/StockSearch/StockSearch', () => ({
+vi.mock('@components/common/StockSearch/StockSearch', () => ({
   StockSearch: ({
     onSubmit,
     onClear,

@@ -225,7 +225,7 @@ localStorage 存 `filters`（500ms 防抖）、`schemes`（方案）、`recent`�
 | 过滤 ST 开关 Toggle | `Switch`(basic) | 直接复用 |
 | 数值输入（市值/量比/涨幅/换手率/强度） | `HrsInput`(basic) | 复用；若需 `type="number"` 而 `HrsInput` 不支持，则在其上包一层薄 numeric wrapper（不算新基础组件） |
 | 弹层（方案管理 / 最近使用面板） | `Modal`(basic) / `HrsDrawer`(common) | 直接复用 |
-| 排序栏 Tab | `TabNav`(common) | 复用做排序切换，或纯按钮组 |
+| 排序栏 Tab | `TabNav`(basic) | 复用做排序切换，或纯按钮组 |
 | 加载 / 进度 | `Loading`(basic) | 复用（进度遮罩自组合） |
 | 空态 / 无结果 | `EmptyState`(basic) | 直接复用 |
 | 标题区 | `PageHeader`(layout/PageLayout) | 直接复用（占位骨架已用） |

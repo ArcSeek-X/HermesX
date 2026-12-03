@@ -5,7 +5,7 @@
  */
 import React, { useState } from 'react';
 import { AppPage } from '@components/layout/AppPage';
-import { StockSearch } from '@components/StockSearch/StockSearch';
+import { StockSearch } from '@components/common/StockSearch/StockSearch';
 // import UniverseBackground from '@components/universe/UniverseBackground';
 
 /**

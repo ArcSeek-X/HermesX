@@ -25,7 +25,7 @@ vi.mock('echarts', () => {
 });
 
 // 用真实 displayValue 透传到 input，便于断言页面传给 StockSearch 的展示值
-vi.mock('@components/StockSearch/StockSearch', () => ({
+vi.mock('@components/common/StockSearch/StockSearch', () => ({
   StockSearch: ({ displayValue, value }: { displayValue?: string; value: string }) => (
     <input data-testid="search-input" value={displayValue || value || ''} readOnly />
   ),

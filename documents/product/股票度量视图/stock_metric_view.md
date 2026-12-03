@@ -962,7 +962,7 @@ pages/ProductMode/Stock/StockMetricViewPage/StockMetricViewPage.tsx   (page：�
 | 查询条件 | `HrsNumberField` | `@components` | 数值与区间双输入 | 裸桶可用；无 Slider 封装 |
 | 查询条件 | `HrsSelect` / `Select` | `@components` | 市场、算子、板块下拉 | 裸桶可用；市场值小写 `cn/hk/us` |
 | 查询条件 | `Chip` | `@components` | 已启用条件标签与移除 | 裸桶可用 |
-| 查询条件 | `StockSearch` | `@components/StockSearch` | 股票搜索（写入 `code` 条件） | 选中回传 `displayCode` / `marketTag`，跨市场自动切市场；键击原文不提交 |
+| 查询条件 | `StockSearch` | `@components/common/StockSearch` | 股票搜索（写入 `code` 条件） | 选中回传 `displayCode` / `marketTag`，跨市场自动切市场；键击原文不提交 |
 | 查询条件 | `Switch` / `HrsCheckbox` | `@components` | 布尔条件（如排除 ST） | 裸桶可用 |
 | 查询条件 | `Collapsible` | `@components` | 条件区折叠 | 仓库无 Accordion 封装 |
 | 查询条件 | `Modal` | `@components` | 「编辑条件」模态框 | 表单在 `Modal.Body`，取消 / 保存在 `Modal.Footer` |

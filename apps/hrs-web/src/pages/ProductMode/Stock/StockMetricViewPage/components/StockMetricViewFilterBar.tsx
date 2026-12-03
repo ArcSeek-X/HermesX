@@ -5,11 +5,11 @@
  */
 
 import type React from 'react';
-import { StockSearch } from '@components/StockSearch/StockSearch';
+import { StockSearch } from '@components/common/StockSearch/StockSearch';
 import { CountryMarketSelect, type CountryMarketOptionDef } from '@components';
 import { HrsButton } from '@components/basic/HrsButton/HrsButton';
 import { useUiLanguage } from '@/contexts/UiLanguageContext';
-import type { StockSearchSelection } from '@/components/StockSearch/types';
+import type { StockSearchSelection } from '@/components/common/StockSearch/types';
 import type { StockMetricViewSupportedMarket } from '@/types/stockMetricView';
 import type { UseStockMetricViewResult } from '@/hooks/useStockMetricView';
 import { StockMetricViewConditionEditor } from './StockMetricViewConditionEditor';

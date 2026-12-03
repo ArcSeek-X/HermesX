@@ -10,13 +10,13 @@ import { Plus } from 'lucide-react';
 import { useWatchlistManager } from '../../../hooks/useWatchlistManager';
 import { Modal, InlineToast, HrsButton, HrsInput, TextArea, HrsSelect, AnimCard } from '@components';
 import { AppPage } from '@components/layout/AppPage';
-import { StockSearch } from '@components/StockSearch/StockSearch';
+import { StockSearch } from '@components/common/StockSearch/StockSearch';
 import WatchlistGroupPanel from './components/WatchlistGroupPanel';
 import WatchlistStockTable from './components/WatchlistStockTable';
 import { BookmarkFill } from '@gravity-ui/icons';
 import { Label, TextField, Description } from '@heroui/react';
 import { type WatchlistItemWithQuote } from '@/api/watchlist/watchlist';
-import type { StockSearchSelection } from '@components/StockSearch/types';
+import type { StockSearchSelection } from '@components/common/StockSearch/types';
 import { getParsedApiError, type ParsedApiError } from '@/api/error/error';
 
 type WatchlistSortField = 'default' | 'changePct' | 'amount' | 'turnoverRate' | 'totalMarketCap';

@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type React from 'react';
 import { StockSearch } from '../StockSearch';
-import { UiLanguageProvider } from '../../../contexts/UiLanguageContext';
-import { UI_LANGUAGE_STORAGE_KEY } from '../../../utils/uiLanguage';
-import type { StockIndexItem, StockSuggestion } from '../../../types/stockIndex';
+import { UiLanguageProvider } from '../../../../contexts/UiLanguageContext';
+import { UI_LANGUAGE_STORAGE_KEY } from '../../../../utils/uiLanguage';
+import type { StockIndexItem, StockSuggestion } from '../../../../types/stockIndex';
 
 let stockIndexHookImpl: () => {
   index: StockIndexItem[];
@@ -35,11 +35,11 @@ let autocompleteHookImpl: () => {
 };
 
 // Mock the hooks
-vi.mock('../../../hooks/useStockIndex', () => ({
+vi.mock('../../../../hooks/useStockIndex', () => ({
   useStockIndex: () => stockIndexHookImpl(),
 }));
 
-vi.mock('../../../hooks/useStockAutocomplete', () => ({
+vi.mock('../../../../hooks/useStockAutocomplete', () => ({
   useStockAutocomplete: () => autocompleteHookImpl(),
 }));
 

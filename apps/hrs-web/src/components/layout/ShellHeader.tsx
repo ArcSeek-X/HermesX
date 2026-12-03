@@ -22,7 +22,7 @@ import { MenuSwitcher } from './HeaderComponents/MenuSwitcher';
 import { BackToHome } from './HeaderComponents/BackToHome';
 import { ThemeToggle } from '../theme/ThemeToggle';
 // import { ModeSwitch } from './HeaderComponents/ModeSwitch';
-import { StockSearch } from '../StockSearch/StockSearch';
+import { StockSearch } from '../common/StockSearch/StockSearch';
 import { cn } from '../../utils/cn';
 
 type ShellHeaderProps = {

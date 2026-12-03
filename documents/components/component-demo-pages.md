@@ -18,7 +18,7 @@
 | 8 | 第一批（已完成） | AnimCard | `apps/hrs-web/src/components/common/Card/AnimCard.tsx` |
 | 9 | 第一批（已完成） | NewsCard | `apps/hrs-web/src/components/common/Card/newsCard.tsx` |
 | 10 | 第一批（已完成） | ListCard | `apps/hrs-web/src/components/common/ListCard.tsx` |
-| 11 | 第一批（已完成） | TabNav | `apps/hrs-web/src/components/common/TabNav.tsx` |
+| 11 | 第一批（已完成） | TabNav | `apps/hrs-web/src/components/basic/TabNav/TabNav.tsx` |
 | 12 | 第二批（本批） | Input | `apps/hrs-web/src/components/basic/Input.tsx` |
 | 13 | 第二批（本批） | TextArea | `apps/hrs-web/src/components/basic/TextArea.tsx` |
 | 14 | 第二批（本批） | Chip | `apps/hrs-web/src/components/basic/Chip.tsx` |

@@ -58,3 +58,4 @@ export { HrsDropdown } from './HrsDropdown';
 export type { HrsDropdownProps, HrsDropdownActionDef, HrsDropdownSectionDef } from './HrsDropdown';
 
 export * from './Tree';
+export * from './TabNav';

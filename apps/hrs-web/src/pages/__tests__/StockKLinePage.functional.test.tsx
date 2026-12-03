@@ -43,7 +43,7 @@ vi.mock('echarts', () => {
 });
 
 // ---- mock StockSearch，暴露 onSubmit 为可点击按钮 ----
-vi.mock('@components/StockSearch/StockSearch', () => ({
+vi.mock('@components/common/StockSearch/StockSearch', () => ({
   StockSearch: ({
     onSubmit,
   }: {

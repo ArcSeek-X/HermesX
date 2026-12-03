@@ -10,7 +10,7 @@
 import type React from 'react';
 import { useState } from 'react';
 import { Modal, HrsButton, HrsInput, HrsSelect, HrsNumberField, TabNav } from '@components';
-import { StockSearch } from '@components/StockSearch/StockSearch';
+import { StockSearch } from '@components/common/StockSearch/StockSearch';
 import { getTodayIso } from '@utils/portfolioFormat';
 import { portfolioApi } from '@/api/trading/portfolio';
 import type { ManualEntryTab } from '../../types';

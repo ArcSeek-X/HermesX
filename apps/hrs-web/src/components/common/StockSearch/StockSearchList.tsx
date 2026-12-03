@@ -1,11 +1,11 @@
 /** 股票搜索候选下拉：市场徽标 | 名称 + 代码 | 匹配类型徽标 */
 
 import type { CSSProperties } from 'react';
-import type { StockSuggestion } from '../../types/stockIndex';
+import type { StockSuggestion } from '../../../types/stockIndex';
 import type { StockSearchSize } from './types';
-import { Chip } from '../basic/Chip';
-import { cn } from '../../utils/cn';
-import AnimCard from '../common/Card/AnimCard/AnimCard';
+import { Chip } from '../../basic/Chip';
+import { cn } from '../../../utils/cn';
+import AnimCard from '../Card/AnimCard/AnimCard';
 import { STOCK_SEARCH_TEXT_SIZE_STYLES } from './stockSearchStyles';
 
 const SUGGESTION_DROPDOWN_CORNER_CLASS: Record<StockSearchSize, string> = {

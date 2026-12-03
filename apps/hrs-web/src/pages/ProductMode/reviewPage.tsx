@@ -19,7 +19,7 @@ import { InlineToast, Button, Drawer, InlineAlert } from '@components';
 import { EmptyState } from '@components/basic/EmptyState';
 import { PageHeader } from '@components/layout/PageLayout/PageHeader';
 import { DashboardStateBlock } from '@components/dashboard/DashboardStateBlock';
-import { StockSearch } from '@components/StockSearch/StockSearch';
+import { StockSearch } from '@components/common/StockSearch/StockSearch';
 import { StockHistoryTrendDrawer } from '@components/history/StockHistoryTrendDrawer';
 import { ReportMarkdownDrawer } from '@components/report/ReportMarkdownDrawer';
 import { MarketReviewReportView } from '@components/report/MarketReviewReportView';

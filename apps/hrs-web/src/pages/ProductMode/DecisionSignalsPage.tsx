@@ -24,7 +24,7 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, BarChart3, RefreshCw, Search, ShieldCheck } from 'lucide-react';
-import type { StockSearchSelection } from '@components/StockSearch/types';
+import type { StockSearchSelection } from '@components/common/StockSearch/types';
 import {
   decisionSignalsApi,
   getDecisionSignalReassessBlockedError,
@@ -38,7 +38,7 @@ import { AppPage } from '@components/layout/AppPage';
 import { DecisionSignalCard, DecisionSignalDetails } from '@components/decision-signals/DecisionSignalDisplay';
 import { DecisionSignalProfileCalibration } from '@components/decision-signals/DecisionSignalProfileCalibration';
 import { DecisionSignalTimeline } from '@components/decision-signals/DecisionSignalTimeline';
-import { StockSearch } from '@components/StockSearch/StockSearch';
+import { StockSearch } from '@components/common/StockSearch/StockSearch';
 
 import { useUiLanguage } from '../../contexts/UiLanguageContext'; // UI 语言上下文
 import { useStockIndex } from '../../hooks/useStockIndex'; // 股票索引 Hook

@@ -55,7 +55,7 @@ vi.mock('echarts', () => {
 });
 
 /** 搜索框：提交携带规范代码与名称，清空按钮触发 onClear；展示值直接渲染便于断言 */
-vi.mock('@components/StockSearch/StockSearch', () => ({
+vi.mock('@components/common/StockSearch/StockSearch', () => ({
   StockSearch: ({
     value,
     displayValue,

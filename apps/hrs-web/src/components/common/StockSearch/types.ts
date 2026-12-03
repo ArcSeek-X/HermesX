@@ -2,7 +2,7 @@
  * StockSearch 模块共享类型。
  * onSubmit 提交载荷属于组件对外契约，不放进全局股票索引类型。
  */
-import type { StockSuggestion } from '../../types/stockIndex';
+import type { StockSuggestion } from '../../../types/stockIndex';
 
 /** 搜索框尺寸：决定输入高度与下拉圆角 */
 export type StockSearchSize = 'xs' | 'sm' | 'md' | 'lg';

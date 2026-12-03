@@ -23,7 +23,6 @@ export * from './StatusDot';
 export * from './Pagination';
 export * from './ConfirmDialog';
 export * from './DataRefreshBar';
-export * from './TabNav';
 export * from './ParticleBackground';
 
 export * from './SearchConditions';
