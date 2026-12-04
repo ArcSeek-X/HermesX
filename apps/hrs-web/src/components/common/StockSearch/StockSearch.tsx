@@ -32,7 +32,7 @@ export interface StockSearchProps {
   displayValue?: string;
   onChange: (value: string) => void;
   onSubmit?: (stock: StockSearchSelection) => void;
-  disabled?: boolean;
+  isDisabled?: boolean;
   size?: StockSearchSize;
   className?: string;
   onClear?: () => void;
@@ -68,7 +68,7 @@ function StockSearchInner({
   onSubmit,
   onClear,
   isClearable = Boolean(onClear),
-  disabled = false,
+  isDisabled = false,
   size = 'sm',
   className,
   originalRender = false,
@@ -248,7 +248,7 @@ function StockSearchInner({
     }
   }, [autocompleteError]);
 
-  const isSuggestionExpanded = !disabled && isSuggestionDropdownOpen;
+  const isSuggestionExpanded = !isDisabled && isSuggestionDropdownOpen;
   const renderSuggestionDropdown = () => {
     if (!isSuggestionExpanded || !suggestionDropdownPosition) return null;
     const suggestionDropdown = (
@@ -308,7 +308,7 @@ function StockSearchInner({
               'h-full ![overflow:visible] ![text-overflow:clip]',
               FORM_TEXT_SIZE[size],
             )}
-            disabled={disabled}
+            disabled={isDisabled}
             placeholder={stockSearchPlaceholder}
             onKeyDown={handleStockSearchKeyDown}
             onCompositionStart={() => setIsImeComposing(true)}
@@ -330,7 +330,7 @@ function StockSearchInner({
             aria-haspopup="listbox"
             aria-controls="suggestions-list"
           />
-          {visibleInputText && isClearable && !disabled && (
+          {visibleInputText && isClearable && !isDisabled && (
             <SearchField.ClearButton aria-label={t('common.clear')} />
           )}
         </SearchField.Group>

@@ -57,16 +57,16 @@ const ERROR_STYLES = 'hrs-radio-error text-xs text-danger';
 
 /**
  * 单选组选项数据结构。
- * 继承 HeroUI Radio 原生属性，isDisabled 改名为 disabled；
+ * 继承 HeroUI Radio 原生属性，isDisabled 与 HeroUI 保持一致；
  * HeroUI Radio 不支持选项级 isInvalid，invalid 用于渲染校验失败描边（组级 isInvalid 会同步到所有选项）。
  */
-export interface HrsRadioOptionDef extends Omit<RadioProps, 'children' | 'value' | 'description' | 'errorMessage' | 'isDisabled'> {
+export interface HrsRadioOptionDef extends Omit<RadioProps, 'children' | 'value' | 'description' | 'errorMessage'> {
   /** 选项唯一值，同时作为表单提交值，必填 */
   value: string;
   /** 选项显示文案，必填 */
   label: ReactNode;
-  /** 是否禁用该选项，映射到 Radio 的 isDisabled */
-  disabled?: boolean;
+  /** 是否禁用该选项 */
+  isDisabled?: boolean;
   /** 是否校验失败，渲染危险色描边；组级 isInvalid 会同步到所有选项 */
   invalid?: boolean;
   /** 选项辅助说明，渲染在 Radio.Content 之后 */
@@ -165,7 +165,6 @@ export const HrsRadio: React.FC<HrsRadioProps> = ({
           description: optionDescription,
           errorMessage: optionErrorMessage,
           className: optionClassName,
-          disabled: isOptionDisabled,
           invalid: isOptionInvalid,
           ...optionProps
         } = option;
@@ -175,7 +174,6 @@ export const HrsRadio: React.FC<HrsRadioProps> = ({
           <Radio
             key={optionValue}
             {...optionProps}
-            isDisabled={isOptionDisabled}
             value={optionValue}
             className={cn('hrs-radio mr-3', isOptionInvalidState ? 'hrs-radio-invalid' : null, optionClassName)}
           >

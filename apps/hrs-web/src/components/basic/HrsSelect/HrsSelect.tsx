@@ -6,17 +6,17 @@
  *
  * - 分组识别：含 options 数组的项即渲染为分组（title 标题 + 自动插入分隔线）；
  * - 样式全部基于 Tailwind 与主题 token，未新建样式类；
- * - 支持 xs~lg 四档尺寸、单选项 disabled、自定义渲染 renderItem、空态与错误提示。
+ * - 支持 xs~lg 四档尺寸、单选项 isDisabled、自定义渲染 renderItem、空态与错误提示。
  *
  * @example
  * ```tsx
- * // 基础用法（受控单选，disabled 选项无法被选中）
+ * // 基础用法（受控单选，isDisabled 选项无法被选中）
  * <HrsSelect
  *   label="市场"
  *   placeholder="请选择市场"
  *   options={[
  *     { value: 'a', label: 'A 股' },
- *     { value: 'hk', label: '港股', disabled: true },
+ *     { value: 'hk', label: '港股', isDisabled: true },
  *     { value: 'us', label: '美股' },
  *   ]}
  *   value={market}
@@ -24,7 +24,7 @@
  * />
  *
  * // 分组选项：同样通过 options 传入（含 options 数组即识别为分组），
- * // 每个分组有 key/title，分组间自动用 <Separator /> 分隔，子项同样支持 disabled
+ * // 每个分组有 key/title，分组间自动用 <Separator /> 分隔，子项同样支持 isDisabled
  * <HrsSelect
  *   label="国家"
  *   selectionMode="multiple"
@@ -34,7 +34,7 @@
  *       title: '亚洲',
  *       options: [
  *         { value: 'cn', label: '中国' },
- *         { value: 'jp', label: '日本', disabled: true },
+ *         { value: 'jp', label: '日本', isDisabled: true },
  *       ],
  *     },
  *     { key: 'europe', title: '欧洲', options: [{ value: 'uk', label: '英国' }] },
@@ -67,7 +67,7 @@ export type HrsSelectSize = 'xs' | 'sm' | 'md' | 'lg';
 /**
  * 扁平选项数据结构。
  * 字段与 HrsCheckboxOptionDef / HrsRadioOptionDef 对齐：value + label。
- * disabled 为 true 时该选项不可被选中（由数据驱动）。
+ * isDisabled 为 true 时该选项不可被选中（由数据驱动）。
  */
 export interface HrsSelectOptionDef {
     /** 选项唯一标识（对应 HeroUI ListBox.Item 的 id / value） */
@@ -77,7 +77,7 @@ export interface HrsSelectOptionDef {
     /** 可访问名称文本；label 非 string 时提供，用于 react-aria 类型选择 */
     textValue?: string;
     /** 是否禁用该选项（可选）；禁用后不可选中且降透明度 */
-    disabled?: boolean;
+    isDisabled?: boolean;
 }
 
 /**
@@ -240,8 +240,8 @@ const renderOption = (
         id={option.value}
         // label 允许 ReactNode；react-aria 的可访问名称仍需字符串，优先用显式 textValue
         textValue={option.textValue ?? (typeof option.label === 'string' ? option.label : undefined)}
-        // disabled 桥接为 HeroUI 的 isDisabled，由 react-aria 保证禁用项不可选中
-        isDisabled={option.disabled}
+        // 与 HeroUI 的 isDisabled 同名，由 react-aria 保证禁用项不可选中
+        isDisabled={option.isDisabled}
         className={cn(ITEM_STYLES, FORM_TEXT_SIZE[size])}
     >
         {renderItem ? renderItem(option) : option.label}

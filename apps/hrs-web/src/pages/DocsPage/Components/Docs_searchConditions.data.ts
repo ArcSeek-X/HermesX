@@ -39,7 +39,7 @@ export const buildSearchDemoConditions = (countryOptions: CountryMarketOptionDef
   },
   {
     fieldName: 'reportSource', fieldLabel: '报告来源', formType: 'radio', option: [
-      { value: '', label: '全部' }, { value: 'scheduled', label: '定时分析' }, { value: 'manual', label: '手动分析' }, { value: 'import', label: '外部导入', disabled: true },
+      { value: '', label: '全部' }, { value: 'scheduled', label: '定时分析' }, { value: 'manual', label: '手动分析' }, { value: 'import', label: '外部导入', isDisabled: true },
     ]
   },
 ];

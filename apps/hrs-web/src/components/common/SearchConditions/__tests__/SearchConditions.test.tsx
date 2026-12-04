@@ -56,7 +56,7 @@ it('supports boolean checkboxes and radios, preserving false, numeric zero and r
   render(<SearchConditions onQueryFn={onQueryFn} onChangeFn={onChangeFn} conditionsData={[
     { fieldName: 'archived', fieldLabel: '已归档', formType: 'checkbox', },
     { fieldName: 'status', fieldLabel: '状态单选', formType: 'radio', option: [
-      { value: 1, label: '正常' }, { value: 0, label: '禁用' }, { value: 2, label: '不可选', disabled: true },
+      { value: 1, label: '正常' }, { value: 0, label: '禁用' }, { value: 2, label: '不可选', isDisabled: true },
     ] },
   ]} />);
   fireEvent.click(screen.getByRole('button', { name: '查询' }));
@@ -81,7 +81,7 @@ it('emits typed IN arrays from checkbox groups and removes empty selections', ()
   const onQueryFn = vi.fn();
   render(<SearchConditions onQueryFn={onQueryFn} conditionsData={[
     { fieldName: 'types', fieldLabel: '类型', formType: 'checkbox', option: [
-      { value: 0, label: '类型零' }, { value: '001', label: '类型编码' }, { value: 2, label: '类型禁用', disabled: true },
+      { value: 0, label: '类型零' }, { value: '001', label: '类型编码' }, { value: 2, label: '类型禁用', isDisabled: true },
     ] },
   ]} />);
   fireEvent.click(screen.getByRole('checkbox', { name: '类型编码' }));

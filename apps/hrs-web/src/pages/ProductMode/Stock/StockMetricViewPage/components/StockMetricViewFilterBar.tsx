@@ -98,7 +98,7 @@ export function StockMetricViewFilterBar({
             onChange={() => {}}
             onSubmit={handleStockSubmit}
             onClear={() => selectStock(null)}
-            disabled={isLoading}
+            isDisabled={isLoading}
             ariaLabel={t('stockMetricView.filter.stock')}
           />
         </div>

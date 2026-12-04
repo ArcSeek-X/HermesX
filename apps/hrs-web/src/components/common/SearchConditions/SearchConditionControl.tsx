@@ -157,7 +157,7 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
         ariaLabel={labelIdCode ? undefined : fieldName}
         ariaLabelledBy={labelIdCode}
         placeholder={placeholder}
-        disabled={isControlDisabledState || isSearchHiddenState}
+        isDisabled={isControlDisabledState || isSearchHiddenState}
         onChange={onChangeFn}
         isClearable />
     );
@@ -182,7 +182,7 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
                 isDisabled={isControlDisabledState}
                 min={conditionData.min}
                 max={conditionData.max}
-                options={searchOptionsData.map(searchOptionData => ({ value: String(searchOptionData.value), label: searchOptionData.label, disabled: searchOptionData.disabled }))}
+                options={searchOptionsData.map(searchOptionData => ({ value: String(searchOptionData.value), label: searchOptionData.label, isDisabled: searchOptionData.isDisabled }))}
                 onChange={searchKeysData => {
                   if (Array.isArray(searchKeysData)) onChangeFn(querySearchSelectionFn(searchOptionsData, searchKeysData));
                 }} />
@@ -222,7 +222,7 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
           options={conditionData.option.map(searchOptionData => ({
             value: String(searchOptionData.value),
             label: searchOptionData.label,
-            disabled: searchOptionData.disabled,
+            isDisabled: searchOptionData.isDisabled,
           }))}
           onChange={searchKeyCode => onChangeFn(querySearchOptionValueFn(conditionData.option, searchKeyCode))} />
       </div>
@@ -239,7 +239,7 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
         placeholder={placeholder}
         isDisabled={isControlDisabledState}
         selectionMode={conditionData.selectionMode ?? 'single'}
-        options={conditionData.option.map(searchOptionData => ({ value: searchOptionData.value, label: searchOptionData.label, disabled: searchOptionData.disabled }))}
+        options={conditionData.option.map(searchOptionData => ({ value: searchOptionData.value, label: searchOptionData.label, isDisabled: searchOptionData.isDisabled }))}
         onChange={searchKeysData => onChangeFn(Array.isArray(searchKeysData)
           ? querySearchSelectionFn(conditionData.option, searchKeysData)
           : querySearchOptionValueFn(conditionData.option, searchKeysData))} />

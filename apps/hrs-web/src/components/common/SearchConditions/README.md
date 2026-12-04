@@ -132,7 +132,7 @@ select、radio、checkbox 多选组使用 `SearchOptionDef`：
 | --- | --- | --- |
 | `value` | `string \| number` | 原始业务值；空字符串可表示“不限” |
 | `label` | `string` | 选项显示文案，与上方标题 `fieldLabel` 含义不同 |
-| `disabled` | `boolean`，可选 | 禁用该选项 |
+| `isDisabled` | `boolean`，可选 | 禁用该选项 |
 
 同一组选项的 `value` 字符串化后必须唯一。例如数字 `1` 与字符串 `"1"` 不应同时存在；数字 `0` 和字符串 `"001"` 可以保留各自类型。普通多选按选项配置顺序还原输出值。
 

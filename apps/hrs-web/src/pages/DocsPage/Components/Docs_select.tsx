@@ -11,7 +11,7 @@ import { DocsSection } from '../DocsSection';
 /** 基础单选数据源（示例一 / 四 / 五 / 六共用） */
 const MARKET_OPTIONS: HrsSelectDataSourceDef = [
   { value: 'a', label: 'A 股' },
-  { value: 'hk', label: '港股', disabled: true },
+  { value: 'hk', label: '港股', isDisabled: true },
   { value: 'us', label: '美股' },
 ];
 
@@ -22,7 +22,7 @@ const GROUPED_OPTIONS: HrsSelectDataSourceDef = [
     title: '亚洲',
     options: [
       { value: 'cn', label: '中国' },
-      { value: 'jp', label: '日本', disabled: true },
+      { value: 'jp', label: '日本', isDisabled: true },
       { value: 'kr', label: '韩国' },
     ],
   },

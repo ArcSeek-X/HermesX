@@ -1616,7 +1616,7 @@ const HomePage: React.FC = () => {
                   onSubmit={(stock) => {
                     handleSubmitAnalysis(stock.canonicalCode, stock.name, stock.source);
                   }}
-                  disabled={isAnalyzing}
+                  isDisabled={isAnalyzing}
                   className={inputError ? 'border-danger/50' : undefined}
                 />
               </div>

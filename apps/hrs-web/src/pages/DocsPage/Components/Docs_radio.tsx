@@ -28,7 +28,7 @@ const horizontalOptionsData: HrsRadioOptionDef[] = [
 const deliveryOptionsData: HrsRadioOptionDef[] = [
   { value: 'standard', label: '标准配送' },
   { value: 'express', label: '加急配送' },
-  { value: 'pickup', label: '到店自提', disabled: true },
+  { value: 'pickup', label: '到店自提', isDisabled: true },
 ];
 
 /** 校验示例选项。 */

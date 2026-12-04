@@ -32,7 +32,7 @@ export interface SearchOptionDef {
   /** 显示名称。 */
   label: string;
   /** 是否禁用该选项，默认false。 */
-  disabled?: boolean;
+  isDisabled?: boolean;
 }
 
 /** 每一项描述一个筛选控件，fieldName在同一组件中必须唯一。 */

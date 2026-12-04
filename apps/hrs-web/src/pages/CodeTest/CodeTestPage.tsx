@@ -32,7 +32,7 @@ const selectMarketOptions: HrsSelectOptionDef[] = [
     { value: 'a', label: 'A 股' },
     { value: 'hk', label: '港股' },
     { value: 'us', label: '美股' },
-    { value: 'tw', label: '台股', disabled: true },
+    { value: 'tw', label: '台股', isDisabled: true },
 ];
 
 /** HrsSelect 分组演示：数据结构与扁平选项统一走 options 入口（每个分组有 title，分组间自动插入分割线） */
@@ -43,7 +43,7 @@ const selectMarketSections: HrsSelectSectionDef[] = [
         options: [
             { value: 'cn', label: '上证指数' },
             { value: 'hk', label: '恒生指数' },
-            { value: 'jp', label: '日经 225', disabled: true },
+            { value: 'jp', label: '日经 225', isDisabled: true },
         ],
     },
     {
@@ -221,7 +221,7 @@ const CodeTestPage: React.FC = () => {
                             { value: 'notifications', label: 'Enable notifications' },
                             { value: 'newsletter', label: 'Subscribe to newsletter', defaultSelected: true },
                             { value: 'marketing', label: 'Receive marketing updates' },
-                            { value: 'sms', label: 'SMS 推送（disabled 子项）', disabled: true },
+                            { value: 'sms', label: 'SMS 推送（disabled 子项）', isDisabled: true },
                         ]}
 
                     />
@@ -288,7 +288,7 @@ const CodeTestPage: React.FC = () => {
                     <HrsCheckbox
                         name="states"
                         options={[
-                            { value: 'disabled', label: '禁用项（disabled）', disabled: true },
+                            { value: 'disabled', label: '禁用项（disabled）', isDisabled: true },
                             { value: 'indeterminate', label: '半选项（indeterminate）', indeterminate: true },
                             {
                                 value: 'desc',
@@ -346,7 +346,7 @@ const CodeTestPage: React.FC = () => {
                         name="vertical"
                         orientation="vertical"
                         options={[
-                            { value: 'disabled', label: '禁用项（disabled）', disabled: true },
+                            { value: 'disabled', label: '禁用项（disabled）', isDisabled: true },
                             { value: 'indeterminate', label: '半选项（indeterminate）', indeterminate: true },
                             {
                                 value: 'invalid',
@@ -385,7 +385,7 @@ const CodeTestPage: React.FC = () => {
                             { value: 'b', label: '选项 B（初始选中）' },
                             { value: 'c', label: '选项 C（初始选中）' },
                             { value: 'd', label: '选项 D' },
-                            { value: 'e', label: '选项 E（disabled 子项）', disabled: true },
+                            { value: 'e', label: '选项 E（disabled 子项）', isDisabled: true },
                         ]}
                     />
                     <span className="text-[11px] text-muted">

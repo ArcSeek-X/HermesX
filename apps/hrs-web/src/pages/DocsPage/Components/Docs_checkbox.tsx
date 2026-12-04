@@ -50,7 +50,7 @@ export const DocsCheckboxPage: React.FC = () => {
               { value: 'notifications', label: '开启通知' },
               { value: 'newsletter', label: '订阅周报', defaultSelected: true },
               { value: 'marketing', label: '接收营销资讯' },
-              { value: 'sms', label: '短信推送（disabled）', disabled: true },
+              { value: 'sms', label: '短信推送（disabled）', isDisabled: true },
             ]}
           />
         </DocsSection>
@@ -119,7 +119,7 @@ export const DocsCheckboxPage: React.FC = () => {
           <HrsCheckbox
             name="states"
             options={[
-              { value: 'disabled', label: '禁用项（disabled）', disabled: true },
+              { value: 'disabled', label: '禁用项（disabled）', isDisabled: true },
               { value: 'indeterminate', label: '半选项（indeterminate）', indeterminate: true },
               {
                 value: 'desc',

@@ -63,7 +63,7 @@
 | `value` | `string`，必填 | 唯一选项值；输出仍为字符串，不转换数字、不拼接逗号 |
 | `label` | `ReactNode`，必填 | 选项文案 |
 | `defaultSelected` | `boolean` | 未传 value/defaultValue 时的初始选择依据 |
-| `disabled` / `isDisabled` | `boolean` | 禁用别名 / HeroUI 原生属性 |
+| `isDisabled` | `boolean` | 是否禁用该选项（HeroUI 原生属性） |
 | `readOnly` / `isReadOnly` | `boolean` | 只读别名 / 原生属性 |
 | `indeterminate` / `isIndeterminate` | `boolean` | 半选别名 / 原生属性 |
 | `required` / `isRequired` | `boolean` | 必填别名 / 原生属性 |

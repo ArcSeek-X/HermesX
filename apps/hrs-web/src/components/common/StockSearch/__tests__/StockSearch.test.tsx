@@ -199,13 +199,13 @@ describe('StockSearch', () => {
     expect(input).toBeInTheDocument();
   });
 
-  it('supports the disabled state', () => {
+  it('supports the isDisabled state', () => {
     render(
       <StockSearch
         value=""
         onChange={mockOnChange}
         onSubmit={mockOnSubmit}
-        disabled={true}
+        isDisabled={true}
       />
     );
 

@@ -75,8 +75,8 @@ export type { HrsCheckboxSize, HrsCheckboxOrientation } from './styleConfig';
 
 /**
  * 多选组的单个选项数据结构。
- * 完整继承 HeroUI Checkbox 原生属性，并额外提供语义化别名
- * disabled / readOnly / indeterminate / required / invalid；
+ * 完整继承 HeroUI Checkbox 原生属性（isDisabled / isReadOnly / isIndeterminate / isRequired / isInvalid 等），
+ * 并额外提供语义化别名 readOnly / indeterminate / required / invalid；
  * 冲突时以 HeroUI 原生字段为准（原生字段 ?? 语义别名 ?? 组件级字段）。
  * isSelected 由多选组统一受控，故从原生类型中移除。
  */
@@ -84,7 +84,6 @@ export interface HrsCheckboxOptionDef
     extends Omit<CheckboxRootProps, 'children' | 'value' | 'isSelected' | 'className'> {
     value: string; /** 选项唯一值（同时作为该 checkbox 提交表单时的 value） */
     label: React.ReactNode;  /** 选项显示文案（同时作为可访问名称） */
-    disabled?: boolean;/** 是否禁用*/
     readOnly?: boolean; /** 是否只读 */
     indeterminate?: boolean; /** 是否半选 */
     required?: boolean; /** 是否必填 */
@@ -320,7 +319,6 @@ export const HrsCheckbox: React.FC<HrsCheckboxProps> = ({
                         const {
                             value: optionValue,
                             label: optionLabel,
-                            disabled,
                             readOnly,
                             indeterminate,
                             required,
@@ -341,7 +339,7 @@ export const HrsCheckbox: React.FC<HrsCheckboxProps> = ({
                         const atMax = max != null && selectedSet.size >= max;
                         const atMin = min != null && selectedSet.size <= min;
                         const effectiveDisabled =
-                            (optionProps.isDisabled ?? disabled ?? heroProps.isDisabled) ||
+                            (optionProps.isDisabled ?? heroProps.isDisabled) ||
                             (!isChecked && atMax) ||
                             (isChecked && atMin);
 
@@ -355,7 +353,7 @@ export const HrsCheckbox: React.FC<HrsCheckboxProps> = ({
                                 // 多选组：子项 value 为 string；整体选中态由组件级 value 经 selectedSet 驱动，受控时通过 isSelected 回灌
                                 value={optionValue}
                                 isSelected={selectedSet.has(optionValue)}
-                                // 状态字段优先级：选项原生 > 选项语义别名 > 组件级
+                                // 状态字段优先级：选项原生 > 组件级（min/max 约束始终生效）
                                 isDisabled={effectiveDisabled}
                                 isReadOnly={optionProps.isReadOnly ?? readOnly ?? heroProps.isReadOnly}
                                 isIndeterminate={

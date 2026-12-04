@@ -88,7 +88,7 @@
 - 示例六：`onClick` 事件桥接演示（点击计数，验证 onClick→onPress 桥接生效）
 
 ### 4.3 Docs_select.tsx（下拉选择）
-- 示例一：基础单选（受控 `value`/`onChange`，含 disabled 选项）
+- 示例一：基础单选（受控 `value`/`onChange`，含 isDisabled 选项）
 - 示例二：分组选项（`HrsSelectSectionDef` 分组 + 自动分隔线）
 - 示例三：多选模式（`selectionMode="multiple"`，对比 `collapseTags` true/false）
 - 示例四：尺寸对比（xs / sm / md / lg）
