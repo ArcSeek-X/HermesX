@@ -13,7 +13,6 @@ export { HrsInput } from './HrsInput';
 export type { InputProps } from './HrsInput';
 export { TextArea } from './TextArea';
 export * from './PasswordInput';
-export { InputTest } from './InputTest';
 export * from './Loading';
 export * from './Select';
 export * from './Badge';
@@ -40,6 +39,9 @@ export type { HrsCheckboxProps, HrsCheckboxOptionDef, HrsCheckboxSize, HrsCheckb
 
 export { HrsRadio } from './HrsRadio';
 export type { HrsRadioProps, HrsRadioOptionDef, HrsRadioSize } from './HrsRadio';
+
+export { HrsSwitch } from './HrsSwitch';
+export type { HrsSwitchProps, HrsSwitchSize } from './HrsSwitch';
 
 export { HrsNumberField } from './NumberField';
 export type { HrsNumberFieldProps } from './NumberField';

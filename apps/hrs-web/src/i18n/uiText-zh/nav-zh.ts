@@ -117,6 +117,8 @@ export const navZh = {
   'layout.nav.development.docsCheckbox.description': 'HrsCheckbox 勾选框组件演示与用法', // 复选框导航项描述
   'layout.nav.development.docsRadio.title': '单选框', // 单选框组件文档导航项
   'layout.nav.development.docsRadio.description': 'HrsRadio 单选组组件演示与用法', // 单选框导航项描述
+  'layout.nav.development.docsHrsSwitch.title': '开关', // 开关组件文档导航项
+  'layout.nav.development.docsHrsSwitch.description': 'HrsSwitch 开关组件演示与用法', // 开关导航项描述
   'layout.nav.development.docsDrawer.title': '抽屉', // 抽屉组件文档导航项
   'layout.nav.development.docsDrawer.description': 'HrsDrawer 侧滑抽屉组件演示与用法', // 抽屉导航项描述
   'layout.nav.development.docsButton.title': '按钮', // 按钮组件文档导航项
