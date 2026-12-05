@@ -6,13 +6,13 @@
  */
 import type { ComponentProps, ReactNode } from 'react';
 import type { DateRangePicker } from '@heroui/react';
-import type { HrsDatePickerSize } from '../HrsDatePicker/datePickerStyles';
+import type { FormSize } from '../../config/formSize';
 
 /** 默认 yyyy-MM-dd 字符串；timestamp 为 number，其余绑定格式为 string。 */
 export type HrsDateRangeBindingValue<Format extends string | undefined = undefined> = Format extends 'timestamp' ? number : Format extends string ? string extends Format ? string | number : string : string;
 /** 始终保留 start/end 结构，只有端点的值类型随绑定格式变化。 */
 export interface HrsDateRangePickerValue<Value = string> { start: Value; end: Value }
-export type HrsDateRangePickerSize = HrsDatePickerSize;
+export type HrsDateRangePickerSize = FormSize;
 /** HeroUI 内部范围，与对外的字符串 / 数字绑定分离。 */
 export type PickerDateRangeValue = NonNullable<ComponentProps<typeof DateRangePicker>['value']>;
 

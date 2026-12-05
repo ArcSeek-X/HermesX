@@ -14,9 +14,10 @@ import {
   type SwitchRootProps,
 } from '@heroui/react';
 import { cn } from '../../../utils/cn';
+import type { FormSize } from '../../config/formSize';
 
-/** 开关尺寸档位：xs/sm/md/lg，其中 xs 为项目扩展档位。 */
-export type HrsSwitchSize = 'xs' | 'sm' | 'md' | 'lg';
+/** 开关尺寸档位，复用表单控件共用尺寸；xs 为项目扩展档位。 */
+export type HrsSwitchSize = FormSize;
 
 /** xs 基于 HeroUI 的 sm 缩小滑轨和滑块，提示缩进等于滑轨宽度加上 gap-2。 */
 const SWITCH_SIZE_STYLES: Record<HrsSwitchSize, {

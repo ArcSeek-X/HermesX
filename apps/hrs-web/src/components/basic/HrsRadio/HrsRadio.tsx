@@ -16,9 +16,10 @@ import {
   type RadioProps,
 } from '@heroui/react';
 import { cn } from '../../../utils/cn';
+import type { FormSize } from '../../config/formSize';
 
 /** 单选组尺寸档位，同时缩放圆形控件、白色小圆与文案。 */
-export type HrsRadioSize = 'xs' | 'sm' | 'md' | 'lg';
+export type HrsRadioSize = FormSize;
 
 /** 各尺寸档位对应的圆形控件尺寸。 */
 const CONTROL_SIZE_STYLES: Record<HrsRadioSize, string> = {

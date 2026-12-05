@@ -4,8 +4,10 @@
 export const DATE_FIELD_SURFACE_CLASSES =
   'form-field-surface flex items-stretch overflow-hidden';
 
-/** DatePicker 尺寸档位。 */
-export type HrsDatePickerSize = 'xs' | 'sm' | 'md' | 'lg';
+import type { FormSize } from '../../config/formSize';
+
+/** DatePicker 尺寸档位，复用表单控件共用尺寸。 */
+export type HrsDatePickerSize = FormSize;
 
 /** 日期段焦点色，与日期/范围选择器共用。 */
 export const DATE_SEGMENT_CLASSES = 'data-[focused=true]:!rounded-sm data-[focused=true]:!bg-primary/10 data-[focused=true]:!text-primary';

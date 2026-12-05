@@ -13,12 +13,12 @@ import { useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Input as HeroInput, InputGroup } from '@heroui/react';
 import { cn } from '../../../utils/cn';
-import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE } from '../../config/formSize';
+import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE, type FormSize } from '../../config/formSize';
 
 export interface InputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
   /** 尺寸，控制高度、字号与圆角，默认 'sm'。 */
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  size?: FormSize;
   /** 左侧插槽（如图标）；传入即切换为 InputGroup 组合结构。 */
   prefixNode?: React.ReactNode;
   /** 右侧插槽（如可见性切换）；传入即切换为 InputGroup 组合结构。 */

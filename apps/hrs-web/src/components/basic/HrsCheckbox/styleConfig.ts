@@ -12,8 +12,10 @@
  * @author Lensgcx (GaoCangxiong)
  */
 
+import type { FormSize } from '../../config/formSize';
+
 /** 尺寸档位（业务增量：同时缩放勾选框、图标与文案） */
-export type HrsCheckboxSize = 'xs' | 'sm' | 'md' | 'lg';
+export type HrsCheckboxSize = FormSize;
 
 /** 多选组的排列方向 */
 export type HrsCheckboxOrientation = 'vertical' | 'horizontal';

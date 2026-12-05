@@ -18,7 +18,7 @@
 import React from 'react';
 import { NumberField as HeroNumberField, Label, Description } from '@heroui/react';
 import { cn } from '../../../utils/cn';
-import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE } from '../../config/formSize';
+import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE, type FormSize } from '../../config/formSize';
 
 /**
  * HrsNumberField 的 Props。
@@ -26,7 +26,7 @@ import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE } from '../../config
  */
 export interface HrsNumberFieldProps extends Omit<React.ComponentProps<typeof HeroNumberField.Root>, 'children'> {
   /** 输入框尺寸，控制整体高度、字号与圆角，默认 'sm'。 */
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  size?: FormSize;
   /** 标签文本；传入时会在输入框上方渲染 HeroUI Label。 */
   label?: React.ReactNode;
   /** 辅助描述文本；传入时会在输入框下方渲染 HeroUI Description。 */

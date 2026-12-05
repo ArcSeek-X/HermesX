@@ -54,15 +54,15 @@ import {
     type Key,
 } from '@heroui/react';
 import { cn } from '../../../utils/cn';
-import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE } from '../../config/formSize';
+import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE, type FormSize } from '../../config/formSize';
 import { Chip } from '../Chip';
 import { Separator } from '../Separator';
 
 /** 空态占位项的 key，仅当数据源为空时以禁用项形式渲染 */
 const EMPTY_OPTION_KEY = '__hrs_select_empty__';
 
-/** 尺寸档位 */
-export type HrsSelectSize = 'xs' | 'sm' | 'md' | 'lg';
+/** 尺寸档位，复用表单控件共用尺寸。 */
+export type HrsSelectSize = FormSize;
 
 /**
  * 扁平选项数据结构。

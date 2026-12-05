@@ -19,6 +19,7 @@ import type * as React from 'react';
 import { useId } from 'react';
 import { TextArea as HeroTextArea } from '@heroui/react';
 import { cn } from '../../../utils/cn';
+import type { FormSize } from '../../config/formSize';
 
 /**
  * TextArea 的 Props。继承原生 textarea 属性 —— 所有原生属性都会透传给内部 HeroUI TextArea。
@@ -37,7 +38,7 @@ import { cn } from '../../../utils/cn';
 export interface TextAreaProps
   extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'> {
   /** 输入框尺寸，控制最小高度、字号与圆角，默认 'sm'。 */
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  size?: FormSize;
   /** 可见文本行数（对应原生 rows），默认 3，与 HeroUI TextArea 一致。 */
   rows?: number;
   /** HeroUI 视觉变体：'primary' 带阴影默认样式；'secondary' 无阴影，适用于 Surface 内。 */

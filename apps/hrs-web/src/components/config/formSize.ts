@@ -5,6 +5,11 @@
  * @author Lensgcx (GaoCangxiong)
  */
 
+/**
+ * 表单控件共用的尺寸档位。
+ * 各控件的 size 属性统一使用这四档，并与下方字号、高度、圆角配置的 key 一一对应。
+ */
+export type FormSize = 'xs' | 'sm' | 'md' | 'lg';
 
 /**
  * 表单控件的文字大小，由组件的 size 属性选择档位。
@@ -18,7 +23,7 @@ export const FORM_TEXT_SIZE = {
   sm: '!text-xs',
   md: '!text-sm',
   lg: '!text-sm',
-} as const;
+} as const satisfies Record<FormSize, string>;
 
 /**
  * 表单控件的主输入区高度，用于对齐同一尺寸的控件。
@@ -31,7 +36,7 @@ export const FORM_HEIGHT_SIZE = {
   sm: 'h-8',
   md: 'h-9',
   lg: 'h-10',
-} as const;
+} as const satisfies Record<FormSize, string>;
 
 /**
  * 表单控件的圆角，用于主输入区的外轮廓。
@@ -43,4 +48,4 @@ export const FORM_RADIUS_SIZE = {
   sm: 'rounded-sm',
   md: 'rounded-md',
   lg: 'rounded-md',
-} as const;
+} as const satisfies Record<FormSize, string>;

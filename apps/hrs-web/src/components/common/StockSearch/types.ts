@@ -3,9 +3,10 @@
  * onSubmit 提交载荷属于组件对外契约，不放进全局股票索引类型。
  */
 import type { StockSuggestion } from '../../../types/stockIndex';
+import type { FormSize } from '../../config/formSize';
 
 /** 搜索框尺寸：决定输入高度与下拉圆角 */
-export type StockSearchSize = 'xs' | 'sm' | 'md' | 'lg';
+export type StockSearchSize = FormSize;
 
 /** 搜索提交载荷：下拉选中时含完整候选信息；手工输入兜底时仅代码 / 展示标签 / 来源 */
 export type StockSearchSelection = Partial<StockSuggestion> & {
