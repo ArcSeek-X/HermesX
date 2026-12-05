@@ -1,0 +1,129 @@
+/**
+ * scroll.scss —— 滚动条样式（Scrollbar Styles）
+ * ---------------------------------------------------------------------------
+ * 领域职责：本文件只负责「滚动条」这一件事，集中维护全局滚动条的默认外观与
+ * 按需覆盖的工具类，供任意可滚动容器使用，不承载任何业务或组件专属样式。
+ *
+ * 文件内容分两层：
+ *   1. @layer base —— 全局默认外观
+ *        6px 宽、轨道透明、thumb 半透明且悬浮加深，是所有滚动条的基础长相；
+ *        放在 base 层，才能被下方 utilities 层的工具类正常覆盖
+ *        （CSS 级联层中「未分层」样式优先级高于任何分层样式）。
+ *   2. @layer utilities —— 按需覆盖的工具类
+ *        .scrollbar-none  → 永久隐藏滚动条（内容仍可滚动）
+ *        .scrollbar-hover → 仅悬停显示滚动条，始终预留 6px 槽位避免抖动
+ *
+ * 为什么工具类写在 @layer utilities：
+ *   需要和 Tailwind 的 overflow-* / width-* 等能力处于同一层，才能按使用场景
+ *   正常级联与覆盖，避免未分层样式压过分层样式导致覆盖失效。
+ *
+ * 引入方式：
+ *   由唯一全局样式入口 style/index.css 在 tailwindcss 与 global.scss 之后
+ *   `@import "./scroll.scss"`；本文件不写 @tailwind 指令，Tailwind v4 的层定义
+ *   统一由 index.css 的 `@import "tailwindcss"` 生成。
+ *
+ * @author Lensgcx (GaoCangxiong)
+ */
+
+/**
+ * 全局滚动条默认外观（基础层）。
+ * 轨道透明；滑块用「前景色 + 低透明度」，深色主题下呈浅白、浅色主题下呈浅灰，
+ * 两种主题都能看见且不抢视觉；拖拽区域宽度统一 6px，纵向与横向一致。
+ */
+@layer base {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--foreground) / 0.1);
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--foreground) / 0.16);
+  }
+}
+
+@layer utilities {
+  /**
+   * .scrollbar-none —— 永久隐藏滚动条。
+   *
+   * 效果：滚动条不可见，但容器仍可正常滚动（不是 overflow: hidden）。
+   * 适用：横向标签栏、卡片内部滚动区等「需要滚动能力但不需要滚动条视觉」的场景。
+   *
+   * 三段写法分别覆盖不同内核：
+   *   - -ms-overflow-style：旧版 IE / Edge；
+   *   - scrollbar-width：Firefox；
+   *   - ::-webkit-scrollbar：Chrome / Safari，显式清零宽高以兼容仅支持该伪元素的版本。
+   */
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  /**
+   * .scrollbar-hover —— 仅悬停时显示滚动条，且始终预留 6px 槽位。
+   *
+   * 效果：未悬停时右侧留出 6px 空白（滚动条槽位），内容不可滚动也不显示滚动条；
+   * 鼠标移入后改用真实滚动条，槽位宽度不变，内容不会左右跳动。
+   * 适用：下拉候选列表、浮层面板等「内容可能超高，但平时希望界面干净」的场景。
+   *
+   * 实现说明：
+   *   - 滚动条宽度固定 6px；未悬停用 padding-right: 6px 占位，悬停时换成
+   *     6px 宽的滚动条（padding-right 归零），两者内容宽度一致，因此无抖动。
+   *   - 不用「width: 0 ↔ 6px」直接切换：滚动条出现时会挤压内容。
+   *   - 不用 scrollbar-gutter: stable：实测本项目 Chromium 下会与自绘滚动条冲突，
+   *     滑块不绘制。
+   *   - 不用 scrollbar-color 做 hover 变色：macOS 上会强制 overlay 滚动条，不占位。
+   *   - 触摸设备没有 hover，单独放开滚动，避免无法滚动列表。
+   */
+  .scrollbar-hover {
+    overflow-x: hidden;
+    overflow-y: hidden;
+    -ms-overflow-style: auto;
+    scrollbar-width: auto;
+    /* 预留滚动条槽位，宽度与下方 ::-webkit-scrollbar 的 6px 保持一致 */
+    padding-right: 6px;
+  }
+
+  @media (hover: hover) {
+    .scrollbar-hover:hover {
+      overflow-y: auto;
+      padding-right: 0;
+    }
+  }
+
+  @media (hover: none) {
+    .scrollbar-hover {
+      overflow-y: auto;
+      padding-right: 0;
+    }
+  }
+
+  .scrollbar-hover::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-hover::-webkit-scrollbar-thumb {
+    background: hsl(var(--foreground) / 0.1);
+    border-radius: 3px;
+  }
+
+  .scrollbar-hover::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--foreground) / 0.2);
+  }
+
+}

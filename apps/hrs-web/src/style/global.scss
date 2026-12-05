@@ -2,7 +2,7 @@
    2. GLOBAL STYLES (from Classic)
    ========================================= */
 /* 全局基础样式区：元素默认样式、标题、圆环仪表、输入框、
-   徽章、列表、滚动条、动画、毛玻璃面板与通用工具类 */
+   徽章、列表、动画、毛玻璃面板与通用工具类（滚动条样式见 scroll.scss） */
 
 /* ============ Base Styles ============ */
 /* 元素默认样式（@layer base）：设置 body 基础背景与文字色，
@@ -15,47 +15,12 @@
     background: hsl(var(--background));
     color: hsl(var(--foreground));
   }
-
-  /* 归入 @layer base：滚动条默认样式属基础层。放入层内后，@layer utilities 里的
-   .scrollbar-none 才能正常覆盖其 width/height（CSS 级联层中「未分层」样式优先级
-   高于任何分层样式，若本段留在未分层位置，会压制 utilities 层里 .scrollbar-none
-   的 width/height:0；此前正是靠 display:none 才达成隐藏）。 */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 3px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.2);
-  }
-
 }
 
 /* 此处不写 @tailwind base/components/utilities 指令：项目为 Tailwind v4，
    三层样式由唯一入口 style/index.css 的 @import "tailwindcss" 生成，
-   本文件只在 Tailwind 已声明的同名层（base / components / utilities）里追加自定义内容。 */
-@layer utilities {
-  .scrollbar-none {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-
-  .scrollbar-none::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
-  }
-}
-
+   本文件只在 Tailwind 已声明的同名层（base / components）里追加自定义内容。
+   滚动条相关工具类已拆分到 style/scroll.scss。 */
 @layer components {
 
   /* 指数卡片：1px 淡灰外边框，颜色取自设计令牌 --border-subtle（亮色 foreground/0.08，暗色 /0.04） */

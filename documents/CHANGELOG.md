@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 滚动条样式统一收敛到 `style/scroll.scss`；股票搜索下拉改为悬停才显示滚动条，并预留 6px 槽位，避免出现时内容左右跳动。
+
 - [改进] AnimCard 参数调整：`variant` 改为 `borderStyle`（默认 `default` 无边框，新增 `lightBorder` 浅灰边框，`gradient` 为渐变边框），`gradientBackground` 改为 `backStyle`（默认 `default`，`gradientBackground` 为渐变背景）；同步文档演示与调用方。
 
 - [改进] 减少 SearchConditions 编辑单个筛选项时的重复渲染，以及尺寸变化时的布局测量开销。

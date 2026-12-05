@@ -6,6 +6,7 @@ import type { StockSearchSize } from './types';
 import { Chip } from '../../basic/Chip';
 import { cn } from '../../../utils/cn';
 import AnimCard from '../Card/AnimCard/AnimCard';
+import { ScrollShadow } from '../../basic/ScrollShadow';
 import { FORM_TEXT_SIZE } from '../../config/formSize';
 
 const SUGGESTION_DROPDOWN_CORNER_CLASS: Record<StockSearchSize, string> = {
@@ -66,13 +67,15 @@ export function StockSearchList({
     // z-[100000] 与 HeroUI 遮罩持平；Portal 挂 body 且晚于遮罩，同层级按 DOM 顺序胜出
     <AnimCard
       backStyle="gradientBackground"
+      borderStyle='lightBorder'
       className="relative z-[100000] max-h-100 mt-2 py-3"
       id="suggestions-list"
       style={style}
     >
-      {/* 内容层需置于 ::before 渐变之上 */}
-      <ul
-        className={cn('h-full px-2 overflow-auto', SUGGESTION_DROPDOWN_CORNER_CLASS[size])}
+      {/* 内容层需置于 ::before 渐变之上；滚动条仅悬浮时显示，边缘做渐隐 */}
+      <ScrollShadow
+        as="ul"
+        className={cn('h-full pl-2 scrollbar-hover', SUGGESTION_DROPDOWN_CORNER_CLASS[size])}
         role="listbox"
         onMouseLeave={onClearSuggestionHighlight}
       >
@@ -105,7 +108,7 @@ export function StockSearchList({
             <MatchTypeBadge matchType={suggestion.matchType} />
           </li>
         ))}
-      </ul>
+      </ScrollShadow>
     </AnimCard>
   );
 }
