@@ -293,7 +293,6 @@ function StockSearchInner({
             FORM_RADIUS_SIZE[size],
             'form-field-surface w-full flex items-center transition-all focus:outline-none',
             'disabled:cursor-not-allowed disabled:opacity-60',
-            isSuggestionDropdownOpen && '!rounded-b-none border-b-0',
             className,
           )}
         >
