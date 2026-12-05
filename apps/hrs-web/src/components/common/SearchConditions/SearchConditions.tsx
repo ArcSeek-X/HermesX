@@ -3,7 +3,7 @@
  * 不请求接口、不管理分页、不持久化数据。
  * @author Lensgcx (GaoCangxiong)
  */
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useSearchConditionsLayout } from './hooks/useSearchConditionsLayout';
 import { HrsButton } from '@components/basic/HrsButton';
@@ -30,7 +30,7 @@ export function SearchConditions({
   const { t } = useUiLanguage();
   const [isSearchExpandedState, setSearchExpandedFn] = useState(false);
   const searchContentIdCode = useId();
-  const { searchContentRefData, searchLayoutData } = useSearchConditionsLayout(conditionsData);
+  const { searchContentRefData, searchLayoutData } = useSearchConditionsLayout(conditionsData, size);
   const hasSearchOverflowState = searchLayoutData.firstRowCount < conditionsData.length;
 
   const [searchValuesData, setSearchValuesFn] = useState<Record<string, SearchValueDef>>({});
@@ -38,11 +38,15 @@ export function SearchConditions({
   const searchValuesRefData = useRef(searchValuesData);
 
   /** 输入和重置共用更新入口，变化通知统一使用filterList格式。 */
-  function updateSearchValuesFn(searchNextValuesData: Record<string, SearchValueDef>) {
+  const updateSearchValuesFn = useCallback((searchNextValuesData: Record<string, SearchValueDef>) => {
     searchValuesRefData.current = searchNextValuesData;
     setSearchValuesFn(searchNextValuesData);
     onChangeFn?.(querySearchFiltersFn(conditionsData, searchNextValuesData));
-  }
+  }, [conditionsData, onChangeFn]);
+
+  const changeSearchFieldFn = useCallback((fieldName: string, searchValueData: SearchValueDef) => {
+    updateSearchValuesFn({ ...searchValuesRefData.current, [fieldName]: searchValueData });
+  }, [updateSearchValuesFn]);
 
   /** 查询按钮与原生表单回车走同一提交入口，禁用态不提交。 */
   function submitSearchFn(searchEventData: FormEvent<HTMLFormElement>) {
@@ -76,11 +80,7 @@ export function SearchConditions({
               valueData={searchValuesData[searchConditionData.fieldName]}
               isDisabledState={isDisabledState}
               isSearchHiddenState={!isSearchExpandedState && searchIndexCode >= searchLayoutData.firstRowCount}
-              onChangeFn={searchValueData =>
-                updateSearchValuesFn(
-                  { ...searchValuesRefData.current, [searchConditionData.fieldName]: searchValueData }
-                )
-              } />
+              onChangeFn={changeSearchFieldFn} />
           ))}
         </div>
       </div>

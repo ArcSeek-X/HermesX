@@ -33,6 +33,30 @@ it('renders configured controls and emits numeric zero without labels or empty f
   expect(onQueryFn).toHaveBeenLastCalledWith([]);
 });
 
+it('skips rendering an unchanged field during edits and submits the latest values', () => {
+  const readStatusWidthFn = vi.fn(() => 200);
+  const conditionsData: SearchConditionDef[] = [
+    { fieldName: 'name', fieldLabel: '名称', formType: 'text' },
+    { fieldName: 'status', fieldLabel: '状态', formType: 'switch', get width() { return readStatusWidthFn(); } },
+  ];
+  const onQueryFn = vi.fn();
+  const onChangeFn = vi.fn();
+  render(<SearchConditions conditionsData={conditionsData} onQueryFn={onQueryFn} onChangeFn={onChangeFn} />);
+  expect(readStatusWidthFn).toHaveBeenCalled();
+  readStatusWidthFn.mockClear();
+
+  fireEvent.change(screen.getByRole('textbox', { name: '名称' }), { target: { value: '组织' } });
+  expect(readStatusWidthFn).not.toHaveBeenCalled();
+  expect(onChangeFn).toHaveBeenLastCalledWith([{ fieldName: 'name', comparison: 'LIKE', fieldValue: '组织' }]);
+
+  fireEvent.click(screen.getByRole('switch', { name: '状态' }));
+  fireEvent.click(screen.getByRole('button', { name: '查询' }));
+  expect(onQueryFn).toHaveBeenLastCalledWith([
+    { fieldName: 'name', comparison: 'LIKE', fieldValue: '组织' },
+    { fieldName: 'status', comparison: 'EQUAL', fieldValue: true },
+  ]);
+});
+
 it('respects whole-form and per-field disabling, and excludes removed configurations', () => {
   const onQueryFn = vi.fn();
   const { rerender } = render(<SearchConditions conditionsData={searchConditionsData} onQueryFn={onQueryFn} />);

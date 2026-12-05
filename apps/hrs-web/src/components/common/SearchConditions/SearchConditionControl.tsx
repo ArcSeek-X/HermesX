@@ -2,7 +2,7 @@
  * 筛选项渲染：复用项目基础控件，将选择控件返回的标识还原为原始业务值。
  * @author Lensgcx (GaoCangxiong)
  */
-import { useId } from 'react';
+import { memo, useCallback, useId } from 'react';
 import { parseDate } from '@internationalized/date';
 import { Label, TextField } from '@heroui/react';
 import { HrsNumberField } from '@components/basic/NumberField';
@@ -30,13 +30,14 @@ interface SearchConditionControlProps {
   /** 必填，外部禁用态，与conditionData.disabled合并后传给实际控件。 */
   isDisabledState: boolean;
   /** 必填，回传标量或数组；空文本/数组表示清空，不输出fieldLabel等配置。 */
-  onChangeFn: (searchValueData: SearchValueDef) => void;
+  onChangeFn: (fieldName: string, searchValueData: SearchValueDef) => void;
   /** 折叠后是否隐藏该列表项，默认false；隐藏项保留实例但不可交互。 */
   isSearchHiddenState?: boolean;
 }
 
 /** 内部控件只接收上层生成的标签ID，所有原生控件通过aria-labelledby关联标题。 */
-interface SearchConditionInputProps extends SearchConditionControlProps {
+interface SearchConditionInputProps extends Omit<SearchConditionControlProps, 'onChangeFn'> {
+  onChangeFn: (searchValueData: SearchValueDef) => void;
   /** 配置fieldLabel时指向可见标题；不配置时不传。 */
   labelIdCode?: string;
 }
@@ -46,9 +47,12 @@ interface SearchConditionInputProps extends SearchConditionControlProps {
  * 外层div承载布局与折叠语义（HeroUI TextField 会把aria属性转发到内部input，故必须独立包裹）。
  * @returns 单个筛选项容器；没有fieldLabel时不生成标题或保留标题空位。
  */
-export function SearchConditionControl({ conditionData, size, valueData, isDisabledState, onChangeFn, isSearchHiddenState = false }: SearchConditionControlProps) {
+export const SearchConditionControl = memo(function SearchConditionControl({ conditionData, size, valueData, isDisabledState, onChangeFn, isSearchHiddenState = false }: SearchConditionControlProps) {
   const searchLabelIdCode = useId();
   const { fieldName, fieldLabel, formType, width } = conditionData;
+  const changeFieldValueFn = useCallback((searchValueData: SearchValueDef) => {
+    onChangeFn(fieldName, searchValueData);
+  }, [fieldName, onChangeFn]);
   return (
     <div
       data-search-field={fieldName}
@@ -59,11 +63,11 @@ export function SearchConditionControl({ conditionData, size, valueData, isDisab
       <TextField className="flex min-w-0 flex-col gap-0 [&>div]:!w-full">
         {fieldLabel && <Label id={searchLabelIdCode} data-search-field-label className="mb-1 text-xs leading-4 text-foreground-soft">{fieldLabel}</Label>}
         <SearchConditionInput conditionData={conditionData} size={size} valueData={valueData} isDisabledState={isDisabledState}
-          onChangeFn={onChangeFn} labelIdCode={fieldLabel ? searchLabelIdCode : undefined} isSearchHiddenState={isSearchHiddenState} />
+          onChangeFn={changeFieldValueFn} labelIdCode={fieldLabel ? searchLabelIdCode : undefined} isSearchHiddenState={isSearchHiddenState} />
       </TextField>
     </div>
   );
-}
+});
 
 /** 渲染受控控件，不重复渲染fieldLabel；无可见标题时仅以fieldName提供可访问名称。 */
 function SearchConditionInput({ conditionData, size, valueData, isDisabledState, onChangeFn, labelIdCode, isSearchHiddenState }: SearchConditionInputProps) {

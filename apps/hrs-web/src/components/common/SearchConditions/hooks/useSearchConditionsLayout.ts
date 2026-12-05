@@ -1,8 +1,8 @@
 /** 测量实际换行位置，折叠只隐藏后续行；所有控件始终保留同一个实例。
  * @author Lensgcx (GaoCangxiong)
  */
-import { useLayoutEffect, useRef, useState } from 'react';
-import type { SearchConditionDef } from '../types';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import type { SearchConditionDef, SearchConditionsProps } from '../types';
 
 /** 布局测量结果：首行数量与折叠/展开两态高度。 */
 export interface SearchLayoutDef {
@@ -20,12 +20,18 @@ const INITIAL_SEARCH_LAYOUT_DATA: SearchLayoutDef = { firstRowCount: 0, collapse
  * @returns 首行数量、折叠高度与展开高度
  */
 function measureSearchLayoutFn(searchContentData: HTMLElement): SearchLayoutDef {
-  const searchItemsData = Array.from(searchContentData.children) as HTMLElement[];
-  const searchFirstTopCode = searchItemsData[0]?.offsetTop ?? 0;
-  const searchFirstRowData = searchItemsData.filter(searchItemData => searchItemData.offsetTop === searchFirstTopCode);
+  const searchFirstItemData = searchContentData.firstElementChild as HTMLElement | null;
+  const searchFirstTopCode = searchFirstItemData?.offsetTop ?? 0;
+  let firstRowCount = 0;
+  let firstRowBottom = 0;
+  for (let searchItemData = searchFirstItemData; searchItemData; searchItemData = searchItemData.nextElementSibling as HTMLElement | null) {
+    if (searchItemData.offsetTop !== searchFirstTopCode) break;
+    firstRowCount += 1;
+    firstRowBottom = Math.max(firstRowBottom, searchFirstTopCode + searchItemData.offsetHeight);
+  }
   return {
-    firstRowCount: searchFirstRowData.length,
-    collapsedHeight: Math.max(0, ...searchFirstRowData.map(searchItemData => searchItemData.offsetTop + searchItemData.offsetHeight)) + 4,
+    firstRowCount,
+    collapsedHeight: firstRowBottom + 4,
     expandedHeight: searchContentData.scrollHeight,
   };
 }
@@ -44,11 +50,13 @@ function isSameSearchLayoutFn(searchPreviousData: SearchLayoutDef, searchNextDat
 
 /**
  * 测量筛选项换行位置，供折叠/展开与"更多"按钮使用。
- * @param conditionsData - 筛选项配置数组，数量或内容变化时重新测量
+ * @param conditionsData - 筛选项配置，变化时重新测量
+ * @param size - 控件尺寸，变化时重新测量
  * @returns 容器ref（挂在筛选项容器上）与布局结果（首行数量、折叠/展开高度）
  */
 export function useSearchConditionsLayout(
-  conditionsData: SearchConditionDef[], // 筛选项配置数组，数量或内容变化时重新测量
+  conditionsData: SearchConditionDef[],
+  size: NonNullable<SearchConditionsProps['size']>,
 ): { searchContentRefData: React.RefObject<HTMLDivElement | null>; searchLayoutData: SearchLayoutDef } {
   const searchContentRefData = useRef<HTMLDivElement>(null);
   const [searchLayoutData, setSearchLayoutFn] = useState<SearchLayoutDef>({
@@ -56,24 +64,26 @@ export function useSearchConditionsLayout(
     firstRowCount: conditionsData.length,
   });
 
-  useLayoutEffect(() => {
+  const updateSearchLayoutFn = useCallback(() => {
     const searchContentData = searchContentRefData.current;
     if (!searchContentData) return;
+    const searchNextLayoutData = measureSearchLayoutFn(searchContentData);
+    setSearchLayoutFn(searchPreviousData => isSameSearchLayoutFn(searchPreviousData, searchNextLayoutData)
+      ? searchPreviousData : searchNextLayoutData);
+  }, []);
 
-    /** 首轮同步测量；ResizeObserver 回调也复用此入口。 */
-    const updateSearchLayoutFn = () => {
-      const searchNextLayoutData = measureSearchLayoutFn(searchContentData);
-      setSearchLayoutFn(searchPreviousData => isSameSearchLayoutFn(searchPreviousData, searchNextLayoutData)
-        ? searchPreviousData : searchNextLayoutData);
-    };
+  // 配置或尺寸变化可能改变首行位置，即使容器整体大小相同。
+  useLayoutEffect(() => {
     updateSearchLayoutFn();
+  }, [conditionsData, size, updateSearchLayoutFn]);
 
-    // 浏览器使用ResizeObserver；无布局的测试环境仍可执行首轮测量。
-    if (typeof ResizeObserver === 'undefined') return;
+  useLayoutEffect(() => {
+    const searchContentData = searchContentRefData.current;
+    if (!searchContentData || typeof ResizeObserver === 'undefined') return;
     const searchObserverData = new ResizeObserver(updateSearchLayoutFn);
     searchObserverData.observe(searchContentData);
     return () => searchObserverData.disconnect();
-  }, [conditionsData]);
+  }, [updateSearchLayoutFn]);
 
   return { searchContentRefData, searchLayoutData };
 }
