@@ -65,7 +65,7 @@ export function StockSearchList({
   return (
     // z-[100000] 与 HeroUI 遮罩持平；Portal 挂 body 且晚于遮罩，同层级按 DOM 顺序胜出
     <AnimCard
-      gradientBackground
+      backStyle="gradientBackground"
       className="relative z-[100000] max-h-100 mt-2 py-3"
       id="suggestions-list"
       style={style}

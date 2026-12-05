@@ -1,7 +1,7 @@
 /**
  * @file keyValueCard.tsx
  * @description 键值指标卡片（KeyValueCard）：以「标签 + 大号数值」的纵向结构展示单项关键指标。
- *   外层复用 AnimCard（gradientBackground）获得与 Card 族一致的渐变底与错位入场动画，ordinal 控制延迟。
+ *   外层复用 AnimCard（backStyle=gradientBackground）获得与 Card 族一致的渐变底与错位入场动画，ordinal 控制延迟。
  *   标签 / 数值样式对齐 IndexCard：小号弱化标签（超长省略）+ 大号等宽数值（tabular-nums 保证数字对齐）。
  * 使用场景：持仓总览等看板的单项指标，经 Card/index.ts 聚合导出，以 `import { KeyValueCard } from '@components'` 引用。
  * @author Lensgcx (GaoCangxiong)
@@ -36,7 +36,7 @@ export interface KeyValueCardProps {
  */
 export function KeyValueCard({ label, value, preValue, suffixValue, ordinal = 0, className }: KeyValueCardProps) {
   return (
-    <AnimCard className={cn('flex-col p-5', className)} gradientBackground ordinal={ordinal}>
+    <AnimCard className={cn('flex-col p-5', className)} backStyle="gradientBackground" ordinal={ordinal}>
       {/* 标签：小号弱化，超长省略 */}
       <div className="text-xs text-muted-text truncate">{label}</div>
       {/* 数值：大号等宽，tabular-nums 保证多位数字对齐；前后置单位更小且弱化，未传则不渲染 */}

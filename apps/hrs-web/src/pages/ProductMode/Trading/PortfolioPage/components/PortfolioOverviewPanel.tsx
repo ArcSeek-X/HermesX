@@ -81,7 +81,7 @@ export const PortfolioOverviewPanel: React.FC<PortfolioOverviewPanelProps> = ({
       </section>
 
       <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-        <AnimCard className="flex-col p-5" gradientBackground ordinal={4}>
+        <AnimCard className="flex-col p-5" backStyle="gradientBackground" ordinal={4}>
           <h3 className="text-sm font-semibold text-foreground mb-2">{text.drawdownMonitor}</h3>
           <div className="text-xs text-foreground-soft space-y-1">
             <div>{text.maxDrawdown}: {formatPct(risk?.drawdown?.maxDrawdownPct)}</div>
@@ -90,7 +90,7 @@ export const PortfolioOverviewPanel: React.FC<PortfolioOverviewPanelProps> = ({
           </div>
         </AnimCard>
 
-        <AnimCard className="flex-col p-5" gradientBackground ordinal={5}>
+        <AnimCard className="flex-col p-5" backStyle="gradientBackground" ordinal={5}>
           <h3 className="text-sm font-semibold text-foreground mb-2">{text.stopLossWarning}</h3>
           <div className="text-xs text-foreground-soft space-y-1">
             <div>{text.triggeredCount}: {risk?.stopLoss?.triggeredCount ?? 0}</div>
@@ -99,7 +99,7 @@ export const PortfolioOverviewPanel: React.FC<PortfolioOverviewPanelProps> = ({
           </div>
         </AnimCard>
 
-        <AnimCard className="flex-col p-5" gradientBackground ordinal={6}>
+        <AnimCard className="flex-col p-5" backStyle="gradientBackground" ordinal={6}>
           <h3 className="text-sm font-semibold text-foreground mb-2">{text.scope}</h3>
           <div className="text-xs text-foreground-soft space-y-1">
             <div>{text.accountCount}: {snapshot?.accountCount ?? 0}</div>
@@ -108,7 +108,7 @@ export const PortfolioOverviewPanel: React.FC<PortfolioOverviewPanelProps> = ({
           </div>
         </AnimCard>
 
-        <AnimCard className="flex-col p-5" gradientBackground ordinal={7}>
+        <AnimCard className="flex-col p-5" backStyle="gradientBackground" ordinal={7}>
           <h3 className="text-sm font-semibold text-foreground mb-2">{text.aiRiskSignals}</h3>
           <div className="text-xs text-foreground-soft space-y-1">
             {risk?.decisionSignalRisk?.available === false ? (

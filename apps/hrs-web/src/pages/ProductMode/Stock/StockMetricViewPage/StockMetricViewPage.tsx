@@ -110,7 +110,7 @@ const StockMetricViewPage: React.FC = () => {
       {/* 错误 / 口径提示改为浮层 Toast（见下方 useEffect），不占用页面布局空间 */}
 
       {/* 查询条件区：市场单选、股票搜索、非市场条件编辑，封装于卡片内 */}
-      <AnimCard variant="default">
+      <AnimCard>
         <StockMetricViewFilterBar metricViewModel={metricViewModel} />
       </AnimCard>
 

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] AnimCard 参数调整：`variant` 改为 `borderStyle`（默认 `default` 无边框，新增 `lightBorder` 浅灰边框，`gradient` 为渐变边框），`gradientBackground` 改为 `backStyle`（默认 `default`，`gradientBackground` 为渐变背景）；同步文档演示与调用方。
+
 - [改进] 减少 SearchConditions 编辑单个筛选项时的重复渲染，以及尺寸变化时的布局测量开销。
 
 - [新功能] SearchConditions 的 switch 条件支持 label、activeValue、inactiveValue 与 value 配置，可在开关右侧显示文案并输出字符串、数字或布尔自定义业务值，未配置时保持原有布尔语义。

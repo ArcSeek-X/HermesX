@@ -5,15 +5,29 @@
 import React from 'react';
 import { AnimCard } from '@components';
 import { AppPage } from '@components/layout/AppPage';
+import { cn } from '../../../utils/cn';
 import { useUiLanguage } from '../../../contexts/UiLanguageContext';
 import { DocsSection } from '../DocsSection';
+
+/** 示例四矩阵的行取值（borderStyle）。 */
+const borderStyleOptions = [
+  { value: 'default', label: 'default' },
+  { value: 'lightBorder', label: 'lightBorder' },
+  { value: 'gradient', label: 'gradient' },
+] as const;
+
+/** 示例四矩阵的列取值（backStyle）。 */
+const backStyleOptions = [
+  { value: 'default', label: 'default' },
+  { value: 'gradientBackground', label: 'gradientBackground' },
+] as const;
 
 /**
  * 动画卡片组件文档演示页。
  *
- * AnimCard 是统一封装的动画卡片容器：自带 rounded-lg / border / bg-card 基础样式与
- * 「淡入 + 上移」入场动画；ordinal 控制错位延迟，variant=gradient 启用渐变边框，
- * gradientBackground 叠加主题色渐变背景。
+ * AnimCard 是统一封装的动画卡片容器：自带 rounded-lg / bg-card 基础样式与
+ * 「淡入 + 上移」入场动画；ordinal 控制错位延迟，borderStyle 支持 default 无边框、
+ * lightBorder 浅灰边框与 gradient 渐变边框，backStyle=gradientBackground 叠加主题色渐变背景。
  */
 export const DocsAnimCardPage: React.FC = () => {
   const { t } = useUiLanguage();
@@ -24,8 +38,8 @@ export const DocsAnimCardPage: React.FC = () => {
         <header className="flex flex-col gap-1">
           <h1 className="text-lg font-semibold text-primary-text">{t('layout.nav.development.docsAnimCard.title')}</h1>
           <p className="text-xs text-muted">
-            统一封装的动画卡片容器（AnimCard）。自带 rounded-lg / border / bg-card 基础样式与「淡入 + 上移」入场动画；
-            ordinal 错位延迟逐个加载，支持 gradient 渐变边框与 gradientBackground 主题色渐变背景。
+            统一封装的动画卡片容器（AnimCard）。默认无边框，自带 rounded-lg / bg-card 基础样式与「淡入 + 上移」入场动画；
+            ordinal 错位延迟逐个加载，borderStyle 支持 default 无边框 / lightBorder 浅灰边框 / gradient 渐变边框，backStyle=gradientBackground 叠加主题色渐变背景。
           </p>
         </header>
 
@@ -41,59 +55,127 @@ export const DocsAnimCardPage: React.FC = () => {
           </div>
         </DocsSection>
 
-        {/* 2. 渐变边框 */}
-        <DocsSection title="示例二：渐变边框（variant=gradient）" description="gradient 变体为双层结构（外层渐变衬底 + 内层底色盖板）形成渐变描边；gradBorderAngle 控制渐变角度（默认 135°）。">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <AnimCard variant="gradient" className="flex min-h-24 flex-col justify-center gap-1 p-5">
-              <span className="text-sm font-medium text-primary-text">135°（默认）</span>
-              <span className="text-xs text-muted-text">gradBorderAngle=135</span>
-            </AnimCard>
-            <AnimCard variant="gradient" gradBorderAngle={45} className="flex min-h-24 flex-col justify-center gap-1 p-5">
-              <span className="text-sm font-medium text-primary-text">45°</span>
-              <span className="text-xs text-muted-text">gradBorderAngle=45</span>
-            </AnimCard>
-            <AnimCard variant="gradient" gradBorderAngle={270} className="flex min-h-24 flex-col justify-center gap-1 p-5">
-              <span className="text-sm font-medium text-primary-text">270°</span>
-              <span className="text-xs text-muted-text">gradBorderAngle=270</span>
-            </AnimCard>
-          </div>
-        </DocsSection>
-
-        {/* 3. 渐变背景 */}
-        <DocsSection title="示例三：渐变背景（gradientBackground）" description="gradientBackground 叠加左上角淡蓝色径向渐变 + 顶部白色线性高光，颜色随主题色（--primary）换肤。">
+        {/* 2. 浅灰边框 */}
+        <DocsSection title="示例二：浅灰边框（borderStyle=lightBorder）" description="lightBorder 使用主题 --border 的浅灰描边，适合筛选栏、面板等需要轻量分区的容器；可与 backStyle=gradientBackground 叠加。">
           <div className="grid gap-4 sm:grid-cols-2">
-            <AnimCard gradientBackground className="flex min-h-28 flex-col justify-center gap-1 p-5">
-              <span className="text-sm font-medium text-primary-text">渐变背景卡片</span>
-              <span className="text-xs text-muted-text">gradientBackground=true</span>
+            <AnimCard borderStyle="lightBorder">
+              <div className="flex min-h-28 w-full flex-col items-center justify-center gap-1 p-5 text-center">
+                <span className="text-sm font-medium text-primary-text">浅灰边框卡片</span>
+                <span className="text-xs text-muted-text">borderStyle=lightBorder</span>
+              </div>
             </AnimCard>
-            <AnimCard gradientBackground variant="gradient" className="flex min-h-28 flex-col justify-center gap-1 p-5">
-              <span className="text-sm font-medium text-primary-text">渐变背景 + 渐变边框</span>
-              <span className="text-xs text-muted-text">两者可叠加使用</span>
+            <AnimCard borderStyle="lightBorder" backStyle="gradientBackground">
+              <div className="flex h-full min-h-28 w-full flex-col items-center justify-center gap-1 p-5 text-center">
+                <span className="text-sm font-medium text-primary-text">浅灰边框 + 渐变背景</span>
+                <span className="text-xs text-muted-text">borderStyle=lightBorder，backStyle=gradientBackground</span>
+              </div>
             </AnimCard>
           </div>
         </DocsSection>
 
-        {/* 4. 网格组合 */}
-        <DocsSection title="示例四：网格布局组合" description="在 grid 容器中混合 default / gradient / gradientBackground 三种形态，ordinal 使整组卡片按顺序错位入场。">
-          <div className="grid gap-4 sm:grid-cols-4">
-            {[
-              { variant: 'default' as const, gradientBackground: false, label: 'default' },
-              { variant: 'gradient' as const, gradientBackground: false, label: 'gradient' },
-              { variant: 'default' as const, gradientBackground: true, label: 'gradientBackground' },
-              { variant: 'gradient' as const, gradientBackground: true, label: 'gradient + 背景' },
-            ].map((cfg, i) => (
-              <AnimCard
-                key={cfg.label}
-                ordinal={i}
-                variant={cfg.variant}
-                gradientBackground={cfg.gradientBackground}
-                className="flex min-h-24 items-center justify-center p-4 text-center"
-              >
-                <span className="text-xs font-medium text-primary-text">{cfg.label}</span>
-              </AnimCard>
-            ))}
+        {/* 3. 渐变边框 */}
+        <DocsSection title="示例三：渐变边框（borderStyle=gradient）" description="默认 borderStyle=default 无边框；borderStyle=gradient 为双层结构（外层渐变衬底 + 内层底色盖板）形成渐变描边，gradBorderAngle 控制渐变角度（默认 135°）。">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <AnimCard borderStyle="gradient">
+              <div className="flex min-h-24 flex-col items-center justify-center gap-1 p-5 text-center">
+                <span className="text-sm font-medium text-primary-text">135°（默认）</span>
+                <span className="text-xs text-muted-text">gradBorderAngle=135</span>
+              </div>
+            </AnimCard>
+            <AnimCard borderStyle="gradient" gradBorderAngle={45}>
+              <div className="flex min-h-24 flex-col items-center justify-center gap-1 p-5 text-center">
+                <span className="text-sm font-medium text-primary-text">45°</span>
+                <span className="text-xs text-muted-text">gradBorderAngle=45</span>
+              </div>
+            </AnimCard>
+            <AnimCard borderStyle="gradient" gradBorderAngle={270}>
+              <div className="flex min-h-24 flex-col items-center justify-center gap-1 p-5 text-center">
+                <span className="text-sm font-medium text-primary-text">270°</span>
+                <span className="text-xs text-muted-text">gradBorderAngle=270</span>
+              </div>
+            </AnimCard>
           </div>
         </DocsSection>
+
+        {/* 4. 渐变背景 */}
+        <DocsSection title="示例四：渐变背景（backStyle=gradientBackground）" description="backStyle=gradientBackground 叠加左上角淡蓝色径向渐变 + 顶部白色线性高光，颜色随主题色（--primary）换肤。">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <AnimCard backStyle="gradientBackground">
+              <div className="flex min-h-28 w-full flex-col items-center justify-center gap-1 p-5 text-center">
+                <span className="text-sm font-medium text-primary-text">渐变背景卡片</span>
+                <span className="text-xs text-muted-text">backStyle=gradientBackground</span>
+              </div>
+            </AnimCard>
+            <AnimCard backStyle="gradientBackground" borderStyle="gradient">
+              <div className="flex min-h-28 flex-col items-center justify-center gap-1 p-5 text-center">
+                <span className="text-sm font-medium text-primary-text">渐变背景 + 渐变边框</span>
+                <span className="text-xs text-muted-text">两者可叠加使用</span>
+              </div>
+            </AnimCard>
+          </div>
+        </DocsSection>
+
+        {/* 5. 网格组合 */}
+        <DocsSection title="示例五：borderStyle × backStyle 组合矩阵" description="纵轴为 borderStyle，横轴为 backStyle，交叉处即两者的组合效果；ordinal 使整组卡片按顺序错位入场。">
+          <div className="overflow-x-auto">
+            <div className="grid min-w-[560px] grid-cols-[8rem_1fr_1fr] items-stretch overflow-hidden rounded-lg border border-subtle">
+              {/* 左上角用对角线区分两个轴：右上为横轴 backStyle，左下为纵轴 borderStyle */}
+              <div className="relative min-h-14 border-r border-b border-subtle">
+                <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+                  <line x1="0" y1="0" x2="100%" y2="100%" stroke="hsl(var(--border-subtle-raw) / 0.12)" strokeWidth="1" />
+                </svg>
+                <span className="absolute right-2 top-1.5 text-xs text-muted-text">backStyle</span>
+                <span className="absolute bottom-1.5 left-2 text-xs text-muted-text">borderStyle</span>
+              </div>
+              {backStyleOptions.map((backOption, columnIndex) => (
+                <div
+                  key={backOption.value}
+                  className={cn(
+                    'flex min-h-14 items-center justify-center border-subtle p-2 text-xs font-medium text-primary-text',
+                    columnIndex < backStyleOptions.length - 1 ? 'border-r border-b' : 'border-b',
+                  )}
+                >
+                  {backOption.label}
+                </div>
+              ))}
+              {borderStyleOptions.map((borderOption, rowIndex) => (
+                <React.Fragment key={borderOption.value}>
+                  <div
+                    className={cn(
+                      'flex items-center justify-center border-r border-subtle p-2 text-center text-xs font-medium text-primary-text',
+                      rowIndex < borderStyleOptions.length - 1 && 'border-b',
+                    )}
+                  >
+                    {borderOption.label}
+                  </div>
+                  {backStyleOptions.map((backOption, columnIndex) => (
+                    <div
+                      key={backOption.value}
+                      className={cn(
+                        'border-subtle p-3',
+                        columnIndex < backStyleOptions.length - 1 && 'border-r',
+                        rowIndex < borderStyleOptions.length - 1 && 'border-b',
+                      )}
+                    >
+                      <AnimCard
+                        className="h-full w-full"
+                        ordinal={rowIndex * backStyleOptions.length + columnIndex}
+                        borderStyle={borderOption.value}
+                        backStyle={backOption.value}
+                      >
+                        <div className="flex h-full w-full min-h-24 flex-col items-center justify-center gap-1 p-4 text-center">
+                          <span className="text-xs font-medium text-primary-text">{borderOption.label}</span>
+                          <span className="text-xs text-muted-text">+ {backOption.label}</span>
+                        </div>
+                      </AnimCard>
+                    </div>
+                  ))}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        </DocsSection>
+
       </div>
     </AppPage>
   );

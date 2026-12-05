@@ -115,7 +115,7 @@ export default function IndexCard({ index, ordinal = 0 }: IndexCardProps) {
   const a50QuoteBadge = formatA50QuoteBadge(idx);
 
   return (
-    <AnimCard ordinal={ordinal} gradientBackground className="hrs-index-card">
+    <AnimCard ordinal={ordinal} backStyle="gradientBackground" className="hrs-index-card">
       {/* 内容层置于 ::before 渐变之上，避免被 bg-card 遮盖 */}
       <div className="relative z-10 flex flex-col justify-between p-4 h-full">
         {/* 指数名称；A50 卡片右侧标注当前行情来源与时间 */}

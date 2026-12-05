@@ -61,7 +61,7 @@ export function MarketStatCard({ title, titleClassName, value, valueKey, valueCl
   // 未传时字符串值用自身文本，JSX 值用固定标识（避免对 React 元素 JSON.stringify 触发循环引用崩溃）
   const animatedKey = valueKey ?? (typeof value === 'string' ? value : '__jsx-value__');
   return (
-    <AnimCard ordinal={ordinal} gradientBackground className="hrs-index-card">
+    <AnimCard ordinal={ordinal} backStyle="gradientBackground" className="hrs-index-card">
       {/* 内容层抬升到 ::before 之上，避免渐变被 bg-card 背景遮盖 */}
       <div className="relative z-10 flex flex-col p-4 h-full">
         <div className={titleClassName ?? 'text-xs text-muted-text'}>{title}</div>
