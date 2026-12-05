@@ -40,7 +40,7 @@ it('uses business-oriented fields and keeps live filters separate from submitted
     { fieldLabel: '关注国家/市场', selectionMode: 'single', groupBy: 'flattening', option: countryOptions.slice(0, 4) },
   ]);
   expect(new Set(searchDemoConditionsData.map(searchFieldData => searchFieldData.formType))).toEqual(new Set([
-    'text', 'stockSearch', 'numberField', 'datetime', 'datetimeRange', 'select', 'checkbox', 'radio', 'countryMarketSelect',
+    'text', 'stockSearch', 'numberField', 'datetime', 'datetimeRange', 'select', 'checkbox', 'radio', 'countryMarketSelect', 'switch',
   ]));
   expect(searchDemoConditionsData[0]).toMatchObject({ fieldName: 'keyword', fieldLabel: '关键字', formType: 'text' });
   expect(searchDemoConditionsData.some(searchFieldData => searchFieldData.fieldName === 'count')).toBe(false);

@@ -12,6 +12,7 @@ import { HrsInput } from '@components/basic/HrsInput';
 import { HrsSelect } from '@components/basic/HrsSelect';
 import { HrsCheckbox } from '@components/basic/HrsCheckbox';
 import { HrsRadio } from '@components/basic/HrsRadio';
+import { HrsSwitch } from '@components/basic/HrsSwitch';
 import { HrsDatePicker } from '@components/basic/HrsDatePicker';
 import { HrsDateRangePicker } from '@components/basic/HrsDateRangePicker';
 import { querySearchOptionValueFn, querySearchSelectionFn } from './utils/searchConditionUtils';
@@ -54,7 +55,7 @@ export function SearchConditionControl({ conditionData, size, valueData, isDisab
       aria-hidden={isSearchHiddenState || undefined}
       inert={isSearchHiddenState}
       className="min-w-0 max-w-full shrink-0 [&>div]:!w-full [&_input]:min-w-0"
-      style={{ width: width ?? (formType === 'checkbox' || formType === 'radio' ? 'auto' : 200) }}>
+      style={{ width: width ?? (formType === 'checkbox' || formType === 'radio' || formType === 'switch' ? 'auto' : 200) }}>
       <TextField className="flex min-w-0 flex-col gap-0 [&>div]:!w-full">
         {fieldLabel && <Label id={searchLabelIdCode} data-search-field-label className="mb-1 text-xs leading-4 text-foreground-soft">{fieldLabel}</Label>}
         <SearchConditionInput conditionData={conditionData} size={size} valueData={valueData} isDisabledState={isDisabledState}
@@ -203,6 +204,28 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
           onChange={searchValueData => {
             if (typeof searchValueData === 'boolean') onChangeFn(searchValueData);
           }} />
+      </div>
+    );
+  }
+
+  // 开关支持自定义绑定值：直接透传 activeValue/inactiveValue，HrsSwitch 回传的即业务值。
+  if (conditionData.formType === 'switch') {
+    const isSelectedState = valueData !== undefined
+      ? Object.is(valueData, conditionData.activeValue ?? true)
+      : conditionData.value !== undefined && Object.is(conditionData.value, conditionData.activeValue ?? true);
+    return (
+      <div className={`flex items-center ${CHOICE_ROW_HEIGHT_CLASSES[size]}`}>
+        <HrsSwitch
+          value={isSelectedState ? (conditionData.activeValue ?? true) : (conditionData.inactiveValue ?? false)}
+          activeValue={conditionData.activeValue}
+          inactiveValue={conditionData.inactiveValue}
+          label={conditionData.label}
+          size={size}
+          name={fieldName}
+          isDisabled={isControlDisabledState}
+          aria-label={labelIdCode || conditionData.label ? undefined : fieldName}
+          aria-labelledby={labelIdCode}
+          onChange={searchValueData => onChangeFn(searchValueData)} />
       </div>
     );
   }

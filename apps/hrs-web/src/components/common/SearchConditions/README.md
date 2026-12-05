@@ -103,13 +103,14 @@ export function DictSearchExample() {
 | `checkbox`，不传 `option` | `HrsCheckbox` | `EQUAL` | `true` / `false` | 无专用配置；初始未操作不输出 |
 | `checkbox`，传入 `option` | `HrsCheckbox` 多选组 | `IN` | 选项原始值数组 | 必填 `option`；可选 `min` / `max` 限制勾选数量 |
 | `radio` | `HrsRadio` 单选组 | `EQUAL` | 选项原始值，字符串或数字 | 必填 `option`；固定横向排列，尺寸随筛选器设置 |
+| `switch` | `HrsSwitch` | `EQUAL` | 自定义值或 `true` / `false` | 可选 `label` / `activeValue` / `inactiveValue` / `value`；未操作不输出 |
 | `countryMarketSelect`，单选 | `CountryMarketSelect` | `EQUAL` | 单个 `countryMarketId` 字符串 | 必填 `option`；`selectionMode` 默认 `single`；可选 `groupBy` |
 | `countryMarketSelect`，多选 | `CountryMarketSelect` | `IN` | `countryMarketId` 字符串数组 | 必填 `option`；`selectionMode: "multiple"`；可选 `groupBy` |
 | `stockSearch` | `StockSearch` | `EQUAL` | 候选股票的显示代码，如 `600519`，或手工输入的字符串 | 无专用配置 |
 
 股票搜索支持按名称或代码找候选。选中候选后，输入框显示股票名称和规范代码，筛选条件使用股票的显示代码。股票框内的回车用于确认候选，点击查询提交整组条件。清空股票框或重置表单后，股票字段从 `filterList` 移除。
 
-数字输入统一使用 `numberField`，当前不支持 `formType: "number"`。checkbox 与 checkbox 多选组使用同一 `formType`，通过是否传入 `option` 区分；即使传入空数组，也保持多选组语义，不生成布尔勾选框。
+数字输入统一使用 `numberField`，当前不支持 `formType: "number"`。checkbox 与 checkbox 多选组使用同一 `formType`，通过是否传入 `option` 区分；即使传入空数组，也保持多选组语义，不生成布尔勾选框。`switch` 默认与布尔复选框一致：打开输出 `true`，关闭输出 `false`；配置 `activeValue` / `inactiveValue` 后输出对应的业务值（支持字符串、数字、布尔），`value` 只控制初始选中态，未操作时仍不进入 `filterList`。`switch` 的 `label` 显示在开关右侧，与上方 `fieldLabel` 可同时出现。
 
 `datetime` / `datetimeRange` 使用基础层的日期选择器，绑定值固定为 `yyyy-MM-dd` 字符串，筛选器不暴露 `format` / `valueFormat` 配置；清除后控件回传空，字段不再进入 `filterList`。两类日期控件填满外层单项宽度，`datetimeRange` 因含起止两个输入建议配置 `width: 320`。
 

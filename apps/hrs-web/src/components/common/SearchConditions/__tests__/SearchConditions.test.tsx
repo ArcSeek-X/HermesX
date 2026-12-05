@@ -77,6 +77,53 @@ it('supports boolean checkboxes and radios, preserving false, numeric zero and r
   expect(onQueryFn).toHaveBeenLastCalledWith([]);
 });
 
+it('emits boolean values from switch conditions', () => {
+  const onQueryFn = vi.fn();
+  const onChangeFn = vi.fn();
+  render(<SearchConditions onQueryFn={onQueryFn} onChangeFn={onChangeFn} conditionsData={[
+    { fieldName: 'onlyFavorites', fieldLabel: '仅自选', formType: 'switch' },
+  ]} />);
+  fireEvent.click(screen.getByRole('button', { name: '查询' }));
+  expect(onQueryFn).toHaveBeenLastCalledWith([]);
+
+  fireEvent.click(screen.getByRole('switch', { name: '仅自选' }));
+  expect(onChangeFn).toHaveBeenLastCalledWith([{ fieldName: 'onlyFavorites', comparison: 'EQUAL', fieldValue: true }]);
+  expect(screen.getByRole('switch', { name: '仅自选' })).toBeChecked();
+
+  fireEvent.click(screen.getByRole('switch', { name: '仅自选' }));
+  fireEvent.click(screen.getByRole('button', { name: '查询' }));
+  expect(onQueryFn).toHaveBeenLastCalledWith([{ fieldName: 'onlyFavorites', comparison: 'EQUAL', fieldValue: false }]);
+});
+
+it('supports switch labels and custom on/off values with an initial selected state', () => {
+  const onQueryFn = vi.fn();
+  const onChangeFn = vi.fn();
+  render(<SearchConditions onQueryFn={onQueryFn} onChangeFn={onChangeFn} conditionsData={[
+    {
+      fieldName: 'agreement', fieldLabel: '协议确认', formType: 'switch',
+      label: '我已阅读并同意《用户协议》', activeValue: 1, inactiveValue: 0, value: 1,
+    },
+  ]} />);
+  expect(screen.getByText('协议确认')).toBeInTheDocument();
+  expect(screen.getByText('我已阅读并同意《用户协议》')).toBeInTheDocument();
+  const searchSwitchData = screen.getByRole('switch', { name: '协议确认' });
+  expect(searchSwitchData).toBeChecked();
+  fireEvent.click(screen.getByRole('button', { name: '查询' }));
+  expect(onQueryFn).toHaveBeenLastCalledWith([]);
+
+  fireEvent.click(searchSwitchData);
+  expect(onChangeFn).toHaveBeenLastCalledWith([{ fieldName: 'agreement', comparison: 'EQUAL', fieldValue: 0 }]);
+  expect(searchSwitchData).not.toBeChecked();
+  fireEvent.click(screen.getByRole('button', { name: '查询' }));
+  expect(onQueryFn).toHaveBeenLastCalledWith([{ fieldName: 'agreement', comparison: 'EQUAL', fieldValue: 0 }]);
+
+  fireEvent.click(searchSwitchData);
+  expect(onChangeFn).toHaveBeenLastCalledWith([{ fieldName: 'agreement', comparison: 'EQUAL', fieldValue: 1 }]);
+  fireEvent.click(screen.getByRole('button', { name: '重置' }));
+  expect(searchSwitchData).toBeChecked();
+  expect(onQueryFn).toHaveBeenLastCalledWith([]);
+});
+
 it('emits typed IN arrays from checkbox groups and removes empty selections', () => {
   const onQueryFn = vi.fn();
   render(<SearchConditions onQueryFn={onQueryFn} conditionsData={[

@@ -42,4 +42,8 @@ export const buildSearchDemoConditions = (countryOptions: CountryMarketOptionDef
       { value: '', label: '全部' }, { value: 'scheduled', label: '定时分析' }, { value: 'manual', label: '手动分析' }, { value: 'import', label: '外部导入', isDisabled: true },
     ]
   },
+  {
+    fieldName: 'onlyFavorites', fieldLabel: '是否自选股', formType: 'switch',
+    label: '开启只筛选自选股', activeValue: 'on', inactiveValue: 'off', value: 'off',
+  },
 ];

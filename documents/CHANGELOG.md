@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [新功能] SearchConditions 的 switch 条件支持 label、activeValue、inactiveValue 与 value 配置，可在开关右侧显示文案并输出字符串、数字或布尔自定义业务值，未配置时保持原有布尔语义。
+
 - [改进] 统一 HrsRadio、HrsCheckbox 与 HrsSwitch 的 label 尺寸映射：xs/sm 使用 text-xs，md/lg 使用 text-sm，使三者的标签字号在各档位保持一致。
 
 - [改进] 统一输入框、数字输入、日期和日期范围选择、下拉选择及股票搜索的表单反馈。悬停时改变背景和阴影，聚焦或展开时显示主题色边框。

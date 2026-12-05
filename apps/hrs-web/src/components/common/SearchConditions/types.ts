@@ -58,6 +58,18 @@ export type SearchConditionDef = {
     | { formType: 'checkbox'; option?: never }
     | { formType: 'checkbox'; option: SearchOptionDef[]; min?: number; max?: number }
     | { formType: 'radio'; option: SearchOptionDef[] }
+    // 开关支持自定义绑定值：label 显示在开关右侧，未配置开/关值时保持布尔语义。
+    | {
+        formType: 'switch';
+        /** 开关右侧的内联标签，与上方 fieldLabel 独立，可同时显示。 */
+        label?: string;
+        /** 打开时输出的值，默认 true。 */
+        activeValue?: boolean | string | number;
+        /** 关闭时输出的值，默认 false。 */
+        inactiveValue?: boolean | string | number;
+        /** 初始选中态对应的绑定值；只影响控件显示，条件输出仍以用户操作后的草稿为准。 */
+        value?: boolean | string | number;
+      }
     | { formType: 'countryMarketSelect'; option: CountryMarketOptionDef[]; selectionMode?: 'single' | 'multiple'; groupBy?: 'A-Z' | 'flattening' }
   );
 
