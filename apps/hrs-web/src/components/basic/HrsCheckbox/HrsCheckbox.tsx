@@ -54,6 +54,7 @@
 import React, { useMemo, useState } from 'react';
 import { Checkbox as HeroCheckbox, Description, FieldError, type CheckboxRootProps } from '@heroui/react';
 import { cn } from '../../../utils/cn';
+import { FORM_OPTION_LABEL_SIZE } from '../../config/formSize';
 import {
     ROOT_BASE_STYLES,
     CONTENT_BASE_STYLES,
@@ -64,7 +65,6 @@ import {
     ERROR_STYLES,
     CONTROL_SIZE_STYLES,
     INDICATOR_SIZE_STYLES,
-    LABEL_SIZE_STYLES,
     ORIENTATION_STYLES,
     type HrsCheckboxSize,
     type HrsCheckboxOrientation,
@@ -302,7 +302,7 @@ export const HrsCheckbox: React.FC<HrsCheckboxProps> = ({
     const renderLabel = (content: React.ReactNode): React.ReactNode => (
         <span
             data-slot="label"
-            className={cn(LABEL_BASE_STYLES, LABEL_SIZE_STYLES[size], labelClassName)}
+            className={cn(LABEL_BASE_STYLES, FORM_OPTION_LABEL_SIZE[size], labelClassName)}
         >
             {content}
         </span>

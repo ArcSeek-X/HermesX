@@ -16,7 +16,7 @@ import {
   type RadioProps,
 } from '@heroui/react';
 import { cn } from '../../../utils/cn';
-import type { FormSize } from '../../config/formSize';
+import { FORM_OPTION_LABEL_SIZE, type FormSize } from '../../config/formSize';
 
 /** 单选组尺寸档位，同时缩放圆形控件、白色小圆与文案。 */
 export type HrsRadioSize = FormSize;
@@ -35,14 +35,6 @@ const DOT_SIZE_STYLES: Record<HrsRadioSize, string> = {
   md: '!size-3',
   lg: '!size-3.5',
 };
-/** 各尺寸档位对应的文案字号。 */
-const LABEL_SIZE_STYLES: Record<HrsRadioSize, string> = {
-  xs: 'text-[11px]',
-  sm: 'text-[12px]',
-  md: 'text-[14px]',
-  lg: 'text-[16px]',
-};
-
 /** 选项可点击区域基础样式：圆形控件与文案间距。 */
 const CONTENT_BASE_STYLES = 'hrs-radio-content items-center gap-2';
 /** 圆形控件基础样式：未选中为白色，悬停使用 HeroUI 的 field-hover，选中为主题色实底。 */
@@ -150,7 +142,7 @@ export const HrsRadio: React.FC<HrsRadioProps> = ({
     onChange={onChange}
     className={cn('hrs-radio-group !flex-col !gap-2', className)}
   >
-    {label ? <Label className={cn(LABEL_SIZE_STYLES[size], 'text-foreground')}>{label}</Label> : null}
+    {label ? <Label className={cn(FORM_OPTION_LABEL_SIZE[size], 'text-foreground')}>{label}</Label> : null}
     {description ? <Description className={DESCRIPTION_STYLES}>{description}</Description> : null}
 
     <div
@@ -184,7 +176,7 @@ export const HrsRadio: React.FC<HrsRadioProps> = ({
                   <span className={cn(DOT_BASE_STYLES, DOT_SIZE_STYLES[size])} />
                 </Radio.Indicator>
               </Radio.Control>
-              <span className={cn(LABEL_BASE_STYLES, LABEL_SIZE_STYLES[size], labelClassName)}>{optionLabel}</span>
+              <span className={cn(LABEL_BASE_STYLES, FORM_OPTION_LABEL_SIZE[size], labelClassName)}>{optionLabel}</span>
             </Radio.Content>
             {optionErrorMessage ? (
               <span className={ERROR_STYLES}>{optionErrorMessage}</span>

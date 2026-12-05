@@ -36,14 +36,6 @@ export const INDICATOR_SIZE_STYLES: Record<HrsCheckboxSize, string> = {
     lg: 'size-3.5',
 };
 
-/** 各尺寸档位对应的文案字号 */
-export const LABEL_SIZE_STYLES: Record<HrsCheckboxSize, string> = {
-    xs: 'text-[11px]',
-    sm: 'text-xs',
-    md: 'text-sm',
-    lg: 'text-base',
-};
-
 /** 多选组各排列方向的容器布局 */
 export const ORIENTATION_STYLES: Record<HrsCheckboxOrientation, string> = {
     vertical: 'flex-col gap-2',

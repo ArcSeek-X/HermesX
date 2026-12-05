@@ -91,10 +91,10 @@
 
 | `size` | 方框边长 | 指示器边长 | 文案字号类 |
 | --- | --- | --- | --- |
-| `xs` | 12px（size-3） | 8px（size-2） | `text-[11px]` |
+| `xs` | 12px（size-3） | 8px（size-2） | `text-xs` |
 | `sm` | 14px（size-3.5） | 10px（size-2.5） | `text-xs` |
 | `md`（默认） | 16px（size-4） | 12px（size-3） | `text-sm` |
-| `lg` | 20px（size-5） | 14px（size-3.5） | `text-base` |
+| `lg` | 20px（size-5） | 14px（size-3.5） | `text-sm` |
 
 像素值按默认 spacing 换算，字号以项目主题实际配置为准。控件使用小圆角，选中底色使用 primary；默认勾选/半选图标使用白色。横排允许换行，纵排为 flex-col。
 

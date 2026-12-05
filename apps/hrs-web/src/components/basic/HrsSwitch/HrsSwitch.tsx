@@ -14,7 +14,7 @@ import {
   type SwitchRootProps,
 } from '@heroui/react';
 import { cn } from '../../../utils/cn';
-import type { FormSize } from '../../config/formSize';
+import { FORM_OPTION_LABEL_SIZE, type FormSize } from '../../config/formSize';
 
 /** 开关尺寸档位，复用表单控件共用尺寸；xs 为项目扩展档位。 */
 export type HrsSwitchSize = FormSize;
@@ -24,19 +24,17 @@ const SWITCH_SIZE_STYLES: Record<HrsSwitchSize, {
   heroSize: NonNullable<SwitchRootProps['size']>;
   control?: string;
   thumb?: string;
-  label: string;
   messagePadding: string;
 }> = {
   xs: {
     heroSize: 'sm',
     control: '!h-3.5 !w-7',
     thumb: '!h-2.5 !w-3.5 ![--switch-thumb-offset:calc(100%-0.875rem-var(--spacing))]',
-    label: 'text-xs',
     messagePadding: 'ps-9',
   },
-  sm: { heroSize: 'sm', label: 'text-xs', messagePadding: 'ps-10' },
-  md: { heroSize: 'md', label: 'text-sm', messagePadding: 'ps-12' },
-  lg: { heroSize: 'lg', label: 'text-sm', messagePadding: 'ps-14' },
+  sm: { heroSize: 'sm', messagePadding: 'ps-10' },
+  md: { heroSize: 'md', messagePadding: 'ps-12' },
+  lg: { heroSize: 'lg', messagePadding: 'ps-14' },
 };
 /**
  * 开关绑定值的类型：布尔、字符串或数字。
@@ -178,7 +176,7 @@ export const HrsSwitch = <TValue extends HrsSwitchValue = boolean,>({
         <Label
           className={cn(
             'hrs-switch-label cursor-[inherit] text-foreground select-none',
-            sizeStyles.label,
+            FORM_OPTION_LABEL_SIZE[size],
             labelClassName,
           )}>
           {label}
