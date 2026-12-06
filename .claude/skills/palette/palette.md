@@ -74,3 +74,4 @@
 - 本文件是**预览/文档工具**，与 `palette.css` 非自动同步；若源文件增删/修改变量或含义，需同步更新 HTML 内联变量块与 `VARS`/`HEROUI` 数据数组。
 - HeroUI 深色调取值取自其默认主题 `themes/default/variables.css`，若团队锁定不同版本需微调 `HEROUI` 数组的 light/dark 值。
 - 纯静态 HTML，交付时说明用浏览器直接打开 `apps/hrs-web/src/style/palette-viewer.html` 验证；无需 dev server。
+
