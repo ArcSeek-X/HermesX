@@ -152,7 +152,7 @@ export const navZh = {
   'layout.nav.development.docsInput.title': '输入框', // 输入框组件文档导航项
   'layout.nav.development.docsInput.description': 'Input 通用表单输入组件演示与用法', // 输入框导航项描述
   'layout.nav.development.docsTextArea.title': '文本域', // 文本域组件文档导航项
-  'layout.nav.development.docsTextArea.description': 'TextArea 多行文本输入组件演示与用法', // 文本域导航项描述
+  'layout.nav.development.docsTextArea.description': 'HrsTextArea 多行文本输入组件演示与用法', // 文本域导航项描述
   'layout.nav.development.docsNumberField.title': '数字输入框', // 数字输入框组件文档导航项
   'layout.nav.development.docsNumberField.description': 'NumberField 数字输入组件演示与用法', // 数字输入框导航项描述
   'layout.nav.development.docsCountryMarketSelect.title': '国家/市场选择', // 国家/市场选择组件文档导航项

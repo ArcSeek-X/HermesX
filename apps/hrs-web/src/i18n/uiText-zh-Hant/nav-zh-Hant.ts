@@ -147,7 +147,7 @@ export const navZhHant = {
   'layout.nav.development.docsInput.title': '輸入框', // 輸入框組件文檔導航項
   'layout.nav.development.docsInput.description': 'Input 通用表單輸入組件演示與用法', // 輸入框導航項描述
   'layout.nav.development.docsTextArea.title': '文本域', // 文本域組件文檔導航項
-  'layout.nav.development.docsTextArea.description': 'TextArea 多行文本輸入組件演示與用法', // 文本域導航項描述
+  'layout.nav.development.docsTextArea.description': 'HrsTextArea 多行文本輸入組件演示與用法', // 文本域導航項描述
   'layout.nav.development.docsNumberField.title': '數字輸入框', // 數字輸入框組件文檔導航項
   'layout.nav.development.docsNumberField.description': 'NumberField 數字輸入組件演示與用法', // 數字輸入框導航項描述
   'layout.nav.development.docsCountryMarketSelect.title': '國家/市場選擇', // 國家/市場選擇組件文檔導航項

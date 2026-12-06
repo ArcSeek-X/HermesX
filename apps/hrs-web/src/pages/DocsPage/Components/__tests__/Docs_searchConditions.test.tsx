@@ -40,7 +40,7 @@ it('uses business-oriented fields and keeps live filters separate from submitted
     { fieldLabel: '关注国家/市场', selectionMode: 'single', groupBy: 'flattening', option: countryOptions.slice(0, 4) },
   ]);
   expect(new Set(searchDemoConditionsData.map(searchFieldData => searchFieldData.formType))).toEqual(new Set([
-    'text', 'stockSearch', 'numberField', 'datetime', 'datetimeRange', 'select', 'checkbox', 'radio', 'countryMarketSelect', 'switch',
+    'text', 'textarea', 'stockSearch', 'numberField', 'datetime', 'datetimeRange', 'select', 'checkbox', 'radio', 'countryMarketSelect', 'switch',
   ]));
   expect(searchDemoConditionsData[0]).toMatchObject({ fieldName: 'keyword', fieldLabel: '关键字', formType: 'text' });
   expect(searchDemoConditionsData.some(searchFieldData => searchFieldData.fieldName === 'count')).toBe(false);
@@ -57,6 +57,10 @@ it('uses business-oriented fields and keeps live filters separate from submitted
   const keywordInput = screen.getByRole('textbox', { name: '关键字' });
   const stockCodeInput = screen.getByRole('combobox', { name: '股票代码' });
   expect(stockCodeInput.compareDocumentPosition(keywordInput) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  const reportRemarkInput = screen.getByRole('textbox', { name: '报告备注' });
+  expect(reportRemarkInput).toHaveAttribute('rows', '1');
+  expect(reportRemarkInput).toHaveAttribute('maxlength', '30');
+  fireEvent.change(reportRemarkInput, { target: { value: '  盈利预期  ' } });
   fireEvent.change(keywordInput, { target: { value: '  年度报告  ' } });
   expect(searchDraftRegionData).toHaveTextContent(/"fieldName":\s*"keyword"/);
   expect(searchDraftRegionData).toHaveTextContent(/"fieldValue":\s*"年度报告"/);
@@ -78,6 +82,7 @@ it('uses business-oriented fields and keeps live filters separate from submitted
   const searchFilterRegionData = screen.getByRole('region', { name: '分析报告筛选器' });
   fireEvent.click(within(searchFilterRegionData).getByRole('button', { name: '查询' }));
   expect(searchSubmittedRegionData).toHaveTextContent(/"fieldValue":\s*"AAPL"/);
+  expect(searchSubmittedRegionData).toHaveTextContent(/"fieldName":\s*"reportRemark",\s*"comparison":\s*"LIKE",\s*"fieldValue":\s*"盈利预期"/);
 
   fireEvent.change(stockCodeInput, { target: { value: '茅台' } });
   fireEvent.click(await screen.findByRole('option', { name: /贵州茅台/ }));

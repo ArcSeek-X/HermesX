@@ -31,7 +31,7 @@ function isEmptySearchValueFn(searchValueData: SearchValueDef | undefined): bool
  * @returns 文本为LIKE，多选为IN，其余为EQUAL
  */
 function querySearchComparisonFn(searchConditionData: SearchConditionDef): SearchFilterDef['comparison'] {
-  if (searchConditionData.formType === 'text') return 'LIKE';
+  if (searchConditionData.formType === 'text' || searchConditionData.formType === 'textarea') return 'LIKE';
   if (isMultipleSearchConditionFn(searchConditionData)) return 'IN';
   return 'EQUAL';
 }

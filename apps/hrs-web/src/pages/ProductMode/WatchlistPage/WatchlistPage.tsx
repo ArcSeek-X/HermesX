@@ -8,7 +8,7 @@ import { useMemo, useState, useCallback, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Plus } from 'lucide-react';
 import { useWatchlistManager } from '../../../hooks/useWatchlistManager';
-import { Modal, InlineToast, HrsButton, HrsInput, TextArea, HrsSelect, AnimCard } from '@components';
+import { Modal, InlineToast, HrsButton, HrsInput, HrsTextArea, HrsSelect, AnimCard } from '@components';
 import { AppPage } from '@components/layout/AppPage';
 import { StockSearch } from '@components/common/StockSearch/StockSearch';
 import WatchlistGroupPanel from './components/WatchlistGroupPanel';
@@ -225,7 +225,7 @@ const WatchlistPage: React.FC = () => {
             </TextField>
             <TextField className="w-full">
               <label className="text-sm font-medium text-text">分类描述</label>
-              <TextArea
+              <HrsTextArea
                 className="w-full"
                 value={stockNoteDraft}
                 onChange={(e) => setStockNoteDraft(e.target.value)}

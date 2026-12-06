@@ -82,7 +82,7 @@
 | 页面外壳 | components/layout/AppPage.tsx、PageLayout/PageHeader.tsx | 通过子路径引入布局组件 |
 | 树表及分页 | components/basic/Table、components/basic/Pagination | 复用Table的pagination受控接口，底部只渲染一个分页器，隐藏统计和说明文字 |
 | 按钮 | HrsButton | 新增、查询、重置、行内操作和表格工具栏 |
-| 表单 | HrsInput、HrsNumberField、HrsSelect、Switch、TextArea | 备注复用TextArea；原生form仅承担提交语义，不引入另一套表单UI |
+| 表单 | HrsInput、HrsNumberField、HrsSelect、Switch、HrsTextArea | 备注复用 HrsTextArea；原生form仅承担提交语义，不引入另一套表单UI |
 | 弹窗 | Modal | 编辑、删除及未保存关闭确认，不用window.confirm |
 | 展示反馈 | Card、Chip/Badge、Loading、EmptyState、InlineToast、showToast | 按实际导出路径使用 |
 | 图标 | 已有lucide-react图标 | 图标按钮提供可访问名称，不新增依赖 |

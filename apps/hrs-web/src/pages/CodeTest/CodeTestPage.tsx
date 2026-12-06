@@ -4,7 +4,7 @@
 
 import React from "react";
 import { Fragment, useState } from 'react';
-import { InlineToast, HrsInput, HrsButton, Modal, Chip, TextArea, HrsSelect, type HrsSelectOptionDef, type HrsSelectSectionDef, HrsDrawer, type HrsDrawerPlacement, type HrsDrawerSize, type HrsDrawerVariant, HrsCheckbox, type HrsCheckboxSize, showToast, type ToastPlacement, type ToastVariant } from '@components';
+import { InlineToast, HrsInput, HrsButton, Modal, Chip, HrsTextArea, HrsSelect, type HrsSelectOptionDef, type HrsSelectSectionDef, HrsDrawer, type HrsDrawerPlacement, type HrsDrawerSize, type HrsDrawerVariant, HrsCheckbox, type HrsCheckboxSize, showToast, type ToastPlacement, type ToastVariant } from '@components';
 import { AppPage } from '@components/layout/AppPage';
 import { type ParsedApiError } from '@/api/error/error';
 import { type Key } from '@heroui/react';
@@ -147,7 +147,7 @@ const inlineTipSamples: {
 const CodeTestPage: React.FC = () => {
     // 三个尺寸的输入框共享同一受控值，便于对比 size 参数的视觉效果。
     const [previewGroupName] = useState('');
-    const [memoText, setMemoText] = useState('这是一段初始的多行文本内容，用于演示 TextArea 的受控用法。');
+    const [memoText, setMemoText] = useState('这是一段初始的多行文本内容，用于演示 HrsTextArea 的受控用法。');
     const [isOpen, setIsOpen] = useState(false);
     // HrsSelect 演示：基础受控单选（共享同一状态，用于对比各尺寸）
     const [selectMarket, setSelectMarket] = useState<Key | null>('a');
@@ -675,47 +675,42 @@ const CodeTestPage: React.FC = () => {
 
 
 
-            {/* ============ TextArea 多行文本输入组件演示 ============ */}
+            {/* ============ HrsTextArea 多行文本输入组件演示 ============ */}
             <div className="flex flex-col gap-4 rounded-lg border border-border/70 bg-card/75 p-6">
-                <h3 className="text-sm font-medium text-primary-text">TextArea（多行文本输入）组件演示</h3>
+                <h3 className="text-sm font-medium text-primary-text">HrsTextArea（多行文本输入）组件演示</h3>
                 <p className="text-xs text-muted">
-                    基于 HeroUI TextArea 封装，支持 xs/sm/md/lg 四档尺寸与 primary/secondary 两种变体，
-                    下方演示受控用法（共享同一状态）及不同尺寸、变体的视觉效果。
+                    基于 HeroUI TextArea 封装，支持 xs/sm/md/lg 四档尺寸。下方演示受控用法、禁用和只读状态。
                 </p>
 
                 {/* 受控 + 不同尺寸 */}
                 <div className="flex flex-col gap-3">
                     <div className="flex flex-col gap-1">
                         <span className="text-xs text-secondary-text">size=&quot;xs&quot;（受控，当前 {memoText.length} 字）</span>
-                        <TextArea size="xs" value={memoText} onChange={(e) => setMemoText(e.target.value)} placeholder="超紧凑尺寸" />
+                        <HrsTextArea size="xs" value={memoText} onChange={(e) => setMemoText(e.target.value)} placeholder="超紧凑尺寸" />
                     </div>
                     <div className="flex flex-col gap-1">
                         <span className="text-xs text-secondary-text">size=&quot;sm&quot;</span>
-                        <TextArea size="sm" value={memoText} onChange={(e) => setMemoText(e.target.value)} placeholder="默认尺寸" />
+                        <HrsTextArea size="sm" value={memoText} onChange={(e) => setMemoText(e.target.value)} placeholder="默认尺寸" />
                     </div>
                     <div className="flex flex-col gap-1">
                         <span className="text-xs text-secondary-text">size=&quot;md&quot;</span>
-                        <TextArea size="md" value={memoText} onChange={(e) => setMemoText(e.target.value)} placeholder="中等尺寸" />
+                        <HrsTextArea size="md" value={memoText} onChange={(e) => setMemoText(e.target.value)} placeholder="中等尺寸" />
                     </div>
                     <div className="flex flex-col gap-1">
                         <span className="text-xs text-secondary-text">size=&quot;lg&quot;</span>
-                        <TextArea size="lg" value={memoText} onChange={(e) => setMemoText(e.target.value)} placeholder="大尺寸" />
+                        <HrsTextArea size="lg" value={memoText} onChange={(e) => setMemoText(e.target.value)} placeholder="大尺寸" />
                     </div>
                 </div>
 
-                {/* 变体 + 禁用 / 只读 */}
+                {/* 禁用 / 只读 */}
                 <div className="flex flex-col gap-3">
                     <div className="flex flex-col gap-1">
-                        <span className="text-xs text-secondary-text">variant=&quot;secondary&quot;（无阴影，适配 Surface）</span>
-                        <TextArea variant="secondary" value={memoText} onChange={(e) => setMemoText(e.target.value)} placeholder="Surface 内使用" />
-                    </div>
-                    <div className="flex flex-col gap-1">
                         <span className="text-xs text-secondary-text">disabled（禁用）</span>
-                        <TextArea disabled value={memoText} placeholder="禁用状态" />
+                        <HrsTextArea disabled value={memoText} placeholder="禁用状态" />
                     </div>
                     <div className="flex flex-col gap-1">
                         <span className="text-xs text-secondary-text">只读展示（仅传 value 无 onChange，自动补 readOnly）</span>
-                        <TextArea value={memoText} placeholder="只读状态" />
+                        <HrsTextArea value={memoText} placeholder="只读状态" />
                     </div>
                 </div>
             </div>

@@ -46,4 +46,5 @@ export const buildSearchDemoConditions = (countryOptions: CountryMarketOptionDef
     fieldName: 'onlyFavorites', fieldLabel: '是否自选股', formType: 'switch',
     label: '开启只筛选自选股', activeValue: 'on', inactiveValue: 'off', value: 'off',
   },
+  { fieldName: 'reportRemark', fieldLabel: '报告备注', formType: 'textarea', placeholder: '搜索报告备注（TextArea）', maxLength: 30 },
 ];

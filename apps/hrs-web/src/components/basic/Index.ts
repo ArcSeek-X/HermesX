@@ -11,7 +11,7 @@ export * from './Checkbox';
 export * from './Toolbar';
 export { HrsInput } from './HrsInput';
 export type { InputProps } from './HrsInput';
-export { TextArea } from './TextArea';
+export { HrsTextArea } from './HrsTextArea';
 export * from './PasswordInput';
 export * from './Loading';
 export * from './Select';

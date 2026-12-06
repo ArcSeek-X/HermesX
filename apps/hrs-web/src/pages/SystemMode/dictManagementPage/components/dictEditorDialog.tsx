@@ -12,7 +12,7 @@ import {
   HrsSelect,
   HrsNumberField,
   Switch,
-  TextArea,
+  HrsTextArea,
 } from "@components";
 import { useUiLanguage } from "@/contexts/UiLanguageContext";
 import type {
@@ -226,7 +226,7 @@ export function DictEditorDialog(dictPropsData: DictEditorProps) {
                     return (
                       <label key={dictFieldCode} className="block text-sm">
                         {dictLabelMsg}
-                        <TextArea
+                        <HrsTextArea
                           value={String(dictFieldValueData ?? "")}
                           maxLength={500}
                           onChange={(dictEventData) =>

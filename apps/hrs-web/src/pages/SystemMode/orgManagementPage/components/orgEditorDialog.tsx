@@ -9,7 +9,7 @@ import { HrsInput } from '@components/basic/HrsInput';
 import { HrsSelect } from '@components/basic/HrsSelect';
 import { HrsButton } from '@components/basic/HrsButton';
 import { HrsNumberField } from '@components/basic/NumberField';
-import { TextArea } from '@components/basic/TextArea';
+import { HrsTextArea } from '@components/basic/HrsTextArea';
 import { Switch } from '@components/basic/Switch';
 import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
 import type { UiTextKey } from '../../../../i18n/uiText-zh';
@@ -205,7 +205,7 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
 
               <label className="flex flex-col gap-2 text-sm text-muted-text sm:col-span-2">
                 {t('orgManagement.field.remark')}
-                <TextArea
+                <HrsTextArea
                   className="w-full"
                   value={organizationDraft.remark ?? ''}
                   rows={3}

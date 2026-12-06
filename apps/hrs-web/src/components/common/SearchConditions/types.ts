@@ -48,7 +48,7 @@ export type SearchConditionDef = {
   /** 当前条件是否禁用，默认false；禁用条件不输出。 */
   disabled?: boolean;
 } & (
-    | { formType: 'text'; maxLength?: number }
+    | { formType: 'text' | 'textarea'; maxLength?: number }
     | { formType: 'stockSearch' }
     | { formType: 'numberField'; min?: number; max?: number; step?: number; hideControls?: boolean; vertical?: boolean; formatOptions?: Intl.NumberFormatOptions }
     | { formType: 'datetime'; min?: string; max?: string }

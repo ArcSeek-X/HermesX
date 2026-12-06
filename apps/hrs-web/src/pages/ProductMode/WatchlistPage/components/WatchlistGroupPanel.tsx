@@ -15,7 +15,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import AnimCard from '@components/common/Card/AnimCard/AnimCard';
 import { ListCard } from '@components/common/Card';
-import { HrsButton, HrsInput, TextArea } from '@components';
+import { HrsButton, HrsInput, HrsTextArea } from '@components';
 import { Description, TextField } from '@heroui/react';
 
 
@@ -163,7 +163,7 @@ export default function WatchlistGroupPanel({
             </TextField>
             <TextField className="w-full">
               <label className="text-sm font-medium text-text">分类描述</label>
-              <TextArea
+              <HrsTextArea
                 className="w-full"
                 value={formDescription}
                 onChange={(e) => setFormDescription(e.target.value)}

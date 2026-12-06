@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 多行文本组件 `TextArea` 更名为 `HrsTextArea`，复用统一表单外观并移除 `variant` 参数，精简组件示例。
+
 - [改进] 自选分组悬停切换操作按钮时保留标题宽度，分组加载后立即显示，切组时展示行情加载提示并逐行补齐分时图。
 - [改进] 缩短筛选器展开动画，字典页面加载数据时复用筛选控件及其配置，筛选器示例优先响应输入再更新 JSON 预览。
 

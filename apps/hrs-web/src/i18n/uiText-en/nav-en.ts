@@ -147,7 +147,7 @@ export const navEn = {
   'layout.nav.development.docsInput.title': 'Input',
   'layout.nav.development.docsInput.description': 'Input form input component demo and usage',
   'layout.nav.development.docsTextArea.title': 'Text Area',
-  'layout.nav.development.docsTextArea.description': 'TextArea multiline text input component demo and usage',
+  'layout.nav.development.docsTextArea.description': 'HrsTextArea multiline text input component demo and usage',
   'layout.nav.development.docsNumberField.title': 'Number Field',
   'layout.nav.development.docsNumberField.description': 'NumberField numeric input component demo and usage',
   'layout.nav.development.docsCountryMarketSelect.title': 'Country / Market Select',

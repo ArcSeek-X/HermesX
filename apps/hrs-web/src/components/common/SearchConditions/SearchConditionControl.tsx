@@ -9,6 +9,7 @@ import { HrsNumberField } from '@components/basic/NumberField';
 import { CountryMarketSelect } from '../CountryMarketSelect';
 import { StockSearch } from '@components/common/StockSearch';
 import { HrsInput } from '@components/basic/HrsInput';
+import { HrsTextArea } from '@components/basic/HrsTextArea';
 import { HrsSelect } from '@components/basic/HrsSelect';
 import { HrsCheckbox } from '@components/basic/HrsCheckbox';
 import { HrsRadio } from '@components/basic/HrsRadio';
@@ -273,7 +274,23 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
     );
   }
 
-  // 普通输入共享一个分支；日期上下限为文本，数字上下限及步长为数值。
+  if (conditionData.formType === 'textarea') {
+    return (
+      <HrsTextArea
+        size={size}
+        rows={1}
+        className="w-full resize-none"
+        value={conditionValue}
+        name={fieldName}
+        aria-label={labelIdCode ? undefined : fieldName}
+        aria-labelledby={labelIdCode}
+        placeholder={placeholder}
+        disabled={isControlDisabledState}
+        maxLength={conditionData.maxLength}
+        onChange={searchEventData => onChangeFn(searchEventData.target.value)} />
+    );
+  }
+
   return (
     <HrsInput
       size={size}

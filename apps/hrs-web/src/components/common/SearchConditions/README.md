@@ -95,6 +95,7 @@ export function DictSearchExample() {
 | `formType` | 底层控件 | 自动 `comparison` | 输出 `fieldValue` | 专用配置 |
 | --- | --- | --- | --- | --- |
 | `text` | `HrsInput` | `LIKE` | 去除首尾空格的字符串 | `maxLength?: number` |
+| `textarea` | `HrsTextArea` | `LIKE` | 去除首尾空白的字符串 | `maxLength?: number`，固定显示一行 |
 | `numberField` | `HrsNumberField` | `EQUAL` | 数字；空输入不生成条件 | `min`、`max`、`step`、`hideControls`、`vertical`、`formatOptions` |
 | `datetime` | `HrsDatePicker` | `EQUAL` | `yyyy-MM-dd` 字符串 | `min?: string`、`max?: string`，使用 `yyyy-MM-dd` 格式 |
 | `datetimeRange` | `HrsDateRangePicker` | `EQUAL` | `{ start, end }`，端点均为 `yyyy-MM-dd` 字符串 | `min?: string`、`max?: string`；建议 `width` 设为 320 |
