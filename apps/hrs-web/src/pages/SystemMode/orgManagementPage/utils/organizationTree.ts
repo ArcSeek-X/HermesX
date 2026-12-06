@@ -1,5 +1,5 @@
 /**
- * 组织树派生工具：把搜索草稿转成后端筛选条件，并从组织树派生表格、表单与父节点候选数据。
+ * 从组织树派生表格、表单与父节点候选数据。
  *
  * 职责边界：
  * - 只做纯数据转换，不发请求、不持有状态；
@@ -7,20 +7,17 @@
  * - 写入字段与节点字段严格分离，审计字段与 children 不进入保存请求体。
  */
 
-import type { OrganizationFilterDef, OrganizationNodeDef, OrganizationSearchDef, OrganizationWriteDef } from '@/types/systemOrganization';
+import type { OrganizationNodeDef, OrganizationWriteDef } from '@/types/systemOrganization';
 
 /** 父节点选项：value 对齐 HrsSelectOptionDef.value（选项值），label 为完整层级路径。 */
 export type OrgParentOptionDef = { value: string; label: string };
 
-/** 空搜索草稿：status 为空串代表不限，与下拉框「全部状态」选项对应。 */
-export const createEmptyOrgSearchDataFn = (): OrganizationSearchDef => ({
-  organizationName: '',
-  organizationNature: '',
-  organizationTypes: [],
-  organizationStatus: '',
-});
-
-/** 空写入字段：默认根节点、启用状态，可空文本字段统一为 null，与后端写入契约一致。 */
+/**
+ * 初始化新增组织的表单字段，默认创建启用的根组织。
+ * 可空文本字段使用 null，与后端写入契约一致。
+ *
+ * @returns 每次调用独立生成的组织表单初始字段
+ */
 export const createEmptyOrgWriteDataFn = (): OrganizationWriteDef => ({
   parentId: 0,
   name: '',
@@ -38,40 +35,32 @@ export const createEmptyOrgWriteDataFn = (): OrganizationWriteDef => ({
 });
 
 /**
- * 把搜索草稿转成后端 filterList：只提交用户实际填写的维度，名称先去除首尾空格。
- * status 由字符串选项转回数值，且显式区分 '0'（停用）与空串（不限），避免真值判断把 0 丢失。
+ * 按组织主键深度优先查找节点，找到后立即结束遍历。
  *
- * @param orgSearchDraftData - 搜索表单草稿
- * @returns 后端可识别的筛选条件数组；无条件时返回空数组
+ * @param orgNodesData - 要查找的组织树或子树的节点列表
+ * @param orgIdCode - 目标组织的主键
+ * @returns 匹配的组织节点，未找到时返回 undefined
  */
-export function buildOrgFilterDataFn(orgSearchDraftData: OrganizationSearchDef): OrganizationFilterDef[] {
-  const orgFilterData: OrganizationFilterDef[] = [];
-  const orgNameText = orgSearchDraftData.organizationName.trim();
-
-  if (orgNameText) orgFilterData.push({ fieldName: 'name', comparison: 'LIKE', fieldValue: orgNameText });
-  if (orgSearchDraftData.organizationNature) {
-    orgFilterData.push({ fieldName: 'nature', comparison: 'EQUAL', fieldValue: orgSearchDraftData.organizationNature });
+export function findOrgNodeFn(orgNodesData: OrganizationNodeDef[], orgIdCode: number): OrganizationNodeDef | undefined {
+  for (const orgNodeData of orgNodesData) {
+    if (orgNodeData.organizationId === orgIdCode) return orgNodeData;
+    const orgChildData = findOrgNodeFn(orgNodeData.children, orgIdCode);
+    if (orgChildData) return orgChildData;
   }
-  if (orgSearchDraftData.organizationTypes.length) {
-    orgFilterData.push({ fieldName: 'type', comparison: 'IN', fieldValue: orgSearchDraftData.organizationTypes });
-  }
-  if (orgSearchDraftData.organizationStatus !== '') {
-    const orgStatusValue = Number(orgSearchDraftData.organizationStatus);
-    orgFilterData.push({ fieldName: 'status', comparison: 'EQUAL', fieldValue: orgStatusValue === 1 ? 1 : 0 });
-  }
-
-  return orgFilterData;
 }
 
 /**
- * 按先序把组织树摊平为节点数组，用于按主键定位节点或统计节点数。
- * 递归深度由 API 层的 MAX_ORG_NODE_DEPTH 约束，不会无限展开。
+ * 递归统计传入节点及其所有后代的数量。
  *
- * @param orgRootNodesData - 根组织列表
- * @returns 先序遍历的所有节点，含根节点与各级子节点
+ * @param orgNodesData - 要统计的组织树或子树的节点列表
+ * @returns 节点总数，空列表返回 0
  */
-export function flattenOrgNodeDataFn(orgRootNodesData: OrganizationNodeDef[]): OrganizationNodeDef[] {
-  return orgRootNodesData.flatMap(orgNodeData => [orgNodeData, ...flattenOrgNodeDataFn(orgNodeData.children)]);
+export function countOrgNodesFn(orgNodesData: OrganizationNodeDef[]): number {
+  let orgNodeCount = orgNodesData.length;
+  for (const orgNodeData of orgNodesData) {
+    orgNodeCount += countOrgNodesFn(orgNodeData.children);
+  }
+  return orgNodeCount;
 }
 
 /**
@@ -100,7 +89,7 @@ export function buildOrgWriteDataFn(orgNodeData: OrganizationNodeDef): Organizat
 }
 
 /**
- * 生成父组织候选项：key 为组织主键字符串，label 为用 ' / ' 连接的完整层级路径。
+ * 生成父组织候选项。value 为组织主键字符串，label 为用 ' / ' 连接的完整层级路径。
  *
  * 约束：
  * - 编辑时跳过自身整棵子树，防止把组织挂到自己的后代形成环；
@@ -119,6 +108,12 @@ export function buildOrgParentOptionDataFn(
 ): OrgParentOptionDef[] {
   const orgParentOptionData: OrgParentOptionDef[] = [];
 
+  /**
+   * 遍历当前层，将可选节点及其完整层级路径加入候选列表。
+   *
+   * @param orgNodesData - 当前层待遍历的组织节点
+   * @param orgParentNames - 从根组织到当前层父节点的名称路径
+   */
   function collectOrgParentOptions(orgNodesData: OrganizationNodeDef[], orgParentNames: string[]): void {
     for (const orgNodeData of orgNodesData) {
       if (orgNodeData.organizationId === editingOrgId) continue;

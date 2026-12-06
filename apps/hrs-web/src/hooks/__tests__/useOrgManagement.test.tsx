@@ -25,15 +25,34 @@ describe('organization page lifecycle', () => {
     vi.mocked(organizationApi.queryOrganizations).mockReturnValueOnce(initialQuery.promise);
     const { result } = renderHook(useOrgManagement);
     await waitFor(() => expect(organizationApi.queryOrganizations).toHaveBeenCalledTimes(1));
-    act(() => result.current.setOrgSearchDraftFn({ organizationName: '研发', organizationNature: '', organizationTypes: [], organizationStatus: '0' }));
-    act(() => result.current.queryOrgTableFn());
+    act(() => result.current.queryOrgTableFn([
+      { fieldName: 'name', comparison: 'LIKE', fieldValue: '研发' },
+      { fieldName: 'status', comparison: 'EQUAL', fieldValue: 0 },
+    ]));
     await waitFor(() => expect(result.current.isOrgFetchingState).toBe(false));
     const newerPage = result.current.orgTableData;
-    await act(async () => initialQuery.resolve({ ...orgTableData(), list: [] }));
+    await act(async () => initialQuery.resolve({ ...orgTableData(), list: [], pageNum: 2 }));
     expect(result.current.orgTableData).toBe(newerPage);
+    expect(organizationApi.queryOrganizations).toHaveBeenCalledTimes(2);
     expect(organizationApi.queryOrganizations).toHaveBeenLastCalledWith({ pageNum: 1, pageSize: 10, filterList: [
       { fieldName: 'name', comparison: 'LIKE', fieldValue: '研发' }, { fieldName: 'status', comparison: 'EQUAL', fieldValue: 0 },
     ] });
+  });
+
+  it('loads editor details while parent candidates are still pending', async () => {
+    const parentCandidates = deferred<OrganizationNodeDef[]>();
+    const organization = organizationFixture();
+    vi.mocked(organizationApi.getParentCandidates).mockReturnValueOnce(parentCandidates.promise);
+    const { result } = renderHook(useOrgManagement);
+
+    act(() => { void result.current.openOrgEditorDialogFn(organization); });
+    expect(organizationApi.getOrganization).toHaveBeenCalledWith(organization.organizationId);
+    expect(result.current.orgEditorDialogData).toBeNull();
+    expect(result.current.isOrgPreparingEditorState).toBe(true);
+
+    await act(async () => parentCandidates.resolve([organization]));
+    expect(result.current.orgEditorDialogData?.organizationId).toBe(organization.organizationId);
+    expect(result.current.isOrgPreparingEditorState).toBe(false);
   });
 
   it('uses full candidate/detail data for edits and keeps drafts after a write failure', async () => {

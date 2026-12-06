@@ -4,7 +4,8 @@
  */
 
 import { StrictMode } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createEmptyOrgWriteDataFn } from '../utils/organizationTree';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Toast, dismissAllToasts } from '@components/basic/Toast';
@@ -26,6 +27,70 @@ afterEach(() => {
   cleanup();
   dismissAllToasts();
   vi.restoreAllMocks();
+});
+
+it('queries and resets organization filters through the shared form', async () => {
+  const queryOrganizations = vi.spyOn(organizationApi, 'queryOrganizations').mockResolvedValue(emptyPage);
+  render(organizationView());
+
+  const queryButton = screen.getByRole('button', { name: '查询' });
+  await waitFor(() => expect(queryButton).toBeEnabled());
+  const orgNameInput = screen.getByPlaceholderText('输入组织名称');
+  fireEvent.change(orgNameInput, { target: { value: '  研发  ' } });
+  fireEvent.click(screen.getByRole('button', { name: /状态/ }));
+  fireEvent.click(await screen.findByRole('option', { name: '停用' }));
+  expect(queryOrganizations).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(queryButton);
+  await waitFor(() => expect(queryButton).toBeEnabled());
+  expect(queryOrganizations).toHaveBeenLastCalledWith({
+    pageNum: 1,
+    pageSize: 10,
+    filterList: [
+      { fieldName: 'name', comparison: 'LIKE', fieldValue: '研发' },
+      { fieldName: 'status', comparison: 'EQUAL', fieldValue: 0 },
+    ],
+  });
+
+  fireEvent.click(screen.getByRole('button', { name: '重置' }));
+  await waitFor(() => expect(queryButton).toBeEnabled());
+  expect(orgNameInput).toHaveValue('');
+  expect(queryOrganizations).toHaveBeenCalledTimes(3);
+  expect(queryOrganizations).toHaveBeenLastCalledWith({ pageNum: 1, pageSize: 10, filterList: [] });
+});
+
+it('clears the shared filter draft and refreshes the first page after creating an organization', async () => {
+  const queryOrganizations = vi.spyOn(organizationApi, 'queryOrganizations').mockResolvedValue(emptyPage);
+  vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue([]);
+  vi.spyOn(organizationApi, 'createOrganization').mockResolvedValue({
+    ...createEmptyOrgWriteDataFn(),
+    name: '新组织',
+    organizationId: 7,
+    ancestors: '',
+    createBy: '',
+    updateBy: '',
+    createTime: '',
+    updateTime: '',
+    children: [],
+  });
+  render(organizationView());
+
+  const queryButton = screen.getByRole('button', { name: '查询' });
+  await waitFor(() => expect(queryButton).toBeEnabled());
+  fireEvent.change(screen.getByPlaceholderText('输入组织名称'), { target: { value: '研发' } });
+  fireEvent.click(queryButton);
+  await waitFor(() => expect(queryButton).toBeEnabled());
+  expect(queryOrganizations).toHaveBeenCalledTimes(2);
+
+  fireEvent.click(screen.getByRole('button', { name: '新增组织' }));
+  const editor = within(await screen.findByRole('dialog'));
+  fireEvent.change(editor.getByRole('textbox', { name: /组织名称/ }), { target: { value: '新组织' } });
+  fireEvent.click(editor.getByRole('button', { name: '保存组织' }));
+
+  await screen.findByText('组织已新增。');
+  expect(screen.getByPlaceholderText('输入组织名称')).toHaveValue('');
+  expect(queryOrganizations).toHaveBeenCalledTimes(3);
+  expect(queryOrganizations).toHaveBeenLastCalledWith({ pageNum: 1, pageSize: 10, filterList: [] });
 });
 
 it('shows a single floating error without a page banner and allows retry from the Toast', async () => {

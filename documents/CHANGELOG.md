@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 组织管理复用公共筛选器，窄屏下可展开更多条件并统一查询与重置交互。
+- [改进] 组织管理并行加载编辑详情和父组织候选，减少表单输入和树表更新时的重复计算。
+
 - [改进] 多行文本组件 `TextArea` 更名为 `HrsTextArea`，复用统一表单外观并移除 `variant` 参数，精简组件示例。
 
 - [改进] 自选分组悬停切换操作按钮时保留标题宽度，分组加载后立即显示，切组时展示行情加载提示并逐行补齐分时图。

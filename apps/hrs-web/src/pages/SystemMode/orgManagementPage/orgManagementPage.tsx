@@ -3,7 +3,10 @@
  * 只负责页面布局与错误提示；数据请求、选中态与弹窗状态由 useOrgManagement 管理。
  */
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
+import { AnimCard } from '@components';
+import { SearchConditions } from '@components/common/SearchConditions';
+import type { OrganizationFilterDef } from '@/types/systemOrganization';
 import { AppPage } from '@components/layout/AppPage';
 import { PageHeader } from '@components/layout/PageLayout/PageHeader';
 import { HrsButton } from '@components/basic/HrsButton';
@@ -11,20 +14,21 @@ import { Plus } from 'lucide-react';
 import { dismissToast, showToast } from '@components/basic/Toast';
 import { useUiLanguage } from '../../../contexts/UiLanguageContext';
 import { useOrgManagement } from '../../../hooks/useOrgManagement';
-import { OrgSearchConditions } from './components/orgSearchConditions';
+
 import { OrgTable } from './components/orgTable';
 import { OrgEditorDialog } from './components/orgEditorDialog';
 import { OrgDeleteDialog } from './components/orgDeleteDialog';
 import { organizationErrorMessage } from './config/orgMsgMapper';
+import { createOrgSearchConditionsFn } from './config/orgSearchConditionsData';
 
 const ERROR_TOAST_DURATION = 5000;
 
 export default function OrgManagementPage() {
   const { t } = useUiLanguage();
+  const orgSearchConditionsData = useMemo(() => createOrgSearchConditionsFn(t), [t]);
   const {
     orgTableData,
-    orgSearchDraftData,
-    setOrgSearchDraftFn,
+    orgFilterResetVersionCode,
     isOrgFetchingState,
     orgQueryErrorData,
     orgActionErrorData,
@@ -35,7 +39,6 @@ export default function OrgManagementPage() {
     isOrgDeletingState,
     isOrgPreparingEditorState,
     queryOrgTableFn,
-    resetOrgSearchFn,
     retryOrgQueryFn,
     changeOrgTablePageFn,
     openOrgEditorDialogFn,
@@ -95,14 +98,15 @@ export default function OrgManagementPage() {
         }
       />
 
-      {/* 筛选区：按名称/性质/类型/状态填写条件，提交查询或重置 */}
-      <OrgSearchConditions
-        organizationSearch={orgSearchDraftData}
-        onSearchChange={setOrgSearchDraftFn}
-        onQueryOrganizations={queryOrgTableFn}
-        onResetSearch={resetOrgSearchFn}
-        isFetchingOrganizations={isOrgFetchingState}
-      />
+      {/* 组织筛选区：查询和重置统一提交筛选条件；新增或编辑成功后通过 key 重新挂载，清空组件内部草稿。 */}
+      <AnimCard className="min-w-0 shrink-0 !min-h-0 px-3 py-2">
+        <SearchConditions
+          key={orgFilterResetVersionCode}
+          conditionsData={orgSearchConditionsData}
+          isDisabledState={isOrgFetchingState || isOrgSavingState}
+          onQueryFn={orgFiltersData => queryOrgTableFn(orgFiltersData as OrganizationFilterDef[])}
+        />
+      </AnimCard>
 
       {/* 操作反馈：增删改成功后的结果提示（失败走 toast / 弹窗，见上方两个 effect） */}
       {orgActionFeedbackCode && (

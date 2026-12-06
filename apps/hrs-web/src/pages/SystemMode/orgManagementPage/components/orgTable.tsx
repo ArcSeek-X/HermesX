@@ -3,6 +3,7 @@
  * 表体是树形结构（treeColumnKey=name），展开态由 Table 内部默认管理，分页由页面 hook 管理。
  */
 
+import { useMemo } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { AnimCard } from '@components';
 import { Table, type TableColumnDef } from '@components/basic/Table';
@@ -11,7 +12,7 @@ import { HrsButton } from '@components/basic/HrsButton';
 import { Tooltip } from '@components/basic/Tooltip';
 import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
 import type { OrganizationNodeDef, OrganizationPageDef } from '../../../../types/systemOrganization';
-import { flattenOrgNodeDataFn } from '../utils/organizationTree';
+import { countOrgNodesFn } from '../utils/organizationTree';
 
 interface OrgTableProps {
   /** 当前页数据：list 为组织树根节点，total/pages 为分页统计 */
@@ -32,6 +33,8 @@ interface OrgTableProps {
 
 export function OrgTable(props: OrgTableProps) {
   const { t } = useUiLanguage();
+  const { list: orgRootNodesData } = props.orgTableData;
+  const orgPageNodeCount = useMemo(() => countOrgNodesFn(orgRootNodesData), [orgRootNodesData]);
 
   /**
    * 构造纯文本列：超长内容用 tooltip 展示，空值显示破折号。
@@ -154,7 +157,7 @@ export function OrgTable(props: OrgTableProps) {
             ? t('orgManagement.fetching')
             : t('orgManagement.counts', {
               roots: props.orgTableData.total,
-              nodes: flattenOrgNodeDataFn(props.orgTableData.list).length,
+              nodes: orgPageNodeCount,
             })}
         </span>
       </div>

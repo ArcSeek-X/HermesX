@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { organizationApi, OrganizationApiError } from '../api/system/organization';
-import type { OrganizationEditorDef, OrganizationNodeDef, OrganizationPageDef, OrganizationQueryDef, OrganizationSearchDef, OrganizationWriteDef } from '../types/systemOrganization';
-import { buildOrgFilterDataFn, createEmptyOrgWriteDataFn, createEmptyOrgSearchDataFn, flattenOrgNodeDataFn, buildOrgWriteDataFn } from '../pages/SystemMode/orgManagementPage/utils/organizationTree';
+import type { OrganizationEditorDef, OrganizationFilterDef, OrganizationNodeDef, OrganizationPageDef, OrganizationQueryDef, OrganizationWriteDef } from '../types/systemOrganization';
+import { createEmptyOrgWriteDataFn, findOrgNodeFn, buildOrgWriteDataFn } from '../pages/SystemMode/orgManagementPage/utils/organizationTree';
 
 /** 写操作后的页面提示：三种成功态，以及写成功但列表刷新失败的两态。 */
 type OrganizationFeedback = 'created' | 'updated' | 'deleted' | 'savedRefreshFailed' | 'deletedRefreshFailed' | null;
@@ -21,8 +21,7 @@ export function useOrgManagement() {
   // ── 列表查询状态 ──────────────────────────────────────────────────────────
   /** 当前页根节点树；total/pages 是全量统计，可能大于当前页的根节点数。 */
   const [orgTableData, setOrganizationPage] = useState<OrganizationPageDef>({ list: [], total: 0, pages: 0, pageNum: 1, pageSize: 10 });
-  /** 搜索表单草稿，与已提交的筛选条件解耦：输入即时生效，点「查询」才发请求。 */
-  const [orgSearchDraftData, setOrgSearchDraftFn] = useState<OrganizationSearchDef>(createEmptyOrgSearchDataFn);
+  const [orgFilterResetVersionCode, setOrgFilterResetVersionFn] = useState(0);
   /** 初始为 true，让首屏直接显示加载态而不是闪一下空列表。 */
   const [isOrgFetchingState, setIsFetchingOrganizations] = useState(true);
   /** 查询失败原因，页面据此展示错误态与重试入口。 */
@@ -69,6 +68,7 @@ export function useOrgManagement() {
     try {
       let requestedQuery = organizationQuery;
       let fetchedPage = await organizationApi.queryOrganizations(requestedQuery);
+      if (!isPageMountedRef.current || queryGeneration !== queryGenerationRef.current) return false;
       // 删除末页最后一条后，原页码会超过总页数；回退到最后一页重查，避免展示空列表。
       if (fetchedPage.total > 0 && fetchedPage.pageNum > fetchedPage.pages) {
         requestedQuery = { ...requestedQuery, pageNum: fetchedPage.pages };
@@ -101,17 +101,9 @@ export function useOrgManagement() {
     };
   }, [fetchOrganizationPage]);
 
-  /** 按草稿筛选查询：回到第一页，并清除上一次写操作留下的提示。 */
-  function queryOrgTableFn() {
+  function queryOrgTableFn(orgFiltersData: OrganizationFilterDef[]) {
     setOrganizationFeedback(null);
-    void fetchOrganizationPage({ ...createInitOrgQuery(), filterList: buildOrgFilterDataFn(orgSearchDraftData) });
-  }
-
-  /** 清空筛选草稿并恢复默认第一页。 */
-  function resetOrgSearchFn() {
-    setOrgSearchDraftFn(createEmptyOrgSearchDataFn());
-    setOrganizationFeedback(null);
-    void fetchOrganizationPage(createInitOrgQuery());
+    void fetchOrganizationPage({ ...createInitOrgQuery(), filterList: orgFiltersData });
   }
 
   /** 用最后一次实际提交的查询重试，保留原有筛选条件与页码。 */
@@ -125,9 +117,7 @@ export function useOrgManagement() {
   }
 
   /**
-   * 打开新增/编辑弹窗：先取完整父候选树，编辑时再取详情，
-   * 避免把当前页的过期字段（nature/type/remark 等）带进表单。
-   * 新建子组织时从完整树中定位父节点，并继承其 enterpriseId。
+   * 编辑时并行读取父组织候选和最新详情；新建子组织从完整树继承父级 enterpriseId。
    */
   async function openOrgEditorDialogFn(organizationTarget?: OrganizationNodeDef, isChildCreation = false) {
     const editorGeneration = ++editorGenerationRef.current;
@@ -135,17 +125,17 @@ export function useOrgManagement() {
     setOrganizationActionError(null);
     setOrganizationFeedback(null);
     try {
-      const parentCandidates = await organizationApi.getParentCandidates();
-      // 详情只在编辑已有组织时拉取；新增（含新建子组织）使用空字段。
-      const latestOrganization = organizationTarget && !isChildCreation
-        ? await organizationApi.getOrganization(organizationTarget.organizationId)
-        : undefined;
+      const [parentCandidates, latestOrganization] = await Promise.all([
+        organizationApi.getParentCandidates(),
+        organizationTarget && !isChildCreation
+          ? organizationApi.getOrganization(organizationTarget.organizationId)
+          : undefined,
+      ]);
       // 弹窗已关闭或又被重新打开：丢弃本次结果。
       if (!isPageMountedRef.current || editorGeneration !== editorGenerationRef.current) return;
       const initialFields = latestOrganization ? buildOrgWriteDataFn(latestOrganization) : createEmptyOrgWriteDataFn();
       if (organizationTarget && isChildCreation) {
-        const currentParent = flattenOrgNodeDataFn(parentCandidates)
-          .find(organization => organization.organizationId === organizationTarget.organizationId);
+        const currentParent = findOrgNodeFn(parentCandidates, organizationTarget.organizationId);
         if (!currentParent) throw new OrganizationApiError('ORGANIZATION_NOT_FOUND', 'Parent unavailable');
         initialFields.parentId = currentParent.organizationId;
         initialFields.enterpriseId = currentParent.enterpriseId;
@@ -189,7 +179,7 @@ export function useOrgManagement() {
     }
     if (isPageMountedRef.current) {
       setOrganizationEditor(null);
-      setOrgSearchDraftFn(createEmptyOrgSearchDataFn());
+      setOrgFilterResetVersionFn(orgVersionCode => orgVersionCode + 1);
       const didRefresh = await fetchOrganizationPage(createInitOrgQuery());
       if (isPageMountedRef.current) {
         // orgEditorDialogData 是本次调用闭包里的值，setState 不会改变它，可安全用于判定新增还是编辑。
@@ -244,10 +234,7 @@ export function useOrgManagement() {
   return {
     /** 当前页组织树与分页统计；list 为根节点树，total/pages 为全量统计 */
     orgTableData,
-    /** 搜索表单草稿，输入即时生效，点「查询」才提交 */
-    orgSearchDraftData,
-    /** 更新搜索表单草稿 */
-    setOrgSearchDraftFn,
+    orgFilterResetVersionCode,
     /** 列表查询进行中 */
     isOrgFetchingState,
     /** 查询失败原因，供页面展示重试入口 */
@@ -266,10 +253,8 @@ export function useOrgManagement() {
     isOrgSavingState,
     /** 删除进行中 */
     isOrgDeletingState,
-    /** 按草稿筛选查询并回到第一页 */
+    /** 按提交的筛选条件查询第一页 */
     queryOrgTableFn,
-    /** 清空筛选草稿并恢复默认第一页 */
-    resetOrgSearchFn,
     /** 用最后一次实际发出的查询重试，保留筛选条件与页码 */
     retryOrgQueryFn,
     /** 跳转到指定页，筛选条件沿用最后一次查询 */

@@ -3,7 +3,7 @@
  * 表单使用本地草稿态，保存成功后由页面 hook 关闭弹窗；撤销修改时弹确认框。
  */
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Modal } from '@components/basic/Modal';
 import { HrsInput } from '@components/basic/HrsInput';
 import { HrsSelect } from '@components/basic/HrsSelect';
@@ -14,7 +14,7 @@ import { Switch } from '@components/basic/Switch';
 import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
 import type { UiTextKey } from '../../../../i18n/uiText-zh';
 import type { OrganizationEditorDef, OrganizationWriteDef } from '../../../../types/systemOrganization';
-import { flattenOrgNodeDataFn, buildOrgParentOptionDataFn } from '../utils/organizationTree';
+import { findOrgNodeFn, buildOrgParentOptionDataFn } from '../utils/organizationTree';
 import { formatDateTime } from '../../../../utils/format';
 import { organizationErrorMessage } from '../config/orgMsgMapper';
 
@@ -43,14 +43,12 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
   const organizationHasChanges = JSON.stringify(organizationDraft) !== JSON.stringify(props.orgEditorDialogData.initialFields);
 
   // 根节点作为固定选项；其余候选由工具函数排除自身及后代，避免形成环。
-  const parentOptions = [
+  const { parentCandidates, organizationId } = props.orgEditorDialogData;
+  const orgCandidateEnterpriseId = organizationId === null ? null : organizationDraft.enterpriseId;
+  const parentOptions = useMemo(() => [
     { value: '0', label: t('orgManagement.root') },
-    ...buildOrgParentOptionDataFn(
-      props.orgEditorDialogData.parentCandidates,
-      props.orgEditorDialogData.organizationId,
-      organizationDraft.enterpriseId,
-    ),
-  ];
+    ...buildOrgParentOptionDataFn(parentCandidates, organizationId, orgCandidateEnterpriseId),
+  ], [t, parentCandidates, organizationId, orgCandidateEnterpriseId]);
 
   /** 关闭前判断是否有未保存修改：保存中不允许关闭，有改动则弹确认框。 */
   function closeEditorDialog() {
@@ -130,8 +128,7 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
                 onChange={parentOption => {
                   const parentId = Number(parentOption);
                   // 切换父组织时继承其 enterpriseId，保证子组织与父组织属于同一企业范围。
-                  const selectedParent = flattenOrgNodeDataFn(props.orgEditorDialogData.parentCandidates)
-                    .find(organization => organization.organizationId === parentId);
+                  const selectedParent = findOrgNodeFn(parentCandidates, parentId);
                   setOrganizationDraft(previousDraft => ({
                     ...previousDraft,
                     parentId,

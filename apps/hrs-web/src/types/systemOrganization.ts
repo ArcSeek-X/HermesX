@@ -59,7 +59,5 @@ export type OrganizationFilterDef =
 export interface OrganizationQueryDef { pageNum: number; pageSize: number; filterList: OrganizationFilterDef[] }
 /** 组织分页结果：list 为当前页根节点树，total/pages 为全量统计。 */
 export interface OrganizationPageDef { list: OrganizationNodeDef[]; total: number; pages: number; pageNum: number; pageSize: number }
-/** 页面搜索表单的中间态；status 为空串表示不限。 */
-export interface OrganizationSearchDef { organizationName: string; organizationNature: string; organizationTypes: string[]; organizationStatus: '' | '0' | '1' }
 /** 组织编辑弹窗入参：organizationId 为 null 表示新增；auditDetails 为详情里取到的审计字段。 */
 export interface OrganizationEditorDef { organizationId: number | null; initialFields: OrganizationWriteDef; parentCandidates: OrganizationNodeDef[]; auditDetails?: OrganizationNodeDef }
