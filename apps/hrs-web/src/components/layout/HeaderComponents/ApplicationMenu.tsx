@@ -1,25 +1,38 @@
 /**
  * ApplicationMenu
  *
- * 头部「我的应用」下拉面板：点击触发按钮弹出应用入口列表（motion.div 动画）。
+ * 头部「我的应用」下拉面板：点击触发按钮弹出应用入口列表，使用 HeroUI Popover 处理定位、Portal 与关闭交互。
  * 应用数据来自 MenuStore 的 menuData（由 router/manifest.ts 真源构建），
  * 当前含 productMode（产品）、developmentMode（开发调试）与 systemMode（系统管理）三个模块；
  * 模块级元数据（名称/图标/描述）随 menuData 一并下发，新增模块无需改此组件。
  *
- * 层级处理：弹层通过 createPortal 渲染到 document.body（fixed 定位），
- * 避免被父级（如 <header class="z-30">）的 stacking context / overflow 影响层级，
- * 确保弹层始终在页面所有内容之上（与 ThemeSetting 同一套路）。
+ * 弹层由 Popover 自行 Portal 到 body，避免受父级 stacking context / overflow 影响。
  *
  * @author Lensgcx (GaoCangxiong)
  */
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { useState } from 'react';
+import { Popover } from '@heroui/react';
 import { LayoutGrid } from 'lucide-react';
+import { Chip } from '../../basic/Chip';
+import { HrsButton } from '../../basic/HrsButton';
+import { AnimCard } from '../../common/Card/AnimCard';
 import { useUiLanguage } from '../../../contexts/UiLanguageContext';
 import type { UiTextKey } from '../../../i18n/uiText';
 import { useMenuStore } from '../../../stores/MenuStore';
+import { cn } from '../../../utils/cn';
+import type { NavMenuNode } from '../../../types/moduleMenu';
 import { menuIconRegistry } from '../SideBar/MenuIcon';
+
+/** 取模块下第一个可用的页面节点，作为卡片内的「常用入口」展示。 */
+function findFrequentEntryFn(menuNode: NavMenuNode): NavMenuNode | undefined {
+  if (menuNode.menuType === 'page') return menuNode;
+  for (const childNode of menuNode.children ?? []) {
+    if (childNode.menuStatus === 0) continue;
+    const entryNode = findFrequentEntryFn(childNode);
+    if (entryNode) return entryNode;
+  }
+  return undefined;
+}
 
 export const ApplicationMenu = () => {
   const { t } = useUiLanguage();
@@ -31,112 +44,48 @@ export const ApplicationMenu = () => {
   const menuData = useMenuStore((s) => s.menuData);
   const currentModuleCode = useMenuStore((s) => s.currentModuleCode);
   const modules = Object.values(menuData);
-
-
-
-  // 弹层开关：true 时渲染我的应用下拉面板
   const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const popoverRef = useRef<HTMLDivElement>(null);
-  // 弹层 fixed 定位坐标（top/left），null 表示尚未计算
-  const [popoverStyle, setPopoverStyle] = useState<{ top: number; left: number } | null>(null);
 
-  /** 依据触发按钮的位置计算弹层 fixed 定位（紧贴按钮下沿，左边缘对齐） */
-  const updatePopoverPosition = () => {
-    const btn = triggerRef.current;
-    if (!btn) {
-      setPopoverStyle(null);
-      return;
-    }
-    const rect = btn.getBoundingClientRect();
-    setPopoverStyle({
-      top: rect.bottom + 8,
-      left: rect.left,
-    });
-  };
-
-  // 点击外部 / Esc 关闭
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      // 点击触发按钮或弹层内部均不算"外部"（弹层在 portal 中，需显式判断自身 DOM）
-      if (triggerRef.current && triggerRef.current.contains(target)) return;
-      if (popoverRef.current && popoverRef.current.contains(target)) return;
-      setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
-  // 打开时计算位置，并监听滚动/缩放实时更新
-  useEffect(() => {
-    if (!open) {
-      setPopoverStyle(null);
-      return;
-    }
-    const frameId = window.requestAnimationFrame(updatePopoverPosition);
-    window.addEventListener('resize', updatePopoverPosition);
-    window.addEventListener('scroll', updatePopoverPosition, true);
-    return () => {
-      window.cancelAnimationFrame(frameId);
-      window.removeEventListener('resize', updatePopoverPosition);
-      window.removeEventListener('scroll', updatePopoverPosition, true);
-    };
-  }, [open]);
 
   /** 模块文案：兼容 i18n key 与直写文案（与 ShellHeader 同一兜底策略） */
   const moduleText = (text: string | undefined) =>
     text ? t(text as UiTextKey) || text : '';
 
   return (
-    <div className="relative">
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setOpen((v) => !v)}
+    <Popover isOpen={open} onOpenChange={setOpen}>
+      <HrsButton
+        className="myApps-popover-button inline-flex h-9 select-none items-center justify-center gap-1.5 rounded-[10px] border border-border/70 bg-card/80 px-3 text-secondary-text shadow-soft-card transition-colors hover:bg-hover hover:text-foreground"
+        variant="ghost"
         aria-label={t('layout.header.myApps')}
         title={t('layout.header.myApps')}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className="inline-flex h-9 select-none items-center justify-center gap-1.5 rounded-[10px] border border-border/70 bg-card/80 px-3 text-secondary-text shadow-soft-card transition-colors hover:bg-hover hover:text-foreground"
       >
-        <LayoutGrid className="h-4 w-4" />
+        <LayoutGrid className="h-4 w-4" aria-hidden="true" />
         <span
           aria-hidden
-          className="hidden text-[12px] font-semibold leading-none tracking-tight sm:inline"
+          className="hidden text-xs font-semibold leading-none tracking-tight sm:inline"
         >
           {t('layout.header.myApps')}
         </span>
-      </button>
+      </HrsButton>
 
-      {/* 弹层：portal 到 body + fixed 定位 + z-[130]，脱离父 stacking context 与 overflow 限制 */}
-      {typeof document !== 'undefined' && createPortal(
-        <AnimatePresence>
-          {open && popoverStyle && (
-            <motion.div
-              ref={popoverRef}
-              role="menu"
-              aria-label={t('layout.header.myApps')}
-              initial={{ opacity: 0, y: -6, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -6, scale: 0.98 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
-              className="fixed z-[130] w-[340px] origin-top-left rounded-md border border-border/80 bg-card p-4 pt-2 mt-2 shadow-md"
-              style={{ top: popoverStyle.top, left: popoverStyle.left }}
-            >
-              <div className="px-3 py-2 text-xs font-medium text-muted-text">{t('layout.header.myApps')}</div>
-              <div className="grid grid-cols-2 gap-1">
+      <Popover.Content
+        placement="bottom start"
+        offset={8}
+        className="myApps-popover-content z-[130] w-[760px] max-w-[calc(100vw-24px)] border-0 bg-transparent p-0 shadow-none"
+      >
+        <Popover.Dialog className="pt-2">
+          <AnimCard
+            className="rounded-md border border-border/80 bg-card p-3 shadow-md"
+            borderStyle="default"
+            backStyle="gradientBackground"
+          >
+            <div className="px-1 pb-3 text-xs font-medium text-muted-text">{t('layout.header.myApps')}</div>
+            <div className="grid gap-3 sm:grid-cols-3">
                 {modules.map((module) => {
                   const isActive = module.menuCode === currentModuleCode;
                   const Icon = menuIconRegistry[module.menuIcon ?? ''] ?? LayoutGrid;
+                  const frequentEntry = findFrequentEntryFn(module);
+                  const FrequentIcon = menuIconRegistry[frequentEntry?.menuIcon ?? ''] ?? LayoutGrid;
                   return (
                     <button
                       key={module.menuCode}
@@ -147,32 +96,72 @@ export const ApplicationMenu = () => {
                         setOpen(false);
                         setCurrentModuleCode(module.menuCode);
                       }}
-                      className={`flex items-start gap-2.5 rounded-sm p-2.5 text-left transition-colors hover:bg-hover ${
-                        isActive ? 'bg-primary/10 ring-1 ring-primary/30' : ''
-                      }`}
+                      className={cn(
+                        'group relative flex h-full min-w-0 flex-col rounded-xl border p-3 text-left transition-colors',
+                        isActive
+                          ? 'border-transparent bg-primary text-primary-foreground shadow-lg shadow-primary/25'
+                          : 'border-border/70 bg-card hover:border-border hover:bg-hover',
+                      )}
                     >
-                      <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium text-foreground">
-                          {moduleText(module.menuName)}
+                      {isActive && (
+                        <span className="absolute right-3 top-3 rounded-full bg-primary-foreground/15 px-2 py-0.5 text-[10px] font-medium">
+                          {t('layout.header.myApps.current')}
                         </span>
-                        {module.menuDescription && (
-                          <span className="mt-0.5 block truncate text-xs text-secondary-text">
+                      )}
+                      <span className={cn('flex min-w-0 items-start gap-2', isActive && 'pr-14')}>
+                        <span
+                          className={cn(
+                            'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                            isActive ? 'bg-primary-foreground/15' : 'bg-primary/10 text-primary',
+                          )}
+                        >
+                          <Icon className="h-5 w-5" />
+                        </span>
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="truncate text-sm font-semibold">{moduleText(module.menuName)}</span>
+                          <span
+                            className={cn(
+                              'mt-0.5 line-clamp-2 text-xs leading-5',
+                              isActive ? 'text-primary-foreground/80' : 'text-secondary-text',
+                            )}
+                          >
                             {moduleText(module.menuDescription)}
                           </span>
-                        )}
+                        </span>
                       </span>
+                      <span
+                        aria-hidden
+                        className={cn('my-2 h-px w-full', isActive ? 'bg-primary-foreground/20' : 'bg-border/60')}
+                      />
+                      <span
+                        className={cn(
+                          'text-[10px] font-medium tracking-wide',
+                          isActive ? 'text-primary-foreground/70' : 'text-muted-text',
+                        )}
+                      >
+                        {t('layout.header.myApps.frequentEntry')}
+                      </span>
+                      <Chip
+                        size="sm"
+                        radius="md"
+                        variant="secondary"
+                        className={cn(
+                          'mt-1 max-w-full self-start',
+                          isActive && 'border-primary-foreground/25 bg-primary-foreground/15 text-primary-foreground',
+                        )}
+                      >
+                        <FrequentIcon className="h-3.5 w-3.5 shrink-0 opacity-80" />
+                        <span className="truncate">
+                          {moduleText((frequentEntry ?? module).menuName)}
+                        </span>
+                      </Chip>
                     </button>
                   );
                 })}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body
-      )}
-    </div>
+            </div>
+          </AnimCard>
+        </Popover.Dialog>
+      </Popover.Content>
+    </Popover>
   );
 };
