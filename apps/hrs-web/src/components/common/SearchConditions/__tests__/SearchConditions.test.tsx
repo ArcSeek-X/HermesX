@@ -1,4 +1,5 @@
 /** 使用真实Hrs控件验证配置渲染和filterList输出，不模拟表单控件。 */
+import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { SearchConditions } from '../SearchConditions';
@@ -55,6 +56,31 @@ it('skips rendering an unchanged field during edits and submits the latest value
     { fieldName: 'name', comparison: 'LIKE', fieldValue: '组织' },
     { fieldName: 'status', comparison: 'EQUAL', fieldValue: true },
   ]);
+});
+
+it('keeps unchanged controls from re-rendering when the parent passes new inline callbacks', () => {
+  const readStatusWidthFn = vi.fn(() => 200);
+  const conditionsData: SearchConditionDef[] = [
+    { fieldName: 'name', fieldLabel: '名称', formType: 'text' },
+    { fieldName: 'status', fieldLabel: '状态', formType: 'switch', get width() { return readStatusWidthFn(); } },
+  ];
+  function TestParent() {
+    const [, setTickFn] = useState(0);
+    return (
+      <>
+        <button type="button" onClick={() => setTickFn(tick => tick + 1)}>refresh</button>
+        <SearchConditions conditionsData={conditionsData} onQueryFn={vi.fn()} onChangeFn={vi.fn()} />
+      </>
+    );
+  }
+  render(<TestParent />);
+  expect(readStatusWidthFn).toHaveBeenCalled();
+  readStatusWidthFn.mockClear();
+
+  fireEvent.click(screen.getByRole('button', { name: 'refresh' }));
+  expect(readStatusWidthFn).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByRole('textbox', { name: '名称' }), { target: { value: '组织' } });
+  expect(readStatusWidthFn).not.toHaveBeenCalled();
 });
 
 it('respects whole-form and per-field disabling, and excludes removed configurations', () => {

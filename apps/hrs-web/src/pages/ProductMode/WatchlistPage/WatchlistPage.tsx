@@ -57,6 +57,7 @@ const WatchlistPage: React.FC = () => {
     activeGroupId: currentGroupId,
     setActiveGroupId: setCurrentGroupId,
     items: watchlistItems,
+    itemsLoading: isWatchlistStocksLoading,
     addItem,
     editItemDescription,
     removeItem,
@@ -98,12 +99,12 @@ const WatchlistPage: React.FC = () => {
   const currentWatchlistGroup = groups.find((g) => g.id === currentGroupId) ?? null;
 
   const displayedWatchlistStocks = useMemo(() => {
-    const filtered = watchlistItems.filter((stock) => stockMatchesSearch(stock, debouncedStockSearch, indexByCode));
+    const filtered = watchlistItems.filter((stock) => stock.groupId === currentGroupId && stockMatchesSearch(stock, debouncedStockSearch, indexByCode));
     if (sortField === 'default') {
       return sortByOrder(filtered, (stock) => stock.sortOrder, (stock) => stock.id);
     }
     return sortByFieldDesc(filtered, (stock) => stock.quote?.[sortField]);
-  }, [watchlistItems, debouncedStockSearch, sortField, indexByCode]);
+  }, [watchlistItems, currentGroupId, debouncedStockSearch, sortField, indexByCode]);
 
   const onSelectStockForAdd = (stock: StockSearchSelection) => {
     setSelectedStockCode(stock.canonicalCode);
@@ -184,6 +185,7 @@ const WatchlistPage: React.FC = () => {
                 <WatchlistStockTable
                   watchlistItems={displayedWatchlistStocks}
                   watchlistGroups={groups}
+                  isWatchlistStocksLoading={isWatchlistStocksLoading}
                   onStockNoteSave={editItemDescription}
                   onStockRemove={removeItem}
                   onStockMove={moveItem}

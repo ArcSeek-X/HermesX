@@ -69,8 +69,7 @@ export const DocsListCardPage: React.FC = () => {
           </div>
         </DocsSection>
 
-        {/* 3. hover 编辑/删除操作 */}
-        <DocsSection title="示例三：hover 编辑 / 删除操作" description="传入 onEdit / onDelete 后，鼠标移入卡片时计数徽标切换为编辑 / 删除按钮（与计数互斥）；点击操作会触发 Toast 回显。">
+        <DocsSection title="示例三：编辑 / 删除操作" description="传入 onEdit / onDelete 后，鼠标悬停或键盘聚焦时会显示操作按钮，标题宽度保持一致。设置 skipEntrance 可让卡片在加载结束后立即显示。">
           <div className="flex max-w-xs flex-col gap-2">
             <ListCard
               icon={Star}

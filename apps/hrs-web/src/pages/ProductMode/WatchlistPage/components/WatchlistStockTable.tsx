@@ -3,7 +3,7 @@
  * @description 自选股表格：行情渲染、行内备注编辑、右键移动/删除。
  */
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { HrsButton } from '@components/basic/HrsButton';
@@ -16,6 +16,7 @@ import { buildWatchlistStockColumns } from './WatchlistStockColumn';
 export interface WatchlistStockTableProps {
   watchlistItems: WatchlistItemWithQuote[];
   watchlistGroups: WatchlistGroup[];
+  isWatchlistStocksLoading: boolean;
   onStockNoteSave: (id: number, description: string) => Promise<void> | void;
   onStockRemove: (id: number) => Promise<void> | void;
   onStockMove: (id: number, targetGroupId: number) => Promise<void> | void;
@@ -25,6 +26,7 @@ export interface WatchlistStockTableProps {
 export default function WatchlistStockTable({
   watchlistItems,
   watchlistGroups,
+  isWatchlistStocksLoading,
   onStockNoteSave,
   onStockRemove,
   onStockMove,
@@ -40,7 +42,7 @@ export default function WatchlistStockTable({
   const [editingStockId, setEditingStockId] = useState<number | null>(null);
   const [editingNoteDraft, setEditingNoteDraft] = useState('');
 
-  const columns = buildWatchlistStockColumns({
+  const columns = useMemo(() => buildWatchlistStockColumns({
     noteEditingStockId: editingStockId,
     noteDraft: editingNoteDraft,
     onNoteDraftChange: setEditingNoteDraft,
@@ -62,7 +64,7 @@ export default function WatchlistStockTable({
       const code = String(stock.stockCode).split('.')[0];
       navigate(`/stock/kline?stockCode=${encodeURIComponent(code)}`);
     },
-  });
+  }), [editingStockId, editingNoteDraft, onStockNoteSave, navigate]);
 
   const openRowContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -89,11 +91,11 @@ export default function WatchlistStockTable({
   }, [rightClickMenu]);
 
   return (
-    <div className="h-full w-full" onContextMenu={openRowContextMenu}>
+    <div className="h-full w-full" aria-busy={isWatchlistStocksLoading} onContextMenu={isWatchlistStocksLoading ? undefined : openRowContextMenu}>
       <Table
         columns={columns}
-        rows={watchlistItems}
-        isLoading={false}
+        rows={isWatchlistStocksLoading ? [] : watchlistItems}
+        isLoading={isWatchlistStocksLoading}
         pagination={watchlistPagination}
         height="100%"
       />

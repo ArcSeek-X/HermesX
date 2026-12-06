@@ -3,7 +3,7 @@
  * 不请求接口、不管理分页、不持久化数据。
  * @author Lensgcx (GaoCangxiong)
  */
-import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useSearchConditionsLayout } from './hooks/useSearchConditionsLayout';
 import { HrsButton } from '@components/basic/HrsButton';
@@ -36,13 +36,19 @@ export function SearchConditions({
   const [searchValuesData, setSearchValuesFn] = useState<Record<string, SearchValueDef>>({});
   /** 同步引用保证控件变更后紧接提交时，读取的也是最新草稿。 */
   const searchValuesRefData = useRef(searchValuesData);
+  // 保持传给各控件的变更回调稳定，同时使用最新的已提交配置。
+  const searchChangeConfigRef = useRef({ conditionsData, onChangeFn });
+  useLayoutEffect(() => {
+    searchChangeConfigRef.current = { conditionsData, onChangeFn };
+  }, [conditionsData, onChangeFn]);
 
   /** 输入和重置共用更新入口，变化通知统一使用filterList格式。 */
   const updateSearchValuesFn = useCallback((searchNextValuesData: Record<string, SearchValueDef>) => {
     searchValuesRefData.current = searchNextValuesData;
     setSearchValuesFn(searchNextValuesData);
+    const { conditionsData, onChangeFn } = searchChangeConfigRef.current;
     onChangeFn?.(querySearchFiltersFn(conditionsData, searchNextValuesData));
-  }, [conditionsData, onChangeFn]);
+  }, []);
 
   const changeSearchFieldFn = useCallback((fieldName: string, searchValueData: SearchValueDef) => {
     updateSearchValuesFn({ ...searchValuesRefData.current, [fieldName]: searchValueData });
@@ -69,7 +75,7 @@ export function SearchConditions({
     >
       <div
         id={searchContentIdCode}
-        className="min-w-0 flex-1 overflow-hidden transition-[height] duration-300 ease-in-out motion-reduce:transition-none"
+        className="min-w-0 flex-1 overflow-hidden transition-[height] duration-150 ease-out motion-reduce:transition-none"
         style={{ height: isSearchExpandedState ? searchLayoutData.expandedHeight : searchLayoutData.collapsedHeight }}
       >
         <div ref={searchContentRefData} className="relative flex flex-wrap items-start gap-3 py-1">

@@ -4,7 +4,7 @@
  * @author Lensgcx (GaoCangxiong)
  */
 import { dictionaryErrorMessageFn } from "./config/dictMsgMapper";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { Dot, ListOrdered, Pencil, Trash2 } from "lucide-react";
 import { AppPage } from "@components/layout/AppPage";
 import { PageHeader } from "@components/layout/PageLayout/PageHeader";
@@ -33,7 +33,7 @@ import { DictCategoryTree } from "./components/DictCategoryTree";
 export default function DictManagementPage() {
   const { t } = useUiLanguage();
   /** 页面声明字段及控件，组件自动推导操作符并输出filterList。 */
-  const dictSearchConditionsData: SearchConditionDef[] = [
+  const dictSearchConditionsData = useMemo<SearchConditionDef[]>(() => [
     { fieldName: 'dictTypeName', fieldLabel: t('dictManagement.name'), placeholder: t('dictManagement.name'), formType: 'text', maxLength: 100 },
     { fieldName: 'dictTypeCode', fieldLabel: t('dictManagement.code'), placeholder: t('dictManagement.code'), formType: 'text', maxLength: 100 },
     { fieldName: 'status', fieldLabel: t('dictManagement.status'), placeholder: t('dictManagement.any'), formType: 'select', option: [
@@ -41,7 +41,7 @@ export default function DictManagementPage() {
       { value: 1, label: t('dictManagement.enabled') },
       { value: 0, label: t('dictManagement.disabled') },
     ] },
-  ];
+  ], [t]);
   const notifyDictErrorFn = useCallback(
     (dictErrorData: unknown) => {
       showToast.danger({

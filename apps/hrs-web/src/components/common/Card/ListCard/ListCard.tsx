@@ -7,7 +7,6 @@
  * @author Lensgcx (GaoCangxiong)
  */
 
-import { useState } from 'react';
 import type { ComponentType, SVGProps } from 'react';
 import { motion } from 'motion/react';
 import { Pencil, Trash2, Layers3 } from 'lucide-react';
@@ -30,7 +29,9 @@ export interface ListCardProps {
     onClick?: () => void;
     /** 网格序号，从 0 起算，用于入场动画错位延迟，使卡片逐个淡入上移 */
     ordinal?: number;
-    /** 编辑回调，传入后鼠标移入时显示编辑按钮（替代计数徽标） */
+    /** 跳过入场动画，用于加载完成后需要立即显示的列表。 */
+    skipEntrance?: boolean;
+    /** 编辑回调，传入后鼠标移入或键盘聚焦时显示编辑按钮。 */
     onEdit?: () => void;
     /** 删除回调，传入后鼠标移入时显示删除按钮（替代计数徽标） */
     onDelete?: () => void;
@@ -56,26 +57,28 @@ export function ListCard({
     isActive = false,
     onClick,
     ordinal = 0,
+    skipEntrance = false,
     onEdit,
     onDelete,
 }: ListCardProps) {
-    const [hovered, setHovered] = useState(false);
-    // 仅当确实提供了操作回调且处于 hover 态时，才用按钮替换计数徽标
-    const showActions = hovered && (onEdit || onDelete);
+    const hasActions = Boolean(onEdit || onDelete);
+    const Card = skipEntrance ? 'div' : motion.div;
+    const entranceProps = skipEntrance ? {} : {
+        initial: { opacity: 0, y: 12 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.4, ease: 'easeOut' as const, delay: ordinal * 0.05 },
+    };
     return (
         // 注意：根元素使用 div 而非 button，避免「button 嵌套 button」
         // （内部编辑 / 删除按钮本身是 <button>，若根也是 button 会触发 hydration 错误）。
         // 通过 role="button" + tabIndex + 键盘事件保留可点击卡片的可访问性。
-        <motion.div
+        <Card
+            {...entranceProps}
             role="button"
             tabIndex={0}
-            // 入场动画：淡入 + 上移，按 ordinal 错位延迟逐个加载
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut', delay: ordinal * 0.05 }}
             className={cn(
                 'group flex w-full min-w-[9rem] flex-col items-stretch rounded-md border gap-1 px-3 pt-2 pb-3 text-left',
-                'transition-[background-color,border-color,box-shadow] duration-[600ms] cursor-pointer outline-none',
+                'transition-colors duration-150 motion-reduce:transition-none cursor-pointer outline-none',
                 'focus-visible:ring-2 focus-visible:ring-primary-glow',
                 'lg:min-w-0 lg:w-full lg:items-stretch',
                 isActive
@@ -84,13 +87,11 @@ export function ListCard({
             )}
             onClick={onClick}
             onKeyDown={(e) => {
-                if ((e.key === 'Enter' || e.key === ' ') && onClick) {
+                if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && onClick) {
                     e.preventDefault();
                     onClick();
                 }
             }}
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
             aria-current={isActive ? 'page' : undefined}
         >
             {/* 第一行：左图标 + 中标题 + 右计数/操作按钮 */}
@@ -105,11 +106,18 @@ export function ListCard({
                         {title}
                     </span>
                 </span>
-                {/* 右：计数徽标 / 编辑删除按钮（hover 时互斥切换） */}
-                <span className="flex shrink-0 items-center">
-                    {showActions ? (
+                <span className="grid shrink-0 items-center justify-items-end">
+                    <Chip
+                        color={isActive ? 'accent' : 'default'}
+                        variant={isActive ? 'primary' : 'secondary'}
+                        size="xs"
+                        className={cn('col-start-1 row-start-1', hasActions && 'group-hover:invisible group-focus-within:invisible')}
+                    >
+                        {count}
+                    </Chip>
+                    {hasActions && (
                         <span
-                            className="flex items-center"
+                            className="pointer-events-none col-start-1 row-start-1 flex items-center opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
                             onClick={(e) => e.stopPropagation()}
                         >
                             {onEdit ? (
@@ -135,15 +143,6 @@ export function ListCard({
                                 </HrsButton>
                             ) : null}
                         </span>
-                    ) : (
-                        <Chip
-                            color={isActive ? 'accent' : 'default'}
-                            variant={isActive ? 'primary' : 'secondary'}
-                            size="xs"
-                            className="shrink-0"
-                        >
-                            {count}
-                        </Chip>
                     )}
                 </span>
             </div>
@@ -153,6 +152,6 @@ export function ListCard({
                     {description}
                 </span>
             ) : null}
-        </motion.div>
+        </Card>
     );
 }

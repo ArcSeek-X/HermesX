@@ -148,7 +148,7 @@ export interface UseWatchlistManagerResult {
 export function useWatchlistManager(): UseWatchlistManagerResult {
   // —— 分类相关状态 ——
   const [groups, setGroups] = useState<WatchlistGroup[]>([]); // 分类列表
-  const [groupsLoading, setGroupsLoading] = useState(false); // 分类加载中标志
+  const [groupsLoading, setGroupsLoading] = useState(true); // 分类加载中标志
   const [activeGroupId, setActiveGroupId] = useState<number | null>(null); // 当前选中的分类 id
 
   // —— 自选股列表相关状态 ——
@@ -211,9 +211,7 @@ export function useWatchlistManager(): UseWatchlistManagerResult {
   /**
    * 加载某分类指定页的自选股，并合并实时行情与当日分时。
    *
-   * 关键设计：先清空列表（setItems([])），再并发拉取每只股票的实时行情，
-   * 等所有「列表数据 + 行情数据」都加载并处理完毕之后，才一次性 setItems 渲染，
-   * 避免先渲染空行情占位、再闪一下填充行情的视觉效果。
+   * 先合并列表与实时行情再展示，避免空行情占位短暂闪现。
    *
    * 分时（分时缩略图数据）在行情之后按有界并发拉取，**逐条合并**：单只到达即更新该行，
    * 不让整表等最慢的一只；单只失败保留 intraday 为空，缩略图列显示占位「—」。
@@ -224,8 +222,8 @@ export function useWatchlistManager(): UseWatchlistManagerResult {
   const loadItems = useCallback(async (groupId: number, page: number = 1) => {
     const reqId = ++latestReqRef.current;
     setItemsLoading(true);
-    // 切换分类不再清空旧列表：保留当前行，仅由 WatchlistStockTable 顶部加载条提示，
-    // 新数据到达后原地替换行，表头与表格结构保持稳定（不重挂载），避免分组切换时整表闪烁。
+    setQuotesLoading(false);
+    setTimelinesLoading(false);
     try {
       const result = await getWatchlistItems(groupId, page, pageSize);
       if (reqId !== latestReqRef.current) return; // 过期请求丢弃，避免竞态错乱
@@ -253,23 +251,23 @@ export function useWatchlistManager(): UseWatchlistManagerResult {
           });
           setItems(merged);
         } finally {
-          setQuotesLoading(false);
+          if (reqId === latestReqRef.current) setQuotesLoading(false);
         }
 
-        // 行情到位后再拉分时（缩略图数据）：有界并发 + 逐条合并
-        if (reqId !== latestReqRef.current) return;
+        // 行情到位即可操作表格，分时缩略图随后逐行补齐。
+        setItemsLoading(false);
         setTimelinesLoading(true);
         try {
           await runWithConcurrency(
             withQuote,
             TIMELINE_FETCH_CONCURRENCY,
             async (it) => {
+              if (reqId !== latestReqRef.current) return;
               const timeline = await stocksApi.getTimeline(it.stockCode).catch(() => null);
-              if (reqId !== latestReqRef.current) return; // 过期请求丢弃
+              if (reqId !== latestReqRef.current) return;
               const intraday = intradayFromTimeline(timeline);
-              setItems((prev) =>
-                prev.map((row) => (row.id === it.id ? { ...row, intraday: intraday ?? undefined } : row)),
-              );
+              if (!intraday) return;
+              setItems((prev) => prev.map((row) => (row.id === it.id ? { ...row, intraday } : row)));
             },
           );
         } finally {

@@ -9,11 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 自选分组悬停切换操作按钮时保留标题宽度，分组加载后立即显示，切组时展示行情加载提示并逐行补齐分时图。
+- [改进] 缩短筛选器展开动画，字典页面加载数据时复用筛选控件及其配置，筛选器示例优先响应输入再更新 JSON 预览。
+
 - [改进] 滚动条样式统一收敛到 `style/scroll.scss`；股票搜索下拉改为悬停才显示滚动条，并预留 6px 槽位，避免出现时内容左右跳动。
 
 - [改进] AnimCard 参数调整：`variant` 改为 `borderStyle`（默认 `default` 无边框，新增 `lightBorder` 浅灰边框，`gradient` 为渐变边框），`gradientBackground` 改为 `backStyle`（默认 `default`，`gradientBackground` 为渐变背景）；同步文档演示与调用方。
 
 - [改进] 减少 SearchConditions 编辑单个筛选项时的重复渲染，以及尺寸变化时的布局测量开销。
+- [改进] SearchConditions 在页面变更回调更新时复用未变化的筛选控件，并保持实时条件输出使用最新的配置。
 
 - [新功能] SearchConditions 的 switch 条件支持 label、activeValue、inactiveValue 与 value 配置，可在开关右侧显示文案并输出字符串、数字或布尔自定义业务值，未配置时保持原有布尔语义。
 

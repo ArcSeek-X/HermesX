@@ -11,8 +11,8 @@
  * @author Lensgcx (GaoCangxiong)
  */
 
-import { useState } from 'react';
-import { Plus, Layers3 } from 'lucide-react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 import AnimCard from '@components/common/Card/AnimCard/AnimCard';
 import { ListCard } from '@components/common/Card';
 import { HrsButton, HrsInput, TextArea } from '@components';
@@ -50,7 +50,8 @@ export default function WatchlistGroupPanel({
   const [editingGroup, setEditingGroup] = useState<WatchlistGroup | null>(null);
   const [formName, setFormName] = useState('');
   const [formDescription, setFormDescription] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [isGroupSubmitting, setGroupSubmitting] = useState(false);
+  const groupSubmissionRef = useRef(false);
 
   // 删除确认
   const [pendingDelete, setPendingDelete] = useState<WatchlistGroup | null>(null);
@@ -62,12 +63,26 @@ export default function WatchlistGroupPanel({
     setModalOpen(true);
   };
 
-  const openEdit = (g: WatchlistGroup) => {
-    setEditingGroup(g);
-    setFormName(g.name);
-    setFormDescription(g.description || '');
+  const openEdit = useCallback((group: WatchlistGroup) => {
+    setEditingGroup(group);
+    setFormName(group.name);
+    setFormDescription(group.description || '');
     setModalOpen(true);
-  };
+  }, []);
+
+  const groupCards = useMemo(() => groups.map((group) => (
+    <ListCard
+      key={group.id}
+      title={group.name}
+      description={group.description || '—'}
+      count={group.itemCount}
+      isActive={group.id === activeGroupId}
+      skipEntrance
+      onClick={() => onSelect(group.id)}
+      onEdit={() => openEdit(group)}
+      onDelete={() => setPendingDelete(group)}
+    />
+  )), [groups, activeGroupId, onSelect, openEdit]);
 
   const closeModal = () => {
     setModalOpen(false);
@@ -76,19 +91,22 @@ export default function WatchlistGroupPanel({
     setFormDescription('');
   };
 
-  const handleSave = async () => {
+  const submitGroup = async () => {
     const name = formName.trim();
-    if (!name) return; // 分类名称为必填项
-    setSaving(true);
+    if (!name || groupSubmissionRef.current) return;
+    const description = formDescription.trim();
+    groupSubmissionRef.current = true;
+    setGroupSubmitting(true);
     try {
       if (editingGroup) {
-        await onRename(editingGroup.groupCode, { name, description: formDescription.trim() });
+        await onRename(editingGroup.groupCode, { name, description });
       } else {
-        await onCreate(name, formDescription.trim());
+        await onCreate(name, description);
       }
       closeModal();
     } finally {
-      setSaving(false);
+      groupSubmissionRef.current = false;
+      setGroupSubmitting(false);
     }
   };
 
@@ -107,35 +125,18 @@ export default function WatchlistGroupPanel({
         </HrsButton>
       </div>
 
-      {/* 分类列表（一层平铺，使用 ListCard） */}
-      <div className="flex-1 overflow-y-auto -mx-1 px-1 space-y-1.5">
-        {loading && groups.length === 0 ? (
-          <div className="text-sm text-foreground-soft py-6 text-center">加载中…</div>
-        ) : groups.length === 0 ? (
-          <div className="text-sm text-foreground-soft py-6 text-center">暂无分组，请先新增</div>
-        ) : (
-          groups.map((item, index) => {
-            const isActive = item.id === activeGroupId;
-            return (
-              <ListCard
-                key={item.id}
-                icon={Layers3}
-                title={item.name}
-                description={item.description || '—'}
-                count={item.itemCount}
-                isActive={isActive}
-                ordinal={index}
-                onClick={() => onSelect(item.id)}
-                onEdit={() => openEdit(item)}
-                onDelete={() => setPendingDelete(item)}
-              />
-            );
-          })
-        )}
+      <div className="min-h-0 flex-1 overflow-y-auto -mx-1 px-1" aria-busy={loading}>
+        <div className="space-y-1.5">
+          {groupCards.length > 0 ? groupCards : (
+            <p role="status" className="py-6 text-center text-sm text-foreground-soft">
+              {loading ? '加载中…' : '暂无分组，请先新增'}
+            </p>
+          )}
+        </div>
       </div>
 
       {/* 新增 / 编辑分类弹框 */}
-      <Modal isOpen={modalOpen} onClose={closeModal} size="md">
+      <Modal isOpen={modalOpen} onClose={() => { if (!groupSubmissionRef.current) closeModal(); }} size="md">
         <Modal.Header>
           <Modal.Heading>{editingGroup ? '编辑分类' : '新增分类'}</Modal.Heading>
         </Modal.Header>
@@ -152,7 +153,7 @@ export default function WatchlistGroupPanel({
                 placeholder="请输入分类名称"
                 maxLength={50}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && isNameValid) void handleSave();
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) void submitGroup();
                 }}
                 autoFocus
               />
@@ -171,7 +172,7 @@ export default function WatchlistGroupPanel({
                 rows={3}
                 maxLength={20}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && isNameValid) void handleSave();
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) void submitGroup();
                 }}
               />
               <Description id="textarea-controlled-description">
@@ -181,10 +182,10 @@ export default function WatchlistGroupPanel({
           </div>
         </Modal.Body>
         <Modal.Footer>
-          <HrsButton variant="secondary" onClick={closeModal}>
+          <HrsButton variant="secondary" isDisabled={isGroupSubmitting} onClick={closeModal}>
             取消
           </HrsButton>
-          <HrsButton variant="primary" isLoading={saving} disabled={!isNameValid} onClick={handleSave}>
+          <HrsButton variant="primary" isLoading={isGroupSubmitting} isDisabled={!isNameValid || isGroupSubmitting} onClick={submitGroup}>
             {editingGroup ? '保存' : '创建'}
           </HrsButton>
         </Modal.Footer>

@@ -3,7 +3,7 @@
  * 国家选项读取系统字典，筛选结果仅在当前页面内展示。
  * @author Lensgcx (GaoCangxiong)
  */
-import { useMemo, useState } from 'react';
+import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { useSystemCountries } from '@/hooks/useSystemCountries';
 import { AppPage } from '@components/layout/AppPage';
 import { PageHeader } from '@components/layout/PageLayout/PageHeader';
@@ -14,12 +14,17 @@ import { SearchConditions, type SearchConditionsProps, type SearchFilterDef } fr
 import { DocsSection } from '../DocsSection';
 import { buildSearchDemoConditions } from './Docs_searchConditions.data';
 
+const SearchJsonPreview = memo(JsonViewer);
+
 /** 股票分析报告检索的单个筛选器实例；变化条件和查询条件分别展示，便于理解提交时机。 */
 export default function DocsSearchConditionsPage() {
   const { countryOptions, countriesDegraded, countriesError, isFetchingCountries } = useSystemCountries();
   const searchDemoConditionsData = useMemo(() => buildSearchDemoConditions(countryOptions), [countryOptions]);
   const [searchDraftFiltersData, setSearchDraftFiltersFn] = useState<SearchFilterDef[]>([]);
   const [searchSubmittedFiltersData, setSearchSubmittedFiltersFn] = useState<SearchFilterDef[]>([]);
+  const deferredDraftFiltersData = useDeferredValue(searchDraftFiltersData);
+  const searchConfigPreviewData = useMemo(() => ({ conditionsData: searchDemoConditionsData }), [searchDemoConditionsData]);
+  const submittedRequestPreviewData = useMemo(() => ({ pageNum: 1, pageSize: 20, filterList: searchSubmittedFiltersData }), [searchSubmittedFiltersData]);
   const [isSearchDisabledState, setSearchDisabledFn] = useState(false);
   const [searchSize, setSearchSizeFn] = useState<NonNullable<SearchConditionsProps['size']>>('sm');
   return (
@@ -77,17 +82,17 @@ export default function DocsSearchConditionsPage() {
         <section aria-label="输入配置JSON" className="min-w-0 rounded-lg border border-border p-3">
           <h2 className="mb-2 text-sm font-semibold">1. 输入配置 JSON</h2>
           <p className="mb-2 text-xs text-foreground-dim">与上方渲染使用同一个配置数组。fieldName连接控件和输出字段。</p>
-          <JsonViewer data={{ conditionsData: searchDemoConditionsData }} maxHeight="420px" size="xs" />
+          <SearchJsonPreview data={searchConfigPreviewData} maxHeight="420px" size="xs" />
         </section>
         <section aria-label="实时筛选JSON" className="min-w-0 rounded-lg border border-border p-3">
           <h2 className="mb-2 text-sm font-semibold">2. 实时筛选值 JSON</h2>
-          <p className="mb-2 text-xs text-foreground-dim">操作控件立即更新。comparison自动推导，数字0、布尔false和字符串编码保留类型。</p>
-          <JsonViewer data={searchDraftFiltersData} maxHeight="420px" size="xs" />
+          <p className="mb-2 text-xs text-foreground-dim">预览随控件操作更新。comparison自动推导，数字0、布尔false和字符串编码保留类型。</p>
+          <SearchJsonPreview data={deferredDraftFiltersData} maxHeight="420px" size="xs" />
         </section>
         <section aria-label="提交请求JSON" className="min-w-0 rounded-lg border border-border p-3">
           <h2 className="mb-2 text-sm font-semibold">3. 查询请求 JSON</h2>
           <p className="mb-2 text-xs text-foreground-dim">点击查询或回车才更新；重置清空。分页参数由页面组合。</p>
-          <JsonViewer data={{ pageNum: 1, pageSize: 20, filterList: searchSubmittedFiltersData }} maxHeight="420px" size="xs" />
+          <SearchJsonPreview data={submittedRequestPreviewData} maxHeight="420px" size="xs" />
         </section>
       </div>
     </AppPage>
