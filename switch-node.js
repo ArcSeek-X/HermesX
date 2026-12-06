@@ -25,7 +25,7 @@ try {
 
   // 使用 nvm 切换到 v20
   console.log('📦 尝试切换到 Node.js v20...');
-  
+
   // 执行 nvm 命令并切换到 apps/hrs-web 目录
   const nvmCommand = `
     export NVM_DIR="$HOME/.nvm"
@@ -35,7 +35,7 @@ try {
     node --version
   `;
 
-  const output = execSync(nvmCommand, { 
+  const output = execSync(nvmCommand, {
     encoding: 'utf-8',
     shell: '/bin/bash'
   });
@@ -67,3 +67,4 @@ try {
   console.error('   3. 检查 ~/.nvm/nvm.sh 文件是否存在');
   process.exit(1);
 }
+
