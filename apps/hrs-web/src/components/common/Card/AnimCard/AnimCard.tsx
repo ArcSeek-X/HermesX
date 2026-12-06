@@ -8,7 +8,7 @@
  * 使用场景：列表页 / 仪表盘等卡片网格的批量入场展示，经 Card/index.ts 聚合导出。
  * @author Lensgcx (GaoCangxiong)
  */
-import type { CSSProperties, MouseEventHandler, ReactNode } from 'react';
+import { forwardRef, type CSSProperties, type MouseEventHandler, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { cn } from '../../../../utils/cn';
 
@@ -38,6 +38,8 @@ export type AnimCardProps = {
   'aria-label'?: string;
   /** 无障碍忙碌态，用于标记内容加载中 */
   'aria-busy'?: boolean;
+  /** 根元素语义角色，用于弹层等容器场景 */
+  role?: string;
 };
 
 const baseStyle = 'relative flex overflow-hidden rounded-lg bg-card min-h-[110px]';
@@ -60,7 +62,7 @@ const borderStyleStyles = {
   gradient: 'gradient-border-card',
 } as const;
 
-export default function AnimCard({
+const AnimCard = forwardRef<HTMLDivElement, AnimCardProps>(function AnimCard({
   ordinal = 0,
   className,
   borderStyle = 'default',
@@ -72,8 +74,9 @@ export default function AnimCard({
   tooltip,
   'aria-label': ariaLabel,
   'aria-busy': ariaBusy,
+  role,
   children,
-}: AnimCardProps) {
+}, ref) {
 
   // 渐变模式：外层渐变衬底 + 内层底色盖板，形成渐变描边（参考 basic/Card 双层写法）
   if (borderStyle === 'gradient') {
@@ -84,8 +87,10 @@ export default function AnimCard({
         id={id}
         onClick={onClick}
         title={tooltip}
+        ref={ref}
         aria-label={ariaLabel}
         aria-busy={ariaBusy}
+        role={role}
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: 'easeOut', delay: ordinal * 0.05 }}
@@ -120,8 +125,10 @@ export default function AnimCard({
       style={style}
       onClick={onClick}
       title={tooltip}
+      ref={ref}
       aria-label={ariaLabel}
       aria-busy={ariaBusy}
+      role={role}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: 'easeOut', delay: ordinal * 0.05 }}
@@ -137,4 +144,6 @@ export default function AnimCard({
       )}
     </motion.div>
   );
-}
+});
+
+export default AnimCard;
