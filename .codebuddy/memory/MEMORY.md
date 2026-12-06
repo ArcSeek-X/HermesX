@@ -70,3 +70,4 @@
 
 ## 代码注释规范（强制）
 文件头 `@file`+`@description`+`@author Lensgcx (GaoCangxiong)`+`@date`；方法注释覆盖"做什么"+`@param`+`@returns`；组件 props 标含义/默认值/必填。禁止复述代码/空话/注释掉的代码/过程产物。见 `.conventions/common/CODE_ANNOTATION.md`。
+
