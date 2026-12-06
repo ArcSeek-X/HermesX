@@ -66,3 +66,5 @@ else
     echo "❌ 版本检查失败，当前版本: $NEW_VERSION"
     exit 1
 fi
+
+
