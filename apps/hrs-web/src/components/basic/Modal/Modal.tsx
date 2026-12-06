@@ -48,6 +48,7 @@ import { Modal as HeroUIModal } from '@heroui/react';
 import { ModalOverlay } from 'react-aria-components/Modal';
 import { cn } from '../../../utils/cn';
 import { Separator } from '../Separator';
+import { ScrollShadow } from '../ScrollShadow';
 
 /** 尺寸 → Dialog 圆角映射 */
 const SIZE_RADIUS_MAP: Record<string, string> = {
@@ -156,26 +157,38 @@ const HrsModal: React.FC<HrsModalProps> = ({
         className={cn('modal__backdrop hrs-modal-backdrop', VARIANT_GRADIENT_MAP[variant], variant === 'blur' && 'backdrop-blur', backdropClassName)}
       >
         <HeroUIModal.Container className="w-full relative" size={size} placement={placement} scroll={scroll}>
-          <HeroUIModal.Dialog className={cn('hrs-modal-dialog', SIZE_RADIUS_MAP[size] ?? 'rounded-lg', dialogClassName)}>
+          {/* Dialog 自身不留内边距，由 Header / Body / Footer 各自持有，滚动容器才能贴齐弹窗右边缘。 */}
+          <HeroUIModal.Dialog
+            className={cn('hrs-modal-dialog !p-0', SIZE_RADIUS_MAP[size] ?? 'rounded-lg', dialogClassName)}
+          >
             {/* Header + 关闭按钮 */}
             {(headerParts.length > 0 || !hideCloseButton) && (
-              <HeroUIModal.Header className={cn('hrs-modal-header gap-2', headerClassName)}>
+              <HeroUIModal.Header className={cn('hrs-modal-header gap-2 px-6 pt-6', headerClassName)}>
                 {headerParts}
                 {!hideCloseButton && <HeroUIModal.CloseTrigger />}
               </HeroUIModal.Header>
             )}
 
             {/* Header 与 Body 之间的分割线：default 变体 + 两端渐隐 */}
-            <Separator className="my-3" gradient />
+            <Separator className="mx-6 my-3" gradient />
 
-            {/* Body */}
-            <HeroUIModal.Body className={cn('hrs-modal-body', bodyClassName)}>
-              {bodyParts}
+            {/* Body 仍是滚动容器；inside 模式下改由内层 ScrollShadow 滚动，以便滚动条贴边并带上下渐隐。
+                outside 模式的 27px = 内容 24px + HeroUI 自带 3px 补偿，用于与 Header/Footer 对齐。 */}
+            <HeroUIModal.Body
+              className={cn(
+                'hrs-modal-body',
+                scroll === 'inside' ? 'flex flex-col !overflow-hidden' : '!pl-[27px] !pr-[27px]',
+                bodyClassName,
+              )}
+            >
+              {scroll === 'inside'
+                ? <ScrollShadow className="min-h-0 flex-1 overscroll-contain px-6">{bodyParts}</ScrollShadow>
+                : bodyParts}
             </HeroUIModal.Body>
 
             {/* Footer（可选） */}
             {resolvedFooter && (
-              <HeroUIModal.Footer className={cn('hrs-modal-footer', footerClassName)}>
+              <HeroUIModal.Footer className={cn('hrs-modal-footer px-6 pb-6', footerClassName)}>
                 {resolvedFooter}
               </HeroUIModal.Footer>
             )}

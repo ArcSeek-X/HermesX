@@ -14,6 +14,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import AnimCard from '@components/common/Card/AnimCard/AnimCard';
+import { ScrollShadow } from '@components/basic/ScrollShadow';
 import { ListCard } from '@components/common/Card';
 import { HrsButton, HrsInput, HrsTextArea } from '@components';
 import { Description, TextField } from '@heroui/react';
@@ -113,8 +114,8 @@ export default function WatchlistGroupPanel({
   const isNameValid = formName.trim().length > 0;
 
   return (
-    <AnimCard className="flex flex-col p-4 h-full">
-      <div className="flex items-center justify-between mb-4">
+    <AnimCard className="flex flex-col py-4 h-full">
+      <div className="flex items-center justify-between mb-4 px-4">
         <div className="flex items-center gap-2">
           <span className="text-md font-semibold">分组</span>
           <span className="text-xs text-foreground-soft">({groups.length})</span>
@@ -125,15 +126,15 @@ export default function WatchlistGroupPanel({
         </HrsButton>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto -mx-1 px-1" aria-busy={loading}>
-        <div className="space-y-1.5">
+      <ScrollShadow className="min-h-0 flex-1" aria-busy={loading}>
+        <div className="space-y-1.5 px-4">
           {groupCards.length > 0 ? groupCards : (
             <p role="status" className="py-6 text-center text-sm text-foreground-soft">
               {loading ? '加载中…' : '暂无分组，请先新增'}
             </p>
           )}
         </div>
-      </div>
+      </ScrollShadow>
 
       {/* 新增 / 编辑分类弹框 */}
       <Modal isOpen={modalOpen} onClose={() => { if (!groupSubmissionRef.current) closeModal(); }} size="md">

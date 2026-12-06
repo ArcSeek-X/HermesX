@@ -75,7 +75,7 @@ export function StockSearchList({
       {/* 内容层需置于 ::before 渐变之上；滚动条仅悬浮时显示，边缘做渐隐 */}
       <ScrollShadow
         as="ul"
-        className={cn('h-full px-2 scrollbar-hover', SUGGESTION_DROPDOWN_CORNER_CLASS[size])}
+        className={cn('h-full px-2', SUGGESTION_DROPDOWN_CORNER_CLASS[size])}
         role="listbox"
         onMouseLeave={onClearSuggestionHighlight}
       >

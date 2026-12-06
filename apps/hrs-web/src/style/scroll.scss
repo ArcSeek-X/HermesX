@@ -83,37 +83,38 @@
    * 实现说明：
    *   - 始终 overflow-y: auto：槽位恒定，彻底消除经典（占位）滚动条在 hover 瞬间
    *     抢占 6px 导致内容左移闪烁的问题；overlay 滚动条同样不受影响。
-   *   - 只切换 ::-webkit-scrollbar-thumb 的 background：从 transparent 切到可见色，
-   *     视觉上等价「hover 才出现滚动条」，但不触发布局重排。
+   *   - 用 !important 固化颜色：HeroUI 的 .modal__body--scroll-inside 等未分层样式会覆盖
+   *     @layer utilities 的同名属性（包括可继承的 scrollbar-color），普通写法在此场景下失效。
+   *   - scrollbar-color: auto 让 Chrome 始终走 ::-webkit-scrollbar 路径，避免标准属性与
+   *     伪元素两套渲染路径切换导致槽位宽度在 6px / 系统宽度之间跳变。
    *   - 不用 scrollbar-gutter: stable：实测与自绘滚动条冲突，滑块不绘制。
-   *   - 触摸设备没有 hover，滑块保持可见，避免用户看不到滚动条。
+   *   - 滑块的可见色由容器的 :hover 状态控制，避免输入设备的媒体查询让滑块常显。
    */
   .scrollbar-hover {
     overflow-x: hidden;
     overflow-y: auto;
     -ms-overflow-style: auto;
-    scrollbar-width: auto;
+    scrollbar-width: auto !important;
+    scrollbar-color: auto !important;
+    --scrollbar-hover-thumb: transparent;
+  }
+
+  .scrollbar-hover:hover {
+    --scrollbar-hover-thumb: hsl(var(--foreground) / 0.2);
   }
 
   .scrollbar-hover::-webkit-scrollbar {
     width: 6px;
     height: 6px;
+    background: transparent !important;
+  }
+
+  .scrollbar-hover::-webkit-scrollbar-track {
+    background: transparent !important;
   }
 
   .scrollbar-hover::-webkit-scrollbar-thumb {
-    background: transparent;
+    background: var(--scrollbar-hover-thumb) !important;
     border-radius: 3px;
-  }
-
-  @media (hover: hover) {
-    .scrollbar-hover:hover::-webkit-scrollbar-thumb {
-      background: hsl(var(--foreground) / 0.2);
-    }
-  }
-
-  @media (hover: none) {
-    .scrollbar-hover::-webkit-scrollbar-thumb {
-      background: hsl(var(--foreground) / 0.2);
-    }
   }
 }

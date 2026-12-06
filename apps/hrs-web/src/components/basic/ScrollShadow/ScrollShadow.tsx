@@ -10,18 +10,16 @@
  * 使用场景：侧边导航、设置面板、列表、表格体等任意需要「边缘淡出避免生硬截断」的滚动区域。
  *   采用 mask 渐变（black=可见、transparent=透明），兼容玻璃/半透明主题；不依赖不透明底色。
  *
- * 注意：调用方需自行让该元素可滚动（如 overflow-y-auto）并具备确定高度（如 flex-1 min-h-0），
- *   渐隐高度由 size 控制（默认 40px）。
+ * 内容超出可用高度时自动纵向滚动，滑块仅在悬停时显示。通过 hideScrollbar 可始终隐藏滑块。
+ * 组件的高度由父级布局或 className 决定，渐隐高度由 size 控制（默认 40px）。
  *
  * @example
  * ```tsx
- * // 侧边导航：保留 <nav> 语义，无多余 DOM 节点
- * <ScrollShadow as="nav" className="flex-1 min-h-0 overflow-y-auto" aria-label="主菜单">
+ * <ScrollShadow as="nav" className="flex-1 min-h-0" aria-label="主菜单" hideScrollbar>
  *   {items}
  * </ScrollShadow>
  *
- * // 普通滚动面板（默认 div）
- * <ScrollShadow className="h-64 overflow-y-auto">...</ScrollShadow>
+ * <ScrollShadow className="h-64">...</ScrollShadow>
  * ```
  *
  * @author Lensgcx (GaoCangxiong)
@@ -42,10 +40,12 @@ export interface ScrollShadowProps extends Omit<React.HTMLAttributes<HTMLElement
   as?: React.ElementType;
   /** 上下边缘渐隐高度(px)，默认 40，与 HeroUI Pro ScrollShadow 一致 */
   size?: number;
+  /** true - 始终隐藏滚动条，内容仍可滚动；false - 默认仅悬停时显示滑块 */
+  hideScrollbar?: boolean;
 }
 
 export const ScrollShadow = forwardRef<HTMLElement, ScrollShadowProps>(function ScrollShadow(
-  { as: Tag = 'div', size = 40, className, style, children, ...rest },
+  { as: Tag = 'div', size = 40, hideScrollbar = false, className, style, children, ...rest },
   ref,
 ) {
   const innerRef = useRef<HTMLElement | null>(null);
@@ -107,7 +107,7 @@ export const ScrollShadow = forwardRef<HTMLElement, ScrollShadowProps>(function 
     Tag,
     {
       ref: setRefs,
-      className: cn(className),
+      className: cn(hideScrollbar ? 'overflow-y-auto scrollbar-none' : 'scrollbar-hover', className),
       style: { ...style, ...shadowStyle },
       ...rest,
     },

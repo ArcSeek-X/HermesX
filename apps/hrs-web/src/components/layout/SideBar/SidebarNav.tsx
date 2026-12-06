@@ -261,7 +261,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           <ScrollShadow
             ref={navScrollRef}
             as="nav"
-            className="hrs-sidebar-content min-h-0 flex-1 overflow-y-auto px-2 pt-2 scrollbar-none"
+            className="hrs-sidebar-content min-h-0 flex-1 px-2 pt-2"
+            hideScrollbar
             aria-label={t('layout.mainNav')}
           >
             {renderList(contentItems)}

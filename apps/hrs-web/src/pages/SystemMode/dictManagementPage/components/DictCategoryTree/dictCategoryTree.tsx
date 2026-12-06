@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import type { Key } from 'react-aria-components';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { Tree, type TreeNodeDef, type TreeMenuSectionDef } from '@components/basic/Tree';
+import { ScrollShadow } from '@components/basic/ScrollShadow';
 import { HrsInput } from '@components/basic/HrsInput';
 import { filterDictCategoriesFn, normalizeDictSearchFn, queryDictExpandedIdsFn, queryDictSearchIndexFn } from './dictTreeSearch';
 import { HrsButton } from '@components/basic/HrsButton';
@@ -164,7 +165,7 @@ export function DictCategoryTree({
 
   return (
     <>
-      <div className={cn('min-h-0 flex-1 overflow-auto', className)} aria-busy={dictTreeHook.isDictFetchingState}>
+      <ScrollShadow className={cn('min-h-0 flex-1', className)} aria-busy={dictTreeHook.isDictFetchingState}>
         <div className="mb-2 flex items-center gap-1">
           <HrsInput className="min-w-0 flex-1" aria-label={t('component.dictCategoryTree.search')}
             placeholder={t('component.dictCategoryTree.search')} value={dictSearchMsg}
@@ -209,7 +210,7 @@ export function DictCategoryTree({
             }}
           />
         )}
-      </div>
+      </ScrollShadow>
 
       {/** 详情准备中的加载弹窗：编辑已有分组需先拉取详情，期间给出反馈并允许取消。 */}
       {dictTreeHook.isDictPreparingState && (
