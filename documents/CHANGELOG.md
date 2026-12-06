@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - [改进] 缩短筛选器展开动画，字典页面加载数据时复用筛选控件及其配置，筛选器示例优先响应输入再更新 JSON 预览。
 
 - [改进] 滚动条样式统一收敛到 `style/scroll.scss`；股票搜索下拉改为悬停才显示滚动条，并预留 6px 槽位，避免出现时内容左右跳动。
+- [修复] 修复悬停显示滚动条时下拉列表内容左移闪烁：滚动条槽位保持恒定，仅悬停时切换滑块可见性，内容宽度不再变化。
 
 - [改进] AnimCard 参数调整：`variant` 改为 `borderStyle`（默认 `default` 无边框，新增 `lightBorder` 浅灰边框，`gradient` 为渐变边框），`gradientBackground` 改为 `backStyle`（默认 `default`，`gradientBackground` 为渐变背景）；同步文档演示与调用方。
 
