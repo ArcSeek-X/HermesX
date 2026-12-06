@@ -62,9 +62,16 @@ export const SearchConditionControl = memo(function SearchConditionControl({ con
       className="min-w-0 max-w-full shrink-0 [&>div]:!w-full [&_input]:min-w-0"
       style={{ width: width ?? (formType === 'checkbox' || formType === 'radio' || formType === 'switch' ? 'auto' : 200) }}>
       <TextField className="flex min-w-0 flex-col gap-0 [&>div]:!w-full">
-        {fieldLabel && <Label id={searchLabelIdCode} data-search-field-label className="mb-1 text-xs leading-4 text-foreground-soft">{fieldLabel}</Label>}
-        <SearchConditionInput conditionData={conditionData} size={size} valueData={valueData} isDisabledState={isDisabledState}
-          onChangeFn={changeFieldValueFn} labelIdCode={fieldLabel ? searchLabelIdCode : undefined} isSearchHiddenState={isSearchHiddenState} />
+        {fieldLabel && <Label className="mb-1 text-xs leading-4 text-foreground-soft" id={searchLabelIdCode} data-search-field-label>{fieldLabel}</Label>}
+        <SearchConditionInput
+          valueData={valueData}
+          size={size}
+          isDisabledState={isDisabledState}
+          conditionData={conditionData}
+          labelIdCode={fieldLabel ? searchLabelIdCode : undefined}
+          isSearchHiddenState={isSearchHiddenState}
+          onChangeFn={changeFieldValueFn}
+        />
       </TextField>
     </div>
   );
@@ -84,13 +91,13 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
   if (conditionData.formType === 'numberField') {
     return (
       <HrsNumberField
-        size={size}
+        name={fieldName}
         value={typeof valueData === 'number' ? valueData : Number.NaN}
+        placeholder={placeholder}
+        size={size}
+        isDisabled={isControlDisabledState}
         aria-label={labelIdCode ? undefined : fieldName}
         aria-labelledby={labelIdCode}
-        name={fieldName}
-        placeholder={placeholder}
-        isDisabled={isControlDisabledState}
         minValue={conditionData.min}
         maxValue={conditionData.max}
         step={conditionData.step}
@@ -109,12 +116,12 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
     if (conditionData.formType === 'datetime') {
       return (
         <HrsDatePicker
-          size={size}
-          width="w-full"
           value={typeof conditionValue === 'string' && conditionValue !== '' ? conditionValue : null}
+          size={size}
+          isDisabled={isControlDisabledState}
+          width="w-full"
           aria-label={dateAriaLabel}
           aria-labelledby={labelIdCode}
-          isDisabled={isControlDisabledState}
           minValue={minDateValueData}
           maxValue={maxDateValueData}
           onChange={dateValueData => onChangeFn(dateValueData ?? '')} />
@@ -125,12 +132,12 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
       : null;
     return (
       <HrsDateRangePicker
-        size={size}
-        width="w-full"
         value={dateRangeValueData}
+        size={size}
+        isDisabled={isControlDisabledState}
+        width="w-full"
         aria-label={dateAriaLabel}
         aria-labelledby={labelIdCode}
-        isDisabled={isControlDisabledState}
         minValue={minDateValueData}
         maxValue={maxDateValueData}
         onChange={dateRangeValueData => onChangeFn(dateRangeValueData ?? '')} />
@@ -142,15 +149,15 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
     const isMultipleState = conditionData.selectionMode === 'multiple';
     return (
       <CountryMarketSelect
-        size={size}
         value={isMultipleState ? selectedKeysData : (conditionValue === '' ? [] : [String(conditionValue)])}
+        placeholder={placeholder}
+        size={size}
+        isDisabled={isControlDisabledState}
         aria-label={labelIdCode ? undefined : fieldName}
         aria-labelledby={labelIdCode}
-        isDisabled={isControlDisabledState}
         options={conditionData.option}
         multiple={isMultipleState}
         groupBy={conditionData.groupBy}
-        placeholder={placeholder}
         onChange={searchCodesData => onChangeFn(isMultipleState ? searchCodesData : searchCodesData[0] ?? '')} />
     );
   }
@@ -158,14 +165,14 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
   if (conditionData.formType === 'stockSearch') {
     return (
       <StockSearch
-        size={size}
         value={String(conditionValue)}
+        placeholder={placeholder}
+        size={size}
+        isDisabled={isControlDisabledState || isSearchHiddenState}
         ariaLabel={labelIdCode ? undefined : fieldName}
         ariaLabelledBy={labelIdCode}
-        placeholder={placeholder}
-        isDisabled={isControlDisabledState || isSearchHiddenState}
-        onChange={onChangeFn}
-        isClearable />
+        isClearable
+        onChange={onChangeFn} />
     );
   }
 
@@ -176,15 +183,15 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
       return (
         <div className={`flex items-center ${CHOICE_ROW_HEIGHT_CLASSES[size]}`}>
           <fieldset
+            className="min-w-0"
             disabled={isControlDisabledState}
             aria-label={labelIdCode ? undefined : fieldName}
-            aria-labelledby={labelIdCode}
-            className="min-w-0">
+            aria-labelledby={labelIdCode}>
             {searchOptionsData.length > 0 && (
               <HrsCheckbox
+                name={fieldName}
                 value={selectedKeysData}
                 size={size}
-                name={fieldName}
                 isDisabled={isControlDisabledState}
                 min={conditionData.min}
                 max={conditionData.max}
@@ -200,12 +207,12 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
     return (
       <div className={`flex items-center ${CHOICE_ROW_HEIGHT_CLASSES[size]}`}>
         <HrsCheckbox
-          size={size}
           name={fieldName}
+          size={size}
+          isDisabled={isControlDisabledState}
           aria-label={labelIdCode ? undefined : fieldName}
           aria-labelledby={labelIdCode}
           isSelected={valueData === true}
-          isDisabled={isControlDisabledState}
           onChange={searchValueData => {
             if (typeof searchValueData === 'boolean') onChangeFn(searchValueData);
           }} />
@@ -221,13 +228,13 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
     return (
       <div className={`flex items-center ${CHOICE_ROW_HEIGHT_CLASSES[size]}`}>
         <HrsSwitch
+          name={fieldName}
           value={isSelectedState ? (conditionData.activeValue ?? true) : (conditionData.inactiveValue ?? false)}
+          size={size}
+          isDisabled={isControlDisabledState}
           activeValue={conditionData.activeValue}
           inactiveValue={conditionData.inactiveValue}
           label={conditionData.label}
-          size={size}
-          name={fieldName}
-          isDisabled={isControlDisabledState}
           aria-label={labelIdCode || conditionData.label ? undefined : fieldName}
           aria-labelledby={labelIdCode}
           onChange={searchValueData => onChangeFn(searchValueData)} />
@@ -240,13 +247,13 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
     return (
       <div className={`flex items-center ${CHOICE_ROW_HEIGHT_CLASSES[size]}`}>
         <HrsRadio
-          value={String(conditionValue)}
           name={fieldName}
+          value={String(conditionValue)}
+          size={size}
+          isDisabled={isControlDisabledState}
           aria-label={labelIdCode ? undefined : fieldName}
           aria-labelledby={labelIdCode}
           orientation="horizontal"
-          size={size}
-          isDisabled={isControlDisabledState}
           options={conditionData.option.map(searchOptionData => ({
             value: String(searchOptionData.value),
             label: searchOptionData.label,
@@ -260,12 +267,12 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
   if (conditionData.formType === 'select') {
     return (
       <HrsSelect
-        size={size}
         value={conditionData.selectionMode === 'multiple' ? searchSelectedValuesData : (conditionValue === '' ? null : conditionValue)}
+        placeholder={placeholder}
+        size={size}
+        isDisabled={isControlDisabledState}
         aria-label={labelIdCode ? undefined : fieldName}
         aria-labelledby={labelIdCode}
-        placeholder={placeholder}
-        isDisabled={isControlDisabledState}
         selectionMode={conditionData.selectionMode ?? 'single'}
         options={conditionData.option.map(searchOptionData => ({ value: searchOptionData.value, label: searchOptionData.label, isDisabled: searchOptionData.isDisabled }))}
         onChange={searchKeysData => onChangeFn(Array.isArray(searchKeysData)
@@ -277,15 +284,15 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
   if (conditionData.formType === 'textarea') {
     return (
       <HrsTextArea
-        size={size}
-        rows={1}
         className="w-full resize-none"
-        value={conditionValue}
         name={fieldName}
+        value={conditionValue}
+        placeholder={placeholder}
+        size={size}
+        disabled={isControlDisabledState}
+        rows={1}
         aria-label={labelIdCode ? undefined : fieldName}
         aria-labelledby={labelIdCode}
-        placeholder={placeholder}
-        disabled={isControlDisabledState}
         maxLength={conditionData.maxLength}
         onChange={searchEventData => onChangeFn(searchEventData.target.value)} />
     );
@@ -293,14 +300,14 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
 
   return (
     <HrsInput
-      size={size}
       className="w-full"
-      value={conditionValue}
       name={fieldName}
+      value={conditionValue}
+      placeholder={placeholder}
+      size={size}
+      disabled={isControlDisabledState}
       aria-label={labelIdCode ? undefined : fieldName}
       aria-labelledby={labelIdCode}
-      placeholder={placeholder}
-      disabled={isControlDisabledState}
       type="text"
       maxLength={conditionData.maxLength}
       onChange={searchEventData => onChangeFn(searchEventData.target.value)} />
