@@ -5,15 +5,16 @@
  * 1. 加载并维护分类列表、当前选中分类、当前分类下的自选股（含实时行情合并）；
  * 2. 提供分类与自选股的增删改查、移动归类等操作（统一调用 api/watchlist）；
  * 3. 行情合并：按股票代码并发调用 stocksApi.getQuote 填充列表的 quote 字段；
- * 4. 分时合并：行情到位后按有界并发调用 stocksApi.getTimeline 填充列表的 intraday 字段
- *    （分时缩略图列数据源），逐条合并、单只失败降级为占位，不阻塞列表渲染；
+ * 4. 分时合并：行情到位后一次调用 stocksApi.batchTimeline 填充列表的 intraday 字段
+ *    （分时缩略图列数据源，后端已下采样到缩略图点数），按代码回填、单只失败降级为占位；
  * 5. 暴露 stockIndex 映射（code -> 本地股票索引记录），供页面做拼音/简拼搜索匹配。
  *
  * 排序与搜索由页面层基于 items + quote 用 useMemo 完成（零后端开销）。
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { stocksApi } from '@/api/market/stocks';
+import { stocksApi, type BatchTimelineItem } from '@/api/market/stocks';
+import { normalizeStockCode } from '@utils/stock/stockCode';
 import { useStockIndex } from './useStockIndex';
 import {
   getWatchlistGroups,
@@ -31,13 +32,6 @@ import {
   type WatchlistIntraday,
   type WatchlistQuote,
 } from '@/api/watchlist/watchlist';
-
-/**
- * 分时拉取并发上限。
- * 上游（东财 trends2）对高并发限流严格（实测 16 并发会触发 IP 临时封禁），
- * 后端另有全局节流；前端同步收敛并发，避免一页 10 行同时打上游。
- */
-const TIMELINE_FETCH_CONCURRENCY = 3;
 
 /**
  * 空行情占位对象。
@@ -69,40 +63,10 @@ function selectWatchlistQuote(quote: Awaited<ReturnType<typeof stocksApi.getQuot
   };
 }
 
-/**
- * 有界并发地执行异步任务（保持入参顺序无关的「完成即回调」语义）。
- *
- * 与 Promise.all 的区别：调用方可以在单个任务完成时立即消费结果（如逐条合并分时数据），
- * 而不必等整批完成；并发数受限，避免同时打爆上游。
- *
- * @param items 待处理项
- * @param limit 并发上限（<1 时按 1 处理）
- * @param task 单条任务；抛错不影响其它条目（由 task 自行兜底）
- */
-async function runWithConcurrency<T>(
-  items: T[],
-  limit: number,
-  task: (item: T) => Promise<void>,
-): Promise<void> {
-  if (items.length === 0) return;
-  let cursor = 0;
-  const worker = async (): Promise<void> => {
-    while (cursor < items.length) {
-      const item = items[cursor];
-      cursor += 1;
-      await task(item);
-    }
-  };
-  const workerCount = Math.max(1, Math.min(limit, items.length));
-  await Promise.all(Array.from({ length: workerCount }, () => worker()));
-}
-
-/** 把分时接口响应转换成列表使用的 WatchlistIntraday；失败 / 无数据时返回 null */
-function intradayFromTimeline(
-  timeline: Awaited<ReturnType<typeof stocksApi.getTimeline>> | null,
-): WatchlistIntraday | null {
-  if (!timeline || timeline.points.length === 0) return null;
-  return { points: timeline.points, prevClose: timeline.prevClose ?? null };
+/** 把批量分时条目转换成列表使用的 WatchlistIntraday；无数据时返回 null */
+function intradayFromTimeline(item: BatchTimelineItem | undefined): WatchlistIntraday | null {
+  if (!item || item.points.length === 0) return null;
+  return { points: item.points, prevClose: item.prevClose ?? null };
 }
 
 /** 默认每页数量（分页拉取自选股列表时使用） */
@@ -254,22 +218,20 @@ export function useWatchlistManager(): UseWatchlistManagerResult {
           if (reqId === latestReqRef.current) setQuotesLoading(false);
         }
 
-        // 行情到位即可操作表格，分时缩略图随后逐行补齐。
+        // 行情到位即可操作表格，分时缩略图随后整批补齐（一次请求，后端已下采样）
         setItemsLoading(false);
         setTimelinesLoading(true);
         try {
-          await runWithConcurrency(
-            withQuote,
-            TIMELINE_FETCH_CONCURRENCY,
-            async (it) => {
-              if (reqId !== latestReqRef.current) return;
-              const timeline = await stocksApi.getTimeline(it.stockCode).catch(() => null);
-              if (reqId !== latestReqRef.current) return;
-              const intraday = intradayFromTimeline(timeline);
-              if (!intraday) return;
-              setItems((prev) => prev.map((row) => (row.id === it.id ? { ...row, intraday } : row)));
-            },
+          const batchTimelines = await stocksApi.batchTimeline(withQuote.map((it) => it.stockCode));
+          if (reqId !== latestReqRef.current) return;
+          if (batchTimelines.length === 0) return;
+          const timelinesByCode = new Map(
+            batchTimelines.map((item) => [normalizeStockCode(item.code), item]),
           );
+          setItems((prev) => prev.map((row) => {
+            const intraday = intradayFromTimeline(timelinesByCode.get(normalizeStockCode(row.stockCode)));
+            return intraday ? { ...row, intraday } : row;
+          }));
         } finally {
           if (reqId === latestReqRef.current) setTimelinesLoading(false);
         }
@@ -343,11 +305,11 @@ export function useWatchlistManager(): UseWatchlistManagerResult {
     async (groupId: number, payload: { stockCode: string; stockName?: string; description?: string }) => {
       const item = await apiCreateWatchlistItem(groupId, payload);
       if (groupId === activeGroupId) {
-        const [quote, timeline] = await Promise.all([
+        const [quote, batchTimelines] = await Promise.all([
           stocksApi.getQuote(item.stockCode).catch(() => null),
-          stocksApi.getTimeline(item.stockCode).catch(() => null),
+          stocksApi.batchTimeline([item.stockCode], 1),
         ]);
-        const intraday = intradayFromTimeline(timeline);
+        const intraday = intradayFromTimeline(batchTimelines[0]);
         setItems((prev) => [
           { ...item, quote: selectWatchlistQuote(quote), intraday: intraday ?? undefined },
           ...prev,
