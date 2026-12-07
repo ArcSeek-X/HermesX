@@ -445,7 +445,7 @@ class _TestP2NewsFieldsRegisteredFixture:
         "settings.data_source.newsnow": ("NEWSNOW_BASE_URL",),
     }
     _URL_DEFAULTS = {
-        "WSCN_LIVE_NEWS_BASE_URL": "https://api-one.wallstcn.com",
+        "WSCN_LIVE_NEWS_BASE_URL": "https://api-one-wscn.awtmt.com",
         "WALLSTREETCN_CALENDAR_BASE_URL": "https://api-one-wscn.awtmt.com",
         "NEWSNOW_BASE_URL": "https://newsnow.busiyi.world",
     }

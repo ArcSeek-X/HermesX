@@ -451,7 +451,7 @@ FIELD_HELP_METADATA: Dict[str, Dict[str, Any]] = {
     "WSCN_LIVE_NEWS_BASE_URL": {
         "help_key": "settings.data_source.live_news",
         "examples": [
-            "WSCN_LIVE_NEWS_BASE_URL=https://api-one.wallstcn.com",
+            "WSCN_LIVE_NEWS_BASE_URL=https://api-one-wscn.awtmt.com",
         ],
         "docs": _DOC_FULL_GUIDE_NEWS,
         "warning_codes": [],

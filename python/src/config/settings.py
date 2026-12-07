@@ -396,7 +396,7 @@ class Config:
     # === 华尔街见闻实时快讯（Live News）配置 ===
     # 详见 documents/product/行情资讯/live-news.md：主数据源为华尔街见闻快讯接口，失败时降级到 NewsNow 聚合源。
     wscn_live_news_enabled: bool = True  # 快讯能力总开关，关闭后所有快讯接口返回空且不抓取
-    wscn_live_news_base_url: str = "https://api-one.wallstcn.com"  # 快讯接口基址（数据源侧，不影响 LLM/provider base URL）
+    wscn_live_news_base_url: str = "https://api-one-wscn.awtmt.com"  # 快讯接口基址（数据源侧，不影响 LLM/provider base URL）
     wscn_live_news_fetch_interval_sec: int = 300  # 后台定时抓取间隔（秒），0 表示关闭定时抓取
     # 重要级阈值：统一业务量纲 importance >= 该值视为「重要」（3=重要）。
     # 快讯 importance 已归一化为 0~4（原上游 score 1~3），阈值同步由 2 上调为 3 以保持判定结果不变。
@@ -1459,7 +1459,7 @@ class Config:
             ),
             wscn_live_news_base_url=(
                 (os.getenv('WSCN_LIVE_NEWS_BASE_URL') or '').strip().rstrip('/')
-                or 'https://api-one.wallstcn.com'
+                or 'https://api-one-wscn.awtmt.com'
             ),
             wscn_live_news_fetch_interval_sec=parse_env_int(
                 os.getenv('WSCN_LIVE_NEWS_FETCH_INTERVAL_SEC'),

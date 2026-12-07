@@ -15,7 +15,7 @@ dataclass 镜像：快讯条目字段集随上游演进，转换层会形成第�
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, List, Optional, Protocol, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Protocol, Tuple
 
 from src.domain.search import SearchResponse
 
@@ -209,6 +209,15 @@ class IntelligenceRepositoryPort(Protocol):
 
     def list_live_news_items(self, **filters: Any) -> Tuple[List[Any], int]:
         """列出实时新闻条目。"""
+        ...
+
+    def delete_live_news_by_source_type(
+        self,
+        *,
+        source_type: str,
+        scope_values: Iterable[str],
+    ) -> int:
+        """按频道清理指定数据源的实时新闻条目。"""
         ...
 
     def get_live_news_item_by_id(self, item_id: int) -> Any:

@@ -67,7 +67,7 @@ _DEFAULT_USER_AGENT = (
 )
 _DEFAULT_REFERER = "https://wallstreetcn.com/calendar"
 
-# 默认接口基址（注意：与快讯的 api-one.wallstcn.com 不同）
+# 默认接口基址（快讯接口也使用同一官方域名）
 _DEFAULT_BASE_URL = "https://api-one-wscn.awtmt.com"
 
 # 单次响应体最大体积（字节），防止异常上游撑爆内存

@@ -144,6 +144,15 @@ class LiveNewsFetcherTestCase(unittest.TestCase):
         self.assertIn("limit=100", fetcher.build_url("global-channel", limit=999))
         self.assertIn("limit=1", fetcher.build_url("global-channel", limit=0))
 
+    def test_legacy_base_url_is_rewritten(self) -> None:
+        """旧快讯域名已失效，既有配置应自动使用当前官方域名。"""
+        fetcher = WallstreetcnLiveNewsFetcher(base_url="https://api-one.wallstcn.com/")
+        self.assertEqual(fetcher.base_url, "https://api-one-wscn.awtmt.com")
+        self.assertEqual(
+            fetcher.build_url("global-channel", limit=5),
+            "https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&limit=5",
+        )
+
     def test_parse_payload(self) -> None:
         entries, next_cursor, polling_cursor = WallstreetcnLiveNewsFetcher.parse_payload(
             OFFICIAL_PAYLOAD, channel_id="global-channel"
@@ -471,6 +480,47 @@ class LiveNewsServiceTestCase(unittest.TestCase):
         self.assertFalse(page["items"][0]["important"])
         # 正文应回退到标题（NewsNow 的快讯全文在 title 字段）
         self.assertTrue(page["items"][0]["content"])
+
+    def test_official_recovery_removes_fallback_duplicates(self) -> None:
+        """官方源恢复后，同一条快讯的降级记录应被清理，列表不能重复。"""
+        fallback_entry = self._make_feed_entry({
+            "id": 3157011,
+            "title": "美股盘前小幅波动。",
+            "extra": {"date": 1787925380000},
+            "url": "https://wallstreetcn.com/livenews/3157011",
+        })
+        with patch.object(
+            WallstreetcnLiveNewsFetcher,
+            "fetch_channel",
+            side_effect=LiveNewsFetchError("upstream down"),
+        ), patch.object(
+            IntelligenceService,
+            "_fetch_newsnow_entries",
+            return_value=[fallback_entry],
+        ):
+            fallback = self.service.refresh_live_news()
+        self.assertTrue(fallback["degraded"])
+
+        with patch.object(
+            WallstreetcnLiveNewsFetcher,
+            "fetch_channel",
+            return_value=(
+                WallstreetcnLiveNewsFetcher.parse_payload(
+                    OFFICIAL_PAYLOAD, channel_id="global-channel"
+                )[0],
+                "1787912832",
+                "3157012",
+            ),
+        ):
+            recovered = self.service.refresh_live_news(channels=["global-channel"])
+
+        self.assertFalse(recovered["degraded"])
+        page = self.service.list_live_news(channel="global-channel", limit=10)
+        self.assertEqual(page["total"], 2)
+        self.assertEqual(len({item["id"] for item in page["items"]}), 2)
+
+        rows, _ = self.repo.list_live_news_items(scope_value="global", limit=50)
+        self.assertFalse(any(row.source_type == "newsnow" for row in rows))
 
     def test_fallback_disabled(self) -> None:
         """关闭降级开关时，官方源失败应返回空而不是兜底数据。"""

@@ -1277,7 +1277,7 @@ Live news, the economic calendar, and the local news intelligence pool under **M
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `WSCN_LIVE_NEWS_ENABLED` | `true` | Master switch for live news; when off, every endpoint returns an empty list and no fetch is made |
-| `WSCN_LIVE_NEWS_BASE_URL` | `https://api-one.wallstcn.com` | Live news base URL; trailing slashes are stripped |
+| `WSCN_LIVE_NEWS_BASE_URL` | `https://api-one-wscn.awtmt.com` | Live news base URL; trailing slashes are stripped |
 | `WSCN_LIVE_NEWS_FETCH_INTERVAL_SEC` | `300` | Throttle for on-demand refresh (seconds, 0–86400); `0` keeps manual refresh only |
 | `WSCN_LIVE_NEWS_IMPORTANT_SCORE` | `3` | Importance threshold (1–10); items at or above the upstream score are marked important |
 | `WSCN_LIVE_NEWS_DEFAULT_LIMIT` | `30` | Default page size for live news lists (1–100) |

@@ -308,6 +308,39 @@ class IntelligenceRepository:
             ).scalars().all()
             return list(rows), int(total)
 
+    def delete_live_news_by_source_type(
+        self,
+        *,
+        source_type: str,
+        scope_values: Iterable[str],
+    ) -> int:
+        """删除指定频道下由某个快讯数据源写入的记录。
+
+        官方源恢复后，之前降级写入的 NewsNow 记录仍会留在库中；它们与官方记录
+        URL 相同但来源类型不同，列表查询会把同一条快讯返回两次。这里按频道清理
+        降级残留，避免重复卡片和重复分页计数。
+
+        Args:
+            source_type: 要清理的数据源类型，例如 ``newsnow``。
+            scope_values: 需要清理的频道短码集合。
+
+        Returns:
+            实际删除的条数。
+        """
+        values = sorted({self._normalize_scope_value(value) for value in scope_values if value})
+        if not values:
+            return 0
+        with self.db.get_session() as session:
+            result = session.execute(
+                delete(IntelligenceItem).where(and_(
+                    IntelligenceItem.scope_type == "channel",
+                    IntelligenceItem.source_type == source_type,
+                    IntelligenceItem.scope_value.in_(values),
+                ))
+            )
+            session.commit()
+            return int(result.rowcount or 0)
+
     # ------------------------------------------------------------------
     # 实时快讯（intelligence_items，scope_type='channel'）
     #

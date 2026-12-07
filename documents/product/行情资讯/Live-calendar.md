@@ -187,7 +187,7 @@
 
 ### <a id="21-数据源"></a>2.1 数据源
 
-- 主数据源：华尔街见闻财经日历接口，**基址** `https://api-one-wscn.awtmt.com`（与快讯域名 `api-one.wallstcn.com` 不同）。
+- 主数据源：华尔街见闻财经日历接口，**基址** `https://api-one-wscn.awtmt.com`（快讯接口也使用同一官方域名）。
 - 抓取器：`WallstreetcnCalendarFetcher`，仅负责 HTTP 交互与原始响应解析，不含分类打标、落库、SSRF 校验（由服务层注入安全的 `request_get` 回调提供）。
 
 ### <a id="22-可用接口"></a>2.2 可用接口

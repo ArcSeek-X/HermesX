@@ -169,8 +169,8 @@ _LIVE_NEWS_FALLBACK_SOURCE_ID = "wallstreetcn-quick"
 # 并放行代理 fake-ip 网段（见 _FAKE_IP_NETWORKS）。用户自定义源不在这份白名单中，
 # 仍保持“禁用代理 + 严格 SSRF 判段”，安全边界不被削弱。
 _TRUSTED_SOURCE_HOSTS = {
-    "api-one.wallstcn.com",      # 华尔街见闻 7x24 快讯官方源
-    "api-one-wscn.awtmt.com",    # 华尔街见闻财经日历官方源
+    "api-one-wscn.awtmt.com",    # 华尔街见闻快讯与财经日历官方源
+    "api-one.wallstcn.com",      # 旧快讯域名，保留兼容配置（抓取器会自动改写）
     "newsnow.busiyi.world",      # NewsNow 聚合兜底源
 }
 
@@ -1160,6 +1160,7 @@ class IntelligenceService:
         item_fields: List[Dict[str, Any]] = []
         errors: List[Dict[str, str]] = []
         succeeded_channels = 0
+        succeeded_scopes: set[str] = set()
 
         for channel in selected:
             try:
@@ -1169,6 +1170,7 @@ class IntelligenceService:
                     for entry in entries
                 )
                 succeeded_channels += 1
+                succeeded_scopes.add(str(channel.get("scope_value") or "global"))
             except Exception as exc:  # noqa: BLE001 - fail-open：单频道失败不影响其他频道
                 errors.append({"channel": channel["channel_id"], "error": self._sanitize_error(exc)})
                 logger.warning(
@@ -1193,6 +1195,19 @@ class IntelligenceService:
             # 一条快讯可属多个频道，需先展开成「一频道一行」再做 upsert
             saved = self.repo.upsert_items(self._expand_live_news_fields(item_fields))
             self.repo.apply_retention(self.config.news_intel_retention_days)
+
+        # 官方源恢复后清理同频道的降级残留：两者 URL 相同但 source_type 不同，
+        # 否则同一条快讯会在列表中重复出现，分页总数也会偏大。
+        if succeeded_channels and succeeded_scopes:
+            try:
+                removed = self.repo.delete_live_news_by_source_type(
+                    source_type=self._LIVE_NEWS_SOURCE_FALLBACK,
+                    scope_values=succeeded_scopes,
+                )
+                if removed:
+                    logger.info("Live news fallback rows cleaned up: removed=%s", removed)
+            except Exception as exc:  # noqa: BLE001 - 清理失败不影响本次抓取结果
+                logger.warning("Live news fallback cleanup failed: %s", self._sanitize_error(exc))
 
         # 记录本轮生效的数据源，供频道列表与列表接口回显降级状态
         self._set_live_news_state(degraded=degraded)
@@ -1656,7 +1671,7 @@ class IntelligenceService:
         """创建统一资讯 source 句柄（注入安全请求实现与运行时配置，经端口绑定适配器）。"""
         return _get_news_source_port().create_handle(
             request_get=self._get_with_validated_dns,
-            live_base_url=getattr(self.config, "wscn_live_news_base_url", "https://api-one.wallstcn.com"),
+            live_base_url=getattr(self.config, "wscn_live_news_base_url", "https://api-one-wscn.awtmt.com"),
             live_timeout=getattr(self.config, "wscn_live_news_timeout_sec", 8.0),
             calendar_base_url=getattr(self.config, "wallstreetcn_calendar_base_url", "https://api-one-wscn.awtmt.com"),
             calendar_timeout=getattr(self.config, "wallstreetcn_calendar_timeout", 8.0),

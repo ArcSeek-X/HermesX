@@ -124,6 +124,23 @@ function toDateLabel(displayTime: number | null): string {
     return `${month}月${day}日 ${weekdays[date.getDay()]}`;
 }
 
+/**
+ * 按上游快讯 ID 去重。
+ *
+ * 官方源恢复后，早期降级写入的 NewsNow 记录可能与官方记录同时返回；
+ * 同一 ID 只保留重要级更高的一条，避免重复卡片和重复 React key。
+ */
+function dedupeLiveNews(items: LiveNewsItem[]): LiveNewsItem[] {
+    const byId = new Map<number, LiveNewsItem>();
+    for (const item of items) {
+        const existing = byId.get(item.id);
+        if (!existing || item.score > existing.score) {
+            byId.set(item.id, item);
+        }
+    }
+    return Array.from(byId.values());
+}
+
 /** 把快讯列表按发布日期分组，保持时间倒序 */
 function groupByDate(items: LiveNewsItem[]): LiveNewsDateGroup[] {
     const groups = new Map<string, LiveNewsDateGroup>();
@@ -227,8 +244,8 @@ export function useLiveNews(
                 if (controller.signal.aborted) return;
 
                 setItems((prev) => {
-                    if (mode === 'append') return [...(prev ?? []), ...result.items];
-                    return result.items;
+                    if (mode === 'append') return dedupeLiveNews([...(prev ?? []), ...result.items]);
+                    return dedupeLiveNews(result.items);
                 });
                 setNextCursor(result.nextCursor);
                 setDegraded(result.degraded);

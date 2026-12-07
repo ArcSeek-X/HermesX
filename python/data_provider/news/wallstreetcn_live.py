@@ -67,6 +67,16 @@ _DEFAULT_USER_AGENT = (
 )
 _DEFAULT_REFERER = "https://wallstreetcn.com/"
 
+# 官方快讯接口已迁移到 awtmt.com；保留旧域名兼容既有配置，运行时自动改写。
+_LEGACY_BASE_URL = "https://api-one.wallstcn.com"
+_DEFAULT_BASE_URL = "https://api-one-wscn.awtmt.com"
+
+
+def _normalize_base_url(value: str) -> str:
+    """收敛快讯接口基址，并把已失效的旧域名改写为当前官方域名。"""
+    base = (value or _DEFAULT_BASE_URL).strip().rstrip("/")
+    return _DEFAULT_BASE_URL if base == _LEGACY_BASE_URL else base
+
 # ---------------------------------------------------------------------------
 # 频道定义（单一真源：Service / API / 前端 Tab 均以此为准）
 # ---------------------------------------------------------------------------
@@ -155,7 +165,7 @@ class WallstreetcnLiveNewsFetcher:
     """华尔街见闻快讯抓取器。
 
     Args:
-        base_url: 接口基址，如 ``https://api-one.wallstcn.com``。
+        base_url: 接口基址，如 ``https://api-one-wscn.awtmt.com``；旧域名会自动改写。
         timeout: 单频道请求超时（秒），内部会收敛到 1~30 秒。
         request_get: 可选的 GET 实现，签名与 ``requests.get`` 一致。
             服务层会传入带 SSRF / DNS 复检的实现；未注入时退化为 ``requests.get``。
@@ -171,12 +181,12 @@ class WallstreetcnLiveNewsFetcher:
 
     def __init__(
         self,
-        base_url: str = "https://api-one.wallstcn.com",
+        base_url: str = _DEFAULT_BASE_URL,
         timeout: float = 8.0,
         request_get: Optional[Callable[..., Any]] = None,
     ):
         """构造华尔街见闻实时新闻抓取器。"""
-        self.base_url = (base_url or "https://api-one.wallstcn.com").strip().rstrip("/")
+        self.base_url = _normalize_base_url(base_url)
         # 超时收敛在 1~30 秒，避免配置异常导致无限等待或瞬时失败
         self.timeout = max(1.0, min(float(timeout), 30.0))
         self._request_get = request_get or requests.get

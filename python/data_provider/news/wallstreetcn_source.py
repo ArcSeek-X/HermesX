@@ -32,7 +32,7 @@ class WallstreetcnNewsSource(NewsDataSource):
         """构造华尔街见闻新闻数据源。"""
         config = get_config()
         self.live_fetcher = WallstreetcnLiveNewsFetcher(
-            base_url=live_base_url or getattr(config, "wscn_live_news_base_url", "https://api-one.wallstcn.com"),
+            base_url=live_base_url or getattr(config, "wscn_live_news_base_url", "https://api-one-wscn.awtmt.com"),
             timeout=live_timeout or getattr(config, "wscn_live_news_timeout_sec", 8.0),
             request_get=request_get,
         )

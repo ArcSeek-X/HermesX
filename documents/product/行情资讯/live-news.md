@@ -137,7 +137,7 @@
 **端点**
 
 ```
-GET https://api-one.wallstcn.com/apiv1/content/lives?channel=<频道ID>&limit=<N>
+GET https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=<频道ID>&limit=<N>
 ```
 
 **请求头**（实测必需）
@@ -930,7 +930,7 @@ NewsNow wallstreetcn-quick（项目已内置，0 改造成本）
 
 | 配置项           | 环境变量                                | 类型    | 默认                             | 说明                   |
 | ------------- | ----------------------------------- | ----- | ------------------------------ | -------------------- |
-| 上游地址          | `WSCN_LIVE_NEWS_BASE_URL`           | str   | `https://api-one.wallstcn.com` | 官方接口基址               |
+| 上游地址          | `WSCN_LIVE_NEWS_BASE_URL`           | str   | `https://api-one-wscn.awtmt.com` | 官方接口基址               |
 | 功能开关          | `WSCN_LIVE_NEWS_ENABLED`            | bool  | `true`                         | 关闭则整个快讯能力停用          |
 | 抓取间隔          | `WSCN_LIVE_NEWS_FETCH_INTERVAL_SEC` | int   | `300`                          | 按需刷新的节流间隔（秒），`0` = 关闭自动抓取（详见 §4.4） |
 | 重要级阈值         | `WSCN_LIVE_NEWS_IMPORTANT_SCORE`    | int   | `3`                            | 统一业务量纲 `importance >= 该值` 视为重要（3=重要；快讯 importance 已由上游 score 1~3 归一化为 0~4）   |
@@ -1043,7 +1043,7 @@ NewsNow wallstreetcn-quick（项目已内置，0 改造成本）
 ## <a id="附录-a实测原始数据快照"></a>附录 A：实测原始数据快照
 
 - 采集时间：2026-08-28 21:00 \~ 23:10 (UTC+8)
-- 官方接口：`https://api-one.wallstcn.com/apiv1/content/lives`
+- 官方接口：`https://api-one-wscn.awtmt.com/apiv1/content/lives`（旧域名 `api-one.wallstcn.com` 已失效，抓取器会自动改写）
 - 兜底接口：`https://newsnow.busiyi.world/api/s?id=wallstreetcn-quick`
 - 8 频道均返回 `code=20000`，`limit=100` 生效
 - 游标语义：`next_cursor`（时间戳，向下翻更早）、`polling_cursor`（快讯 id，向上拉最新）

@@ -1429,7 +1429,7 @@ FIELD_DEFINITIONS: Dict[str, Dict[str, Any]] = {
         "is_sensitive": False,
         "is_required": False,
         "is_editable": True,
-        "default_value": "https://api-one.wallstcn.com",
+        "default_value": "https://api-one-wscn.awtmt.com",
         "options": [],
         "validation": {},
         "display_order": 77,

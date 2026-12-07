@@ -1411,7 +1411,7 @@ STOCKDB_BASE_URL=http://127.0.0.1:7899
 | 变量 | 默认值 | 作用 |
 | --- | --- | --- |
 | `WSCN_LIVE_NEWS_ENABLED` | `true` | 快讯能力总开关；关闭后所有快讯接口返回空列表且不再抓取 |
-| `WSCN_LIVE_NEWS_BASE_URL` | `https://api-one.wallstcn.com` | 快讯接口基址，末尾斜杠会自动去掉 |
+| `WSCN_LIVE_NEWS_BASE_URL` | `https://api-one-wscn.awtmt.com` | 快讯接口基址，末尾斜杠会自动去掉 |
 | `WSCN_LIVE_NEWS_FETCH_INTERVAL_SEC` | `300` | 按需刷新节流间隔（秒，0–86400）；`0` 只保留手动刷新 |
 | `WSCN_LIVE_NEWS_IMPORTANT_SCORE` | `3` | 重要级阈值（1–10），上游 score 达到该值即标记为重要 |
 | `WSCN_LIVE_NEWS_DEFAULT_LIMIT` | `30` | 快讯列表默认每页条数（1–100） |
