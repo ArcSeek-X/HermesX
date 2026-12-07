@@ -144,7 +144,7 @@ function dedupeLiveNews(items: LiveNewsItem[]): LiveNewsItem[] {
 /** 把快讯列表按发布日期分组，保持时间倒序 */
 function groupByDate(items: LiveNewsItem[]): LiveNewsDateGroup[] {
     const groups = new Map<string, LiveNewsDateGroup>();
-    for (const item of items) {
+    for (const item of dedupeLiveNews(items)) {
         // displayTime 缺失时归到空键分组（与 toDateLabel 的「未知时间」兜底语义一致）
         const key = item.displayTime ? toDateKeyFromSeconds(item.displayTime) : '';
         const existing = groups.get(key);
