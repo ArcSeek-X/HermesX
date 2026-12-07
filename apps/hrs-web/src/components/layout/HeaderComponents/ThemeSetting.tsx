@@ -3,7 +3,7 @@
  *
  * 主题设置弹窗：包含「主题模式（浅色/暗色/跟随系统）」与「主色配置」两部分。
  * 主题模式 / 主色由 themeStore（Zustand）统一管理并持久化；本组件作为使用层从 store 读取，
- * 向基础组件（TabNav / ColorPicker）传 props：操作即预览、点「保存」才提交到 store 落库。
+ * 向基础组件（Segment / TabNav / ColorPicker）传 props：操作即预览、点「保存」才提交到 store 落库。
  *
  * 层级处理：弹层通过 createPortal 渲染到 document.body，并用 fixed 定位，
  * 避免被父级（如 <header class="z-30">）的 stacking context / overflow 影响层级，
@@ -11,9 +11,12 @@
  *
  * @author Lensgcx (GaoCangxiong)
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Palette } from 'lucide-react';
+import { Monitor, Moon, Palette, Sun, type LucideIcon } from 'lucide-react';
+import { Segment } from '@heroui-pro/react';
+import '@heroui-pro/react/css/components/segment.css';
+import type { UiTextKey } from '../../../i18n/uiText';
 import { useUiLanguage } from '../../../contexts/UiLanguageContext';
 import { useThemeStore } from '../../../stores/themeStore';
 import type { ThemeMode, SidebarTheme } from '../../../types/theme';
@@ -21,11 +24,11 @@ import { applyPrimaryColor, applyModePreview } from '../../../utils/themeColor';
 import { Button,ColorPicker,TabNav } from '../../index';
 
 
-/** 主题模式选项 */
-const THEME_MODES = [
-  { value: 'light', labelKey: 'theme.themeMode.light' as const },
-  { value: 'dark', labelKey: 'theme.themeMode.dark' as const },
-  { value: 'system', labelKey: 'theme.themeMode.system' as const },
+/** 主题模式选项：icon 用于 Segment 的收起态 */
+const THEME_MODES: Array<{ value: ThemeMode; labelKey: UiTextKey; icon: LucideIcon }> = [
+  { value: 'light', labelKey: 'theme.themeMode.light', icon: Sun },
+  { value: 'dark', labelKey: 'theme.themeMode.dark', icon: Moon },
+  { value: 'system', labelKey: 'theme.themeMode.system', icon: Monitor },
 ];
 
 /** 主色预设色板（覆盖中性色、语义色与项目主色系） */
@@ -61,7 +64,7 @@ const SIDEBAR_THEMES = [
  * 机制：切换前把一条全局 transition:none 的 <style> 注入 <head>，切换后下一帧移除。
  */
 let noTransitionStyle: HTMLStyleElement | null = null;
-/** 切换前调用：临时禁用全站过渡/动画（保留 TabNav 指示条滑动），消除预览切换的时间差 */
+/** 切换前调用：临时禁用全站过渡/动画（保留切换指示条滑动），消除预览切换的时间差 */
 function suppressThemeTransition(): void {
   if (typeof document === 'undefined') return; // SSR 安全：服务端无 DOM，直接跳过，避免报错
   if (!noTransitionStyle) {
@@ -70,8 +73,9 @@ function suppressThemeTransition(): void {
     noTransitionStyle.textContent =
       // 全局杀掉过渡与动画：颜色/背景/边框等一律瞬变，不渐变，消除时间差
       '*,*::before,*::after{transition:none!important;animation:none!important}' +
-      // 例外：TabNav 指示条只做 transform 位移，不在主题换色范围，单独放开其滑动动画
-      '[data-slot="tabs-indicator"]{transition:transform 200ms ease!important}';
+      // 例外：切换指示条只做位移/尺寸变化，不在主题换色范围，单独放开其滑动动画
+      '[data-slot="tabs-indicator"]{transition:transform 200ms ease!important}' +
+      '[data-slot="segment-indicator"]{transition:translate 250ms ease,width 250ms ease,height 250ms ease!important}';
   }
   document.head.appendChild(noTransitionStyle);
   // 强制同步重排（读 offsetHeight 触发 reflow）：让"过渡已禁用"这个样式在
@@ -100,7 +104,7 @@ export const ThemeSetting = () => {
   const applyPreview = useCallback(
     (m: ThemeMode, c: string) => {
       // 预览前临时禁用全局过渡（与 next-themes disableTransitionOnChange 对齐），
-      // 避免切换瞬间各元素过渡不一致产生时间差；指示条 transform 滑动单独保留。
+      // 避免切换瞬间各元素过渡不一致产生时间差；指示条滑动单独保留。
       suppressThemeTransition();
       applyModePreview(m);
       applyPrimaryColor(c);
@@ -204,18 +208,38 @@ export const ThemeSetting = () => {
         >
           <div className="mb-3 text-xs font-medium text-muted-text">{t('theme.themeMode.settingTitle')}</div>
 
-          <TabNav
-            items={THEME_MODES.map((mode) => ({ value: mode.value, label: t(mode.labelKey) }))}
-            value={draftMode}
-            onChange={(m) => {
-              setDraftMode(m as ThemeMode);
-              applyPreview(m as ThemeMode, draftColor);
+          {/* 主题切换选择 */}
+          <Segment
+            variant="ghost"
+            size="sm"
+            selectedKey={draftMode}
+            onSelectionChange={(key) => {
+              const mode = key as ThemeMode;
+              setDraftMode(mode);
+              applyPreview(mode, draftColor);
             }}
-            variant="primary"
-            ariaLabel={t('theme.themeMode.settingTitle')}
-            className='mb-3'
-            tabsClassName="theme-mode-switch w-full"
-          />
+            aria-label={t('theme.themeMode.settingTitle')}
+            className="mb-3 w-full"
+            style={{
+              // HeroUI Pro 直接把 var(--accent / --muted) 当颜色用，项目变量存的是 HSL 分量，需补 hsl() 才生效
+              '--accent': 'hsl(var(--primary))',
+              '--accent-foreground': 'hsl(var(--primary-foreground))',
+              '--muted': 'hsl(var(--muted-text))',
+            } as CSSProperties}
+          >
+            {/* mr-3 留出图标间距；w-auto! 覆盖组件默认等宽，让选中项按内容展开 */}
+            {THEME_MODES.map((mode) => (
+              <Segment.Item key={mode.value} id={mode.value} className="mr-3 w-auto!">
+                {(renderProps) => (
+                  // 只在选中项渲染文字，未选中保持纯图标
+                  <span className="inline-flex items-center gap-1.5">
+                    <mode.icon className="h-4 w-4" aria-hidden />
+                    {renderProps.isSelected && <span>{t(mode.labelKey)}</span>}
+                  </span>
+                )}
+              </Segment.Item>
+            ))}
+          </Segment>
 
 
           <div className="mb-2 text-xs font-medium text-muted-text">{t('theme.themeColor.settingTitle')}</div>
