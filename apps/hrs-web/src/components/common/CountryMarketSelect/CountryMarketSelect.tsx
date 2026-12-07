@@ -124,14 +124,18 @@ export const CountryMarketSelect = memo(
 
     return (
       <HrsSelect
+        className={className}
+        // ! 为 Tailwind v4 的 important 修饰符，压制 react-aria Popover 注入的 inline max-height
+        popoverClassName={popoverClassName}
+        options={countryDataSource}
+        value={multiple ? value : (value[0] ?? null)}
+        placeholder={placeholder}
         size={size}
+        selectionMode={multiple ? 'multiple' : 'single'}
+        renderItem={renderCountryOption}
         isDisabled={isDisabled}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
-        selectionMode={multiple ? 'multiple' : 'single'}
-        options={countryDataSource}
-        placeholder={placeholder}
-        value={multiple ? value : (value[0] ?? null)}
         onChange={(next) => {
           if (multiple) {
             onChange(Array.isArray(next) ? next.map(String) : []);
@@ -139,10 +143,6 @@ export const CountryMarketSelect = memo(
             onChange(next == null ? [] : [String(next)]);
           }
         }}
-        renderItem={renderCountryOption}
-        className={className}
-        // ! 为 Tailwind v4 的 important 修饰符，压制 react-aria Popover 注入的 inline max-height
-        popoverClassName={popoverClassName}
       />
     );
   },
