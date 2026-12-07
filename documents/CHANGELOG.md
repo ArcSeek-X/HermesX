@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 - [改进] 主题设置的主题模式切换改用 HeroUI Pro Segment 图标展开样式：未选中仅显示图标，选中展开主色胶囊与文字。
+- [改进] 主题模式文案统一为「深色主题 / 浅色主题」，中英繁三语键顺序与文案对齐。
 - [修复] 实时快讯官方域名迁移后更新默认基址，旧配置自动改写，避免接口失败后降级为无频道分类的聚合数据。
 - [修复] 官方快讯源恢复后自动清理同频道的降级残留，前端按快讯 ID 去重，避免重复卡片和 React key 冲突。
 

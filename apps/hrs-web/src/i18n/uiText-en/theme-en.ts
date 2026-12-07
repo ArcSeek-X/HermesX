@@ -4,14 +4,14 @@
  */
 
 export const themeEn = {
-  'theme.themeMode.dark': 'Dark',
-  'theme.themeMode.light': 'Light',
   'theme.themeMode.settingTitle': 'Theme mode',
-  'theme.themeColor.settingTitle': 'Primary color',
-  'theme.reset': 'Reset',
-  'theme.save': 'Save',
+  'theme.themeMode.dark': 'Dark theme',
+  'theme.themeMode.light': 'Light theme',
   'theme.themeMode.system': 'System',
+  'theme.themeColor.settingTitle': 'Primary color',
   'theme.sidebarTheme.settingTitle': 'Sidebar style',
   'theme.sidebarTheme.pill': 'Rounded (pill)',
   'theme.sidebarTheme.square': 'Square',
+  'theme.reset': 'Reset',
+  'theme.save': 'Save',
 } as const;
