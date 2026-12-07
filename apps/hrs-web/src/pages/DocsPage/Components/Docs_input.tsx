@@ -1,8 +1,9 @@
 /**
- * HrsInput 组件文档演示页：尺寸档位、受控用法、type 变体、只读/禁用、maxLength 与清除按钮。
+ * HrsInput 组件文档演示页：尺寸档位、受控用法、type 变体、只读/禁用、maxLength、清除按钮与前置图标。
  */
 
 import React, { useState } from 'react';
+import { Search } from 'lucide-react';
 import { HrsButton, HrsInput, showToast } from '@components';
 import { AppPage } from '@components/layout/AppPage';
 import { useUiLanguage } from '../../../contexts/UiLanguageContext';
@@ -32,6 +33,8 @@ export const DocsInputPage: React.FC = () => {
   // 示例七：清除按钮（clearable，默认开启）
   const [clearableText, setClearableText] = useState('带清除按钮的示例文本');
   const [noClearText, setNoClearText] = useState('关闭清除按钮');
+  // 示例八：前置图标
+  const [prefixText, setPrefixText] = useState('');
 
   /** 示例六：触发搜索（按钮或 Enter 键），Toast 回显关键词 */
   const handleSearch = () => {
@@ -157,6 +160,28 @@ export const DocsInputPage: React.FC = () => {
               />
               <p className="text-xs text-secondary-text">当前值：{noClearText || '（空）'}</p>
             </div>
+          </div>
+        </DocsSection>
+
+        {/* 8. 前置图标 prefixNode */}
+        <DocsSection
+          title="示例八：前置图标（prefixNode）"
+          description="prefixNode 可在输入框左侧渲染图标或任意 ReactNode，适合搜索、筛选等场景；图标仅作装饰时设置 aria-hidden。"
+        >
+          <div className="flex flex-col gap-1">
+            <HrsInput
+              className="w-full max-w-[600px]"
+              value={prefixText}
+              prefixNode={
+                <Search
+                  className="h-3.5 w-3.5 text-muted-text"
+                  aria-hidden
+                />
+              }
+              placeholder="搜索关键词"
+              onChange={(e) => setPrefixText(e.target.value)}
+            />
+            <p className="text-xs text-secondary-text">当前值：{prefixText || '（空）'}</p>
           </div>
         </DocsSection>
       </div>

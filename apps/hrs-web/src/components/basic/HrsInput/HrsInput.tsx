@@ -103,9 +103,10 @@ export const HrsInput = ({
     <HeroInput {...(heroProps as object)} ref={inputRef} />
   ) : (
     // 有插槽：用 HeroUI InputGroup 承载边框，插槽落入 Prefix / Suffix，避免 React 节点透传到 <input>。
+    // form-field-surface 的 --border-width-field 会让 HeroUI 在插槽与输入域之间画分隔线，归零以对齐官方默认外观。
     <InputGroup.Root
       className={cn(
-        'w-50 form-field-surface min-h-0',
+        'w-50 form-field-surface min-h-0 [--border-width-field:0px]',
         FORM_HEIGHT_SIZE[size],
         FORM_RADIUS_SIZE[size],
         FORM_TEXT_SIZE[size],
