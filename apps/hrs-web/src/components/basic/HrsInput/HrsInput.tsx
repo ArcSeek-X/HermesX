@@ -38,7 +38,8 @@ export const HrsInput = ({
   clearLabel = '清除',
   ...props
 }: InputProps) => {
-  const inputId = props.name ?? useId();
+  const generatedInputId = useId();
+  const inputId = props.name ?? generatedInputId;
   const inputRef = useRef<HTMLInputElement>(null);
 
   // 受控 / 非受控分流：clearable 依赖当前显示值判断是否显示 ×。
@@ -104,7 +105,7 @@ export const HrsInput = ({
     // 有插槽：用 HeroUI InputGroup 承载边框，插槽落入 Prefix / Suffix，避免 React 节点透传到 <input>。
     <InputGroup.Root
       className={cn(
-        'w-50 form-field-surface',
+        'w-50 form-field-surface min-h-0',
         FORM_HEIGHT_SIZE[size],
         FORM_RADIUS_SIZE[size],
         FORM_TEXT_SIZE[size],
@@ -123,7 +124,7 @@ export const HrsInput = ({
   // 输入框 w-full 填满容器，清除按钮贴输入框右缘内侧；传 w-full / col-span 时由 tailwind-merge 覆盖为全宽。
   if (clearable) {
     return (
-      <div className={cn('relative w-50', className)} style={heroProps.style}>
+      <div className={cn('relative flex w-50 items-center', className)} style={heroProps.style}>
         {inputNode}
         {clearButton}
       </div>

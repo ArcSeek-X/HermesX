@@ -16,7 +16,7 @@ describe('Input', () => {
     // 默认尺寸 sm：h-8 / !text-xs / rounded-sm
     expect(input.className).toContain('h-8');
     expect(input.className).toContain('rounded-sm');
-    expect(input.className).toContain('border');
+    expect(input.className).toContain('form-field-surface');
   });
 
   it.each([
