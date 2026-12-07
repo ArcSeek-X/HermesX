@@ -99,11 +99,11 @@ export const LiveCalendarFilterPanel = memo(
 
         return (
             <motion.div
+                className={cn('overflow-hidden', !open && 'pointer-events-none', className)}
                 id="live-calendar-filter-panel"
                 initial={false}
                 animate={{ height: open ? 'auto' : 0, opacity: open ? 1 : 0 }}
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                className={cn('overflow-hidden', !open && 'pointer-events-none', className)}
                 aria-hidden={!open}
             >
                 <div className="mt-2 flex flex-col gap-3 rounded-sm bg-muted/10 px-3 py-3">
@@ -116,8 +116,7 @@ export const LiveCalendarFilterPanel = memo(
                             className="min-w-[7rem] flex-[0_1_8.5rem]"
                         >
                             <HrsSelect
-                                size="sm"
-                                selectionMode="multiple"
+                                className="w-full"
                                 options={ALL_IMPORTANCE_LEVELS.map((level) => ({
                                     value: level,
                                     label: importanceLabel(
@@ -126,6 +125,8 @@ export const LiveCalendarFilterPanel = memo(
                                     ),
                                 }))}
                                 value={draft.importance}
+                                size="sm"
+                                selectionMode="multiple"
                                 onChange={(next) => {
                                     if (!Array.isArray(next)) return;
                                     setDraft((prev) => ({
@@ -133,7 +134,6 @@ export const LiveCalendarFilterPanel = memo(
                                         importance: next as ImportanceLevel[],
                                     }));
                                 }}
-                                className="w-full"
                             />
                         </FilterField>
 
@@ -143,20 +143,20 @@ export const LiveCalendarFilterPanel = memo(
                             className="min-w-[5.5rem] flex-[0_1_6.5rem]"
                         >
                             <HrsSelect
-                                size="sm"
+                                className="w-full"
                                 options={[
                                     { value: 'all', label: t('component.LiveCalendar.filter.type.all') },
                                     { value: 'FD', label: t('component.LiveCalendar.calendarType.FD') },
                                     { value: 'FE', label: t('component.LiveCalendar.calendarType.FE') },
                                 ]}
                                 value={draft.calendarType}
+                                size="sm"
                                 onChange={(next) => {
                                     setDraft((prev) => ({
                                         ...prev,
                                         calendarType: (next as LiveCalendarTypeFilter) || 'all',
                                     }));
                                 }}
-                                className="w-full"
                             />
                         </FilterField>
 
@@ -182,13 +182,13 @@ export const LiveCalendarFilterPanel = memo(
                         >
                             <HrsInput
                                 className="w-full"
+                                value={draft.keyword}
                                 prefixNode={
                                     <Search
-                                        aria-hidden
                                         className="h-3.5 w-3.5 text-muted-text"
+                                        aria-hidden
                                     />
                                 }
-                                value={draft.keyword}
                                 placeholder={t('component.LiveCalendar.filter.keywordPlaceholder')}
                                 onChange={(e) =>
                                     setDraft((prev) => ({

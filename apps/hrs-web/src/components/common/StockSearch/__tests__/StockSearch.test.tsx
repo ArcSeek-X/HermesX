@@ -203,9 +203,9 @@ describe('StockSearch', () => {
     render(
       <StockSearch
         value=""
+        isDisabled={true}
         onChange={mockOnChange}
         onSubmit={mockOnSubmit}
-        isDisabled={true}
       />
     );
 
@@ -231,10 +231,10 @@ describe('StockSearch', () => {
   it('applies a custom class name', () => {
     const { container } = render(
       <StockSearch
+        className="custom-class"
         value=""
         onChange={mockOnChange}
         onSubmit={mockOnSubmit}
-        className="custom-class"
       />
     );
 

@@ -253,13 +253,13 @@ function StockSearchInner({
     if (!isSuggestionExpanded || !suggestionDropdownPosition) return null;
     const suggestionDropdown = (
       <StockSearchList
+        style={{ position: 'fixed', ...suggestionDropdownPosition }}
         size={size}
         stockSuggestions={stockSuggestions}
         highlightedSuggestionIndex={highlightedSuggestionIndex}
         onSelectSuggestion={commitStockSuggestion}
         onHighlightSuggestion={setHighlightedSuggestionIndex}
         onClearSuggestionHighlight={() => setHighlightedSuggestionIndex(-1)}
-        style={{ position: 'fixed', ...suggestionDropdownPosition }}
       />
     );
     return originalRender ? suggestionDropdown : createPortal(suggestionDropdown, document.body);
@@ -270,9 +270,9 @@ function StockSearchInner({
     <div className="relative stock-autocomplete">
       <SearchField
         name="stock-search"
+        value={visibleInputText}
         aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : stockSearchPlaceholder)}
         aria-labelledby={ariaLabelledBy}
-        value={visibleInputText}
         // react-aria 的 ClearButton 走 onClear，不能只依赖 onChange('')，否则展示标签可能残留
         onClear={handleStockSearchClear}
         onChange={(raw: string) => {
@@ -298,17 +298,22 @@ function StockSearchInner({
         >
           <SearchField.SearchIcon />
           <SearchField.Input
+            className={cn(
+              'h-full ![overflow:visible] ![text-overflow:clip]',
+              FORM_TEXT_SIZE[size],
+            )}
             type="text"
             spellCheck={false}
             autoComplete="off"
             autoCorrect="off"
             autoCapitalize="off"
-            className={cn(
-              'h-full ![overflow:visible] ![text-overflow:clip]',
-              FORM_TEXT_SIZE[size],
-            )}
-            disabled={isDisabled}
             placeholder={stockSearchPlaceholder}
+            disabled={isDisabled}
+            aria-autocomplete="none"
+            role="combobox"
+            aria-expanded={isSuggestionExpanded}
+            aria-haspopup="listbox"
+            aria-controls="suggestions-list"
             onKeyDown={handleStockSearchKeyDown}
             onCompositionStart={() => setIsImeComposing(true)}
             onCompositionEnd={() => setIsImeComposing(false)}
@@ -323,11 +328,6 @@ function StockSearchInner({
               setStockQueryDraft(null);
               setTimeout(() => closeSuggestionDropdown(), SUGGESTION_BLUR_CLOSE_DELAY_MS);
             }}
-            aria-autocomplete="none"
-            role="combobox"
-            aria-expanded={isSuggestionExpanded}
-            aria-haspopup="listbox"
-            aria-controls="suggestions-list"
           />
           {visibleInputText && isClearable && !isDisabled && (
             <SearchField.ClearButton aria-label={t('common.clear')} />

@@ -154,25 +154,25 @@ export function LiveCalendarListView({
                 <div className="fc-toolbar-chunk">
                     <div className="fc-button-group">
                         <button
-                            type="button"
                             className="fc-button fc-button-primary fc-prev-button"
-                            onClick={() => onNavigate('prev')}
+                            type="button"
                             aria-label={t('component.LiveCalendar.prevMonth')}
+                            onClick={() => onNavigate('prev')}
                         >
                             <span className="fc-icon fc-icon-chevron-left" />
                         </button>
                         <button
-                            type="button"
                             className="fc-button fc-button-primary fc-today-button"
+                            type="button"
                             onClick={() => onNavigate('today')}
                         >
                             {t('component.LiveCalendar.today')}
                         </button>
                         <button
-                            type="button"
                             className="fc-button fc-button-primary fc-next-button"
-                            onClick={() => onNavigate('next')}
+                            type="button"
                             aria-label={t('component.LiveCalendar.nextMonth')}
+                            onClick={() => onNavigate('next')}
                         >
                             <span className="fc-icon fc-icon-chevron-right" />
                         </button>
@@ -259,18 +259,18 @@ export function LiveCalendarListView({
                                 return (
                                     <li key={event.key}>
                                         <button
-                                            type="button"
-                                            title={event.title}
-                                            onClick={() => {
-                                                onSelectEvent(event);
-                                                onEventClick?.(event);
-                                            }}
                                             className={cn(
                                                 'grid w-full items-center gap-2 px-4 py-2 text-left text-xs transition-colors',
                                                 'hover:bg-hover',
                                                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
                                                 LIST_GRID_COLS,
                                             )}
+                                            type="button"
+                                            title={event.title}
+                                            onClick={() => {
+                                                onSelectEvent(event);
+                                                onEventClick?.(event);
+                                            }}
                                         >
                                             {/* 时间：全天事件显示「全天」，否则 HH:mm */}
                                             <span className="tabular-nums text-sm text-foreground-soft">

@@ -81,9 +81,10 @@ export function SearchConditions({
         <div ref={searchContentRefData} className="relative flex flex-wrap items-start gap-3 py-1">
           {conditionsData.map((searchConditionData, searchIndexCode) => (
             <SearchConditionControl
-              key={searchConditionData.fieldName} conditionData={searchConditionData}
-              size={size}
+              key={searchConditionData.fieldName}
+              conditionData={searchConditionData}
               valueData={searchValuesData[searchConditionData.fieldName]}
+              size={size}
               isDisabledState={isDisabledState}
               isSearchHiddenState={!isSearchExpandedState && searchIndexCode >= searchLayoutData.firstRowCount}
               onChangeFn={changeSearchFieldFn} />
@@ -93,15 +94,15 @@ export function SearchConditions({
       <div className={cn('flex shrink-0 items-center gap-2 py-1',
         conditionsData.slice(0, searchLayoutData.firstRowCount).some(searchConditionData => searchConditionData.fieldLabel) && 'pt-6')}>
         <HrsButton
-          size={size}
           className={cn(!hasSearchOverflowState && 'invisible')}
           type="button"
+          size={size}
           variant="ghost"
+          isDisabled={isDisabledState || !hasSearchOverflowState}
+          tabIndex={hasSearchOverflowState ? 0 : -1}
           aria-expanded={isSearchExpandedState}
           aria-controls={searchContentIdCode}
           aria-hidden={!hasSearchOverflowState || undefined}
-          tabIndex={hasSearchOverflowState ? 0 : -1}
-          isDisabled={isDisabledState || !hasSearchOverflowState}
           onClick={() => setSearchExpandedFn(!isSearchExpandedState)}>
           {t(isSearchExpandedState ? 'component.searchConditions.less' : 'component.searchConditions.more')}
           <ChevronDown size={14} aria-hidden="true" className={cn('transition-transform motion-reduce:transition-none', isSearchExpandedState && 'rotate-180')} />

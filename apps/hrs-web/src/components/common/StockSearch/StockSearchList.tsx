@@ -66,29 +66,29 @@ export function StockSearchList({
   return (
     // z-[100000] 与 HeroUI 遮罩持平；Portal 挂 body 且晚于遮罩，同层级按 DOM 顺序胜出
     <AnimCard
+      className="relative z-[100000] max-h-100 mt-2 py-3"
+      style={style}
+      id="suggestions-list"
       backStyle="gradientBackground"
       borderStyle='lightBorder'
-      className="relative z-[100000] max-h-100 mt-2 py-3"
-      id="suggestions-list"
-      style={style}
     >
       {/* 内容层需置于 ::before 渐变之上；滚动条仅悬浮时显示，边缘做渐隐 */}
       <ScrollShadow
-        as="ul"
         className={cn('h-full px-2', SUGGESTION_DROPDOWN_CORNER_CLASS[size])}
+        as="ul"
         role="listbox"
         onMouseLeave={onClearSuggestionHighlight}
       >
         {stockSuggestions.map((suggestion, suggestionIndex) => (
           <li
             key={suggestion.canonicalCode}
-            role="option"
-            aria-selected={suggestionIndex === highlightedSuggestionIndex}
             className={cn(
               'px-2 py-2 rounded-md cursor-pointer grid grid-cols-[auto_1fr_auto] gap-3 items-center',
               'hover:bg-primary-faint',
               suggestionIndex === highlightedSuggestionIndex && 'bg-primary-subtle',
             )}
+            role="option"
+            aria-selected={suggestionIndex === highlightedSuggestionIndex}
             onClick={() => onSelectSuggestion(suggestion)}
             onMouseEnter={() => onHighlightSuggestion(suggestionIndex)}
           >
@@ -119,7 +119,7 @@ function MarketBadge({ market }: { market: string }) {
   if (!marketBadgeStyle) throw new Error(`Unsupported market in stock suggestion: ${market}`);
 
   return (
-    <Chip color={marketBadgeStyle.color} size="xs" radius="sm" className="min-w-[3rem] justify-center">
+    <Chip className="min-w-[3rem] justify-center" color={marketBadgeStyle.color} size="xs" radius="sm">
       {marketBadgeStyle.label}
     </Chip>
   );
@@ -129,7 +129,7 @@ function MatchTypeBadge({ matchType }: { matchType: StockSuggestion['matchType']
   const matchTypeBadgeStyle = MATCH_TYPE_BADGE_STYLES[matchType];
 
   return (
-    <Chip variant={matchTypeBadgeStyle.variant} color={matchTypeBadgeStyle.color} size="xs" radius="sm" className="shrink-0">
+    <Chip className="shrink-0" variant={matchTypeBadgeStyle.variant} color={matchTypeBadgeStyle.color} size="xs" radius="sm">
       {matchTypeBadgeStyle.label}
     </Chip>
   );

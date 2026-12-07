@@ -391,14 +391,14 @@ function GroupedEventContent({
                                 return (
                                     <button
                                         key={`${item.startAt}-${item.shortTitle}-${ii}`}
+                                        className="flex w-full cursor-pointer items-center gap-1 rounded-sm px-1 text-left transition-colors hover:bg-hover"
+                                        style={{ minHeight: `${GROUP_ROW_HEIGHT}px` }}
                                         type="button"
                                         onClick={(e) => {
                                             // 阻止冒泡到 FC eventClick（否则用「代表事件」打开详情）
                                             e.stopPropagation();
                                             onSelectEvent(item);
                                         }}
-                                        style={{ minHeight: `${GROUP_ROW_HEIGHT}px` }}
-                                        className="flex w-full cursor-pointer items-center gap-1 rounded-sm px-1 text-left transition-colors hover:bg-hover"
                                     >
                                         <span
                                             className={cn(
@@ -861,30 +861,30 @@ const LiveCalendarInner: React.FC<LiveCalendarProps> = ({
                     <div className="fc-toolbar-chunk">
                         <div className="fc-button-group">
                             <button
-                                type="button"
                                 className="fc-button fc-button-primary fc-prev-button"
-                                onClick={() => handleMonthNavigate('prev')}
+                                type="button"
                                 disabled={isMonthNavigating}
                                 aria-label={t('component.LiveCalendar.prevMonth')}
+                                onClick={() => handleMonthNavigate('prev')}
                             >
                                 <span className="fc-icon fc-icon-chevron-left" />
                             </button>
                             <button
-                                type="button"
                                 className={cn('fc-button fc-button-primary fc-today-button', MONTH_TOOLBAR_BUTTON_WIDTH)}
-                                onClick={() => handleMonthNavigate('today')}
+                                type="button"
                                 disabled={isMonthNavigating}
+                                onClick={() => handleMonthNavigate('today')}
                             >
                                 {isMonthNavigating
                                     ? t('component.LiveCalendar.loading')
                                     : t('component.LiveCalendar.today')}
                             </button>
                             <button
-                                type="button"
                                 className="fc-button fc-button-primary fc-next-button"
-                                onClick={() => handleMonthNavigate('next')}
+                                type="button"
                                 disabled={isMonthNavigating}
                                 aria-label={t('component.LiveCalendar.nextMonth')}
+                                onClick={() => handleMonthNavigate('next')}
                             >
                                 <span className="fc-icon fc-icon-chevron-right" />
                             </button>
@@ -934,6 +934,23 @@ const LiveCalendarInner: React.FC<LiveCalendarProps> = ({
                     key={monthViewRenderKey}
                     /** 持有 FullCalendar 实例，供视图切换和布局重排读取 API。 */
                     ref={calendarRef}
+                    /** 去掉星期表头默认边框和背景，交给自定义内容控制。 */
+                    dayHeaderClassNames="border-0 bg-transparent"
+                    /** 非本月日期格做弱化处理，今日格保持透明底。 */
+                    dayCellClassNames={(arg) =>
+                        cn(arg.isToday && 'bg-transparent', arg.isOther && 'bg-muted/20')
+                    }
+                    /** 给事件节点追加统一的交互态类名。 */
+                    eventClassNames={() => [
+                        'group block w-full cursor-pointer rounded-md',
+                        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                    ]}
+                    /** more 链接使用当前组件的轻量样式。 */
+                    moreLinkClassNames="block w-full cursor-pointer border-0 rounded-sm! bg-transparent hover:bg-foreground-subtle"
+                    /** 传入当前范围内已加工好的事件数组。 */
+                    events={events}
+                    /** 月视图 remount 后从当前受控月份重新初始化。 */
+                    initialDate={monthViewDate}
                     /** 注册月 / 周 / 日所需的 FullCalendar 插件。 */
                     plugins={FULL_CALENDAR_PLUGINS}
                     /** 首次挂载默认进入月视图。 */
@@ -956,45 +973,28 @@ const LiveCalendarInner: React.FC<LiveCalendarProps> = ({
                     headerToolbar={headerToolbar}
                     /** 覆盖 FullCalendar 内置按钮文案。 */
                     buttonText={buttonText}
-                    /** 视图或日期范围变化时同步组件内部状态并向外抛范围请求。 */
-                    datesSet={handleDatesSet}
-                    /** 事件集合变化后统一调度 timeGrid 视图的错位重排。 */
-                    eventsSet={scheduleRearrange}
-                    /** 传入当前范围内已加工好的事件数组。 */
-                    events={events}
-                    /** 事件挂载后缓存 DOM 引用，供 timeGrid 手动重排使用。 */
-                    eventDidMount={handleEventDidMount}
-                    /** 事件卸载时清理缓存，避免持有失效 DOM。 */
-                    eventWillUnmount={handleEventWillUnmount}
                     /** 短事件使用紧凑高度，贴近当前视觉设计。 */
                     eventShortHeight={24}
                     /** timeGrid 事件不横向重叠，改由组件手动做纵向错位。 */
                     slotEventOverlap={false}
-                    /** 去掉星期表头默认边框和背景，交给自定义内容控制。 */
-                    dayHeaderClassNames="border-0 bg-transparent"
                     /** 自定义星期表头内容，渲染今日高亮和本地化星期。 */
                     dayHeaderContent={handleDayHeaderContent}
-                    /** 非本月日期格做弱化处理，今日格保持透明底。 */
-                    dayCellClassNames={(arg) =>
-                        cn(arg.isToday && 'bg-transparent', arg.isOther && 'bg-muted/20')
-                    }
-                    /** 给事件节点追加统一的交互态类名。 */
-                    eventClassNames={() => [
-                        'group block w-full cursor-pointer rounded-md',
-                        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-                    ]}
                     /** 自定义事件块内容，区分普通事件和周视图归集卡片。 */
                     eventContent={handleEventContent}
-                    /** more 链接使用当前组件的轻量样式。 */
-                    moreLinkClassNames="block w-full cursor-pointer border-0 rounded-sm! bg-transparent hover:bg-foreground-subtle"
                     /** 自定义 more 链接文案，显示 “+N more”。 */
                     moreLinkContent={handleMoreLinkContent}
+                    /** 视图或日期范围变化时同步组件内部状态并向外抛范围请求。 */
+                    datesSet={handleDatesSet}
+                    /** 事件集合变化后统一调度 timeGrid 视图的错位重排。 */
+                    eventsSet={scheduleRearrange}
+                    /** 事件挂载后缓存 DOM 引用，供 timeGrid 手动重排使用。 */
+                    eventDidMount={handleEventDidMount}
+                    /** 事件卸载时清理缓存，避免持有失效 DOM。 */
+                    eventWillUnmount={handleEventWillUnmount}
                     /** 点击日期格时切到对应日期并同步外层选中日。 */
                     dateClick={handleDateClick}
                     /** 点击事件时打开详情抽屉或命中归集卡片的选择逻辑。 */
                     eventClick={handleEventClick}
-                    /** 月视图 remount 后从当前受控月份重新初始化。 */
-                    initialDate={monthViewDate}
                     {...props}
                 />
             </div>

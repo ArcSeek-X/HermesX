@@ -180,7 +180,6 @@ export function EventCalendar({
 }: EventCalendarProps) {
   return (
     <FullCalendar
-      initialView={availableViews[0]}
       className={(info) => joinClassNames(
         'bg-(--fc-breezy-background)',
         !(info.borderlessTop || info.borderlessBottom || info.borderlessX) && 'rounded-lg',
@@ -204,11 +203,6 @@ export function EventCalendar({
       /* Toolbar
       ------------------------------------------------------------------------------------------- */
 
-      headerToolbar={{
-        start: (addButton ? 'add ' : '') + 'prev,today,next',
-        center: 'title',
-        end: availableViews.join(','),
-      }}
       toolbarClass={(info) => joinClassNames(
         'px-4 py-4 bg-(--fc-breezy-faint) flex flex-row flex-wrap items-center justify-between gap-4 overflow-hidden border-(--fc-breezy-border)',
         !info.borderlessX && 'border-x',
@@ -247,40 +241,6 @@ export function EventCalendar({
             : 'rounded-md shadow-xs border',
         ),
       )}
-      buttons={{
-        prev: {
-          iconContent: () => chevronDown(
-            joinClassNames(secondaryButtonIconClass, 'rotate-90 [[dir=rtl]_&]:-rotate-90'),
-          ),
-        },
-        next: {
-          iconContent: () => chevronDown(
-            joinClassNames(secondaryButtonIconClass, '-rotate-90 [[dir=rtl]_&]:rotate-90'),
-          ),
-        },
-        prevYear: {
-          iconContent: () => chevronDoubleLeft(
-            joinClassNames(secondaryButtonIconClass, '[[dir=rtl]_&]:rotate-180'),
-          )
-        },
-        nextYear: {
-          iconContent: () => chevronDoubleLeft(
-            joinClassNames(secondaryButtonIconClass, 'rotate-180 [[dir=rtl]_&]:rotate-0'),
-          )
-        },
-        ...userButtons,
-        add: {
-          isPrimary: true,
-          ...addButton,
-        },
-      }}
-
-      /* Abstract Event
-      ------------------------------------------------------------------------------------------- */
-
-      eventShortHeight={50}
-      eventColor="var(--fc-breezy-event)"
-      eventContrastColor="var(--fc-breezy-event-contrast)"
       eventClass={(info) => joinClassNames(
         info.isDragging && '',
         info.event.url && '',
@@ -293,7 +253,6 @@ export function EventCalendar({
       /* Background Event
       ------------------------------------------------------------------------------------------- */
 
-      backgroundEventColor='var(--fc-breezy-background-event)'
       backgroundEventClass='not-print:bg-[color-mix(in_oklab,var(--fc-event-color)_8%,transparent)] print:border-1 print:border-(--fc-event-color)'
       backgroundEventTitleClass={(info) => joinClassNames(
         'opacity-50 italic',
@@ -435,42 +394,6 @@ export function EventCalendar({
                   info.hasNavLink && mutedHoverButtonClass,
                 ),
       )}
-      dayHeaderContent={(info) => (
-        (!info.dayNumberText && !info.inPopover) ? (
-          <>{info.text}</>
-        ) : (
-          <>
-            {info.textParts.map((textPart, i) => (
-              <span
-                key={i}
-                className={joinClassNames(
-                  'whitespace-pre',
-                  info.isNarrow ? 'text-xs' : 'text-sm',
-                  textPart.type === 'day'
-                    ? joinClassNames(
-                        'flex flex-row items-center',
-                        !info.isNarrow && 'font-semibold',
-                        (info.isToday && !info.inPopover)
-                          ? joinClassNames(
-                              'mx-0.5 rounded-full justify-center',
-                              info.isNarrow ? 'size-6' : 'size-8',
-                              info.hasNavLink
-                                ? `${primaryPressableGroupClass} ${outlineWidthGroupFocusClass} ${outlineOffsetClass} ${primaryOutlineColorClass}`
-                                : primaryClass,
-                            )
-                          : 'text-(--fc-breezy-strong-foreground)',
-                      )
-                    : 'text-(--fc-breezy-muted-foreground)',
-                )}
-              >{textPart.value}</span>
-            ))}
-          </>
-        )
-      )}
-
-      /* Day Cell
-      ------------------------------------------------------------------------------------------- */
-
       dayCellClass={(info) => joinClassNames(
         'border',
         ((info.isOther || info.isDisabled) && !info.options.businessHours) && 'bg-(--fc-breezy-faint)',
@@ -512,11 +435,6 @@ export function EventCalendar({
 
       popoverClass="bg-(--fc-breezy-popover) border border-(--fc-breezy-popover-border) rounded-lg overflow-hidden shadow-lg m-1 min-w-55"
       popoverCloseClass={`group absolute top-2 end-2 p-0.5 rounded-sm ${mutedHoverButtonClass}`}
-      popoverCloseContent={() => x(`size-5 ${mutedFgPressableGroupClass}`)}
-
-      /* Lane
-      ------------------------------------------------------------------------------------------- */
-
       dayLaneClass={(info) => joinClassNames(
         'border',
         info.isMajor ? 'border-(--fc-breezy-strong-border)' : 'border-(--fc-breezy-muted-border)',
@@ -610,6 +528,88 @@ export function EventCalendar({
       nowIndicatorDotClass="-m-[6px] border-6 border-(--fc-breezy-now) size-0 rounded-full ring-2 ring-(--fc-breezy-background)"
 
       /* View-Specific Options
+      ------------------------------------------------------------------------------------------- */
+
+      initialView={availableViews[0]}
+      headerToolbar={{
+        start: (addButton ? 'add ' : '') + 'prev,today,next',
+        center: 'title',
+        end: availableViews.join(','),
+      }}
+      buttons={{
+        prev: {
+          iconContent: () => chevronDown(
+            joinClassNames(secondaryButtonIconClass, 'rotate-90 [[dir=rtl]_&]:-rotate-90'),
+          ),
+        },
+        next: {
+          iconContent: () => chevronDown(
+            joinClassNames(secondaryButtonIconClass, '-rotate-90 [[dir=rtl]_&]:rotate-90'),
+          ),
+        },
+        prevYear: {
+          iconContent: () => chevronDoubleLeft(
+            joinClassNames(secondaryButtonIconClass, '[[dir=rtl]_&]:rotate-180'),
+          )
+        },
+        nextYear: {
+          iconContent: () => chevronDoubleLeft(
+            joinClassNames(secondaryButtonIconClass, 'rotate-180 [[dir=rtl]_&]:rotate-0'),
+          )
+        },
+        ...userButtons,
+        add: {
+          isPrimary: true,
+          ...addButton,
+        },
+      }}
+
+      /* Abstract Event
+      ------------------------------------------------------------------------------------------- */
+
+      eventShortHeight={50}
+      eventColor="var(--fc-breezy-event)"
+      eventContrastColor="var(--fc-breezy-event-contrast)"
+      backgroundEventColor='var(--fc-breezy-background-event)'
+      dayHeaderContent={(info) => (
+        (!info.dayNumberText && !info.inPopover) ? (
+          <>{info.text}</>
+        ) : (
+          <>
+            {info.textParts.map((textPart, i) => (
+              <span
+                key={i}
+                className={joinClassNames(
+                  'whitespace-pre',
+                  info.isNarrow ? 'text-xs' : 'text-sm',
+                  textPart.type === 'day'
+                    ? joinClassNames(
+                        'flex flex-row items-center',
+                        !info.isNarrow && 'font-semibold',
+                        (info.isToday && !info.inPopover)
+                          ? joinClassNames(
+                              'mx-0.5 rounded-full justify-center',
+                              info.isNarrow ? 'size-6' : 'size-8',
+                              info.hasNavLink
+                                ? `${primaryPressableGroupClass} ${outlineWidthGroupFocusClass} ${outlineOffsetClass} ${primaryOutlineColorClass}`
+                                : primaryClass,
+                            )
+                          : 'text-(--fc-breezy-strong-foreground)',
+                      )
+                    : 'text-(--fc-breezy-muted-foreground)',
+                )}
+              >{textPart.value}</span>
+            ))}
+          </>
+        )
+      )}
+
+      /* Day Cell
+      ------------------------------------------------------------------------------------------- */
+
+      popoverCloseContent={() => x(`size-5 ${mutedFgPressableGroupClass}`)}
+
+      /* Lane
       ------------------------------------------------------------------------------------------- */
 
       views={{

@@ -83,10 +83,6 @@ export const LiveCalendarEventDrawer: React.FC<{
 
     return (
         <HrsDrawer
-            isOpen={isOpen}
-            onClose={handleClose}
-            placement="right"
-            size="md"
             // FullCalendar 的 more-popover 默认 z-index = 9999，事件详情抽屉需要明确压过它。
             backdropClassName="z-[10010]"
             contentClassName="z-[10011]"
@@ -94,6 +90,10 @@ export const LiveCalendarEventDrawer: React.FC<{
             // 会丢弃 <HrsDrawer.Body className="..."> 上的 className，写在子元素上不生效。
             headerClassName="items-start"
             bodyClassName="flex flex-col gap-3 overflow-y-auto"
+            placement="right"
+            size="md"
+            isOpen={isOpen}
+            onClose={handleClose}
         >
             {/* ── 头部：时间（年月日 + 时分） + 主标题（shortTitle） */}
             <HrsDrawer.Header>
@@ -189,10 +189,10 @@ export const LiveCalendarEventDrawer: React.FC<{
                     </span>
                     {event.sourceUri ? (
                         <a
+                            className="flex shrink-0 items-center gap-1 text-primary hover:underline"
                             href={event.sourceUri}
                             target="_blank"
                             rel="noreferrer"
-                            className="flex shrink-0 items-center gap-1 text-primary hover:underline"
                         >
                             <span className="text-muted-foreground">
                                 {t('component.LiveCalendar.drawer.source')}
