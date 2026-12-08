@@ -15,6 +15,6 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/setupTests.ts',
-    exclude: [...configDefaults.exclude, 'e2e/**', 'playwright.config.ts', '**/备份树/**'],
+    exclude: [...configDefaults.exclude, 'e2e/**', 'playwright.config.ts'],
   },
 });

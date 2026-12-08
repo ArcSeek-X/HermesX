@@ -1054,7 +1054,7 @@ DICT-0～4是本专题批次，不改变工程架构P0/P1/P2定义；本次已�
 
 ### 基础Tree封装与字典接口边界
 
-已在[Tree.tsx](../../../apps/hrs-web/src/components/basic/Tree/Tree.tsx)和[目录出口](../../../apps/hrs-web/src/components/basic/Tree/index.ts)基于完整HeroUI Pro 1.0.1 FileTree重新封装数据驱动Tree，[使用说明](../../../apps/hrs-web/src/components/basic/Tree/README.md)记录递归数组、图标注册、尺寸、checkbox、操作菜单和拖放契约；原组合式实现完整备份到components/basic/备份树/。只引入FileTree专用CSS，未启用整包Pro样式。
+已在[Tree.tsx](../../../apps/hrs-web/src/components/basic/Tree/Tree.tsx)和[目录出口](../../../apps/hrs-web/src/components/basic/Tree/index.ts)基于完整HeroUI Pro 1.0.1 FileTree重新封装数据驱动Tree，[使用说明](../../../apps/hrs-web/src/components/basic/Tree/README.md)记录递归数组、图标注册、尺寸、checkbox、操作菜单和拖放契约。只引入FileTree专用CSS，未启用整包Pro样式。
 
 字典业务树DictCategoryTree将分组数据适配为TreeNodeDef，原记录通过data保留；内部组合节点菜单，onDictCategoryChangeFn通知调用方同步选择ID与dictCategoryCode；ID用于分类表单归属，编码用于分类列表顶层查询。组件不绑定useDictManagement，数据请求、加载、详情与增删改统一由src/hooks/components/useDictTree.ts负责；仅发布选择变化和数据变更通知，useDictManagement消费只读快照，不再调用分组接口。使用与参数说明见[组件README](../../../apps/hrs-web/src/pages/SystemMode/dictManagementPage/components/DictCategoryTree/README.md)。基础Tree不请求接口、不维护业务分页，不把“全部分组”写成数据库记录。分组树一次获取完整数据，展开不发请求。字典分组继续使用单选行，未开启checkbox或拖放；调整上级仍经编辑接口及服务端校验。基础组件的拖放能力与字典业务持久化是不同边界。
 

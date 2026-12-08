@@ -1,6 +1,6 @@
 /**
  * @file index.ts
- * @description 数据驱动Tree的公共出口；旧组合接口完整保留在相邻的“备份树”目录。
+ * @description 数据驱动Tree的公共出口；只发布递归数组驱动的节点契约。
  * @author Lensgcx (GaoCangxiong)
  */
 export { Tree } from './Tree';

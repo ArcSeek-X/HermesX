@@ -37,7 +37,7 @@
 | __tests__/ → 对应实现 | 测试通过真实组件交互或数据断言验证行为，不参与页面渲染。 |
 | 页面/业务Hook → API | 新增、编辑、删除和拖放持久化由业务层处理；基础树负责展示与操作回调。 |
 
-## Demo与原组件备份
+## Demo
 
 以下路径相对于仓库根目录：
 
@@ -45,9 +45,8 @@
 | --- | --- | --- |
 | [组件Demo源码](../../../pages/DocsPage/Components/Docs_tree.tsx) | `apps/hrs-web/src/pages/DocsPage/Components/Docs_tree.tsx` | 演示嵌套数据、图标、尺寸、操作菜单、checkbox选择、拖放与重置。 |
 | Demo路由 | `/docs/component/tree` | 组件文档 → 数据展示 → 树形组件。 |
-| [原组件备份](../备份树/Tree.tsx) | `apps/hrs-web/src/components/basic/备份树/` | 保留旧组件、说明和测试，作为恢复或对照材料，未接入当前公共出口。 |
 
-备份目录的测试不加入当前Vitest扫描，避免把旧组合接口误认为新契约。新Tree不再导出TreeItem/TreeItemContent/TreeCollection等拼装接口，业务只传嵌套数组。数据字典页面已同步改用新接口；其操作仍走原业务Hook，未开启分组拖放写库。
+新Tree不再导出TreeItem/TreeItemContent/TreeCollection等拼装接口，业务只传嵌套数组。数据字典页面已同步改用新接口；其操作仍走原业务Hook，未开启分组拖放写库。
 
 ## 数据结构
 
