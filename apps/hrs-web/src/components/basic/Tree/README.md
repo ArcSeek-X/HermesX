@@ -1,6 +1,6 @@
 # Tree 基础树组件
 
-基于本机完整的 **HeroUI Pro React 1.0.1 FileTree**，将递归数组转换为原生FileTree/Collection节点。展开、选择、checkbox、焦点与键盘行为交给底层组件；菜单复用HrsButton及React Aria Menu/Popover；拖放使用FileTree同源的React Aria拖放能力，并增加不可变数据移动和防环规则。
+基于本机完整的 **HeroUI Pro React 1.0.1 FileTree**，将递归数组转换为原生FileTree/Collection节点。展开、选择、checkbox、焦点与键盘行为交给底层组件；菜单复用HrsButton与HeroUI Dropdown，支持分区、分隔线、Header与语义色；拖放使用FileTree同源的React Aria拖放能力，并增加不可变数据移动和防环规则。
 
 [官方FileTree文档](https://heroui.pro/docs/react/components/file-tree)。只导入FileTree专用CSS，尺寸与层级沿用Pro，文字颜色通过组件内Tailwind对齐项目主题；未启用整包Pro样式，未新增global.scss规则。
 
@@ -149,14 +149,20 @@ const treeNodesData: TreeNodeDef[] = [
 <Tree aria-label="组织分组" items={treeNodesData} selectionMode="single"
   showCheckboxes={false}
   nodeActionsFn={treeNodeData => [
-    { actionCode: 'add', actionLabel: '新增下级', actionFn: () => openChildEditorFn(treeNodeData.id) },
-    { actionCode: 'edit', actionLabel: '编辑', actionFn: () => openNodeEditorFn(treeNodeData.id) },
-    { actionCode: 'delete', actionLabel: '删除', variant: 'danger',
-      actionFn: () => openNodeDeletionFn(treeNodeData.id) },
+    { title: '常规操作', content: [
+      { code: 'add', label: '新增下级', actionFn: () => openChildEditorFn(treeNodeData.id) },
+      { code: 'edit', label: '编辑', actionFn: () => openNodeEditorFn(treeNodeData.id) },
+    ] },
+    { title: '危险操作', content: [
+      { code: 'delete', label: '删除', variant: 'danger',
+        actionFn: () => openNodeDeletionFn(treeNodeData.id) },
+    ] },
   ]} />
 ```
 
-示例中的open方法由业务方提供。每条动作包含唯一`actionCode`、可访问的`actionLabel`、`actionFn`；可选`title`（有值时渲染分组 Header）、`iconData`、`variant`（default/primary/success/warning/danger）、`isDisabledState`。菜单只触发动作，不内置新增请求、删除确认或权限判断。鼠标悬停/键盘聚焦节点时显示“…”；菜单打开后保持入口可见，触屏常显。
+`nodeActionsFn` 返回分组对象数组：每个分组用 `title` 指定该分区顶部的 Header（省略则不渲染），`content` 为该区内的动作列表；多个分区之间用 `<Separator />` 隔开。示例中的open方法由业务方提供。每条动作包含唯一`code`、可访问的`label`、`actionFn`；可选`description`（有值时在该动作项下渲染说明）、`iconNode`、`variant`（default/primary/success/warning/danger）、`isDisabledState`。菜单项内部按 HeroUI Dropdown 标准结构渲染：图标单独一列，名称和说明以 `Label` + `Description` 上下排列。菜单只触发动作，不内置新增请求、删除确认或权限判断。鼠标悬停/键盘聚焦节点时显示“…”；菜单打开后保持入口可见，触屏常显。
+
+菜单弹层与动作渲染已抽为通用基础组件 `HrsDropdown`（见 `src/components/basic/HrsDropdown/`）：Tree 只提供三点触发器（显隐策略、尺寸、aria-label），分区/配色/字号等渲染交给它。任何「触发器 + 动作列表」场景都可直接复用 `HrsDropdown`，类型 `HrsDropdownActionDef` / `HrsDropdownSectionDef`；`TreeMenuActionDef` / `TreeMenuSectionDef` 是它们的兼容别名。
 
 ## 拖放与数据归属
 

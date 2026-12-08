@@ -115,7 +115,7 @@ export function Tree<T = unknown>({
   /** 将每一层数组交给Collection，FileTree负责节点内容和可访问的展开按钮。 */
   function renderTreeNodeFn(treeNodeData: TreeNodeDef<T>): React.ReactElement {
     const treeActionsData = nodeActionsFn?.(treeNodeData) ?? [];
-    const hasTreeActionsState = treeActionsData.some(treeActionsGroupData => treeActionsGroupData.length > 0);
+    const hasTreeActionsState = treeActionsData.some(treeSectionData => treeSectionData.content.length > 0);
     const isNodeDisabledState = treeDisabledIdsData.has(treeNodeData.id);
     return (
       <FileTree.Item
