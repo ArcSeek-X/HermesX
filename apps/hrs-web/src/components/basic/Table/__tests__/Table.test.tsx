@@ -224,3 +224,19 @@ describe('Table 树形数据', () => {
     expect(container.querySelectorAll('tbody tr')).toHaveLength(1);
   });
 });
+
+/** 同一行对象和列key下，按钮禁用状态由新的列render闭包决定，不能缓存旧交互状态。 */
+it('refreshes cell render closures when column keys and row objects stay unchanged', () => {
+  const tableRowsData = [{id: 1, name: 'group'}];
+  const editTableRowFn = vi.fn();
+  const createTableColumnsFn = (isTableWritingState: boolean): TableColumnDef<{id: number; name: string}>[] => [
+    {key: 'name',title: 'Name',minWidth: 100,defaultWidth: 100},
+    {key: 'actions',title: 'Actions',minWidth: 100,defaultWidth: 100,render: () => <button disabled={isTableWritingState} onClick={editTableRowFn}>Edit row</button>},
+  ];
+  const {rerender,getByRole} = render(<Table rows={tableRowsData} columns={createTableColumnsFn(true)} />);
+  expect(getByRole('button',{name: 'Edit row'})).toBeDisabled();
+  rerender(<Table rows={tableRowsData} columns={createTableColumnsFn(false)} />);
+  expect(getByRole('button',{name: 'Edit row'})).not.toBeDisabled();
+  fireEvent.click(getByRole('button',{name: 'Edit row'}));
+  expect(editTableRowFn).toHaveBeenCalledOnce();
+});

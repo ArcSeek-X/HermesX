@@ -201,10 +201,10 @@ export function Table<T extends object>({
     [columns],
   );
 
-  // 平铺切树形或改行标识字段时行对象引用可能不变，需一并纳入依赖使缓存失效
+  // 行对象不变时，列render闭包仍可能因写入状态/语言变化而变化，需按columns引用失效缓存。
   const rowCacheDependencies = useMemo(
-    () => [columnLayoutSignature, treeColumnKey ?? '', rowKey],
-    [columnLayoutSignature, treeColumnKey, rowKey],
+    () => [columnLayoutSignature, treeColumnKey ?? '', rowKey, columns],
+    [columnLayoutSignature, treeColumnKey, rowKey, columns],
   );
 
   const wrapperRef = useRef<HTMLDivElement>(null);
