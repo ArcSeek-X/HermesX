@@ -228,3 +228,49 @@ CREATE INDEX idx_hrs_system_dict_data_parent ON hrs_system_dict_data(dict_type_i
 CREATE UNIQUE INDEX uk_hrs_system_dict_data_default ON hrs_system_dict_data(dict_type_id) WHERE delete_flag=0 AND is_default=1;
 -- END DICTIONARY_20261126
 
+-- BEGIN USER_20261208
+-- @upgrade {"description":"用户表主键、组织归属及资料字段升级","kind":"migration","requires":["DICTIONARY_20261126"],"verify":["SELECT COUNT(*)=0 FROM hrs_system_user WHERE user_employment_state NOT IN (0,1) OR user_status NOT IN (0,1) OR trim(user_account)='' OR trim(user_name)=''","SELECT COUNT(*)=0 FROM hrs_system_user WHERE user_order < 0 OR (user_age IS NOT NULL AND (user_age < 0 OR user_age > 150))"]}
+-- 项目未上线且用户表无存量数据，按目标结构整表重建：主键改为 user_id，
+-- 移除 dept_id 与 last_login_time，organization_id 成为唯一组织归属列。
+-- 执行前必须核验 hrs_system_user 为空；若有数据必须停止并单独评审。
+DROP TABLE IF EXISTS hrs_system_user;
+CREATE TABLE hrs_system_user (
+    user_id INTEGER PRIMARY KEY AUTOINCREMENT CHECK(user_id > 0), -- 用户主键；不等同于跨服务全局身份
+    user_account VARCHAR(64) NOT NULL
+        CHECK(length(user_account) BETWEEN 1 AND 64 AND length(trim(user_account)) > 0), -- 登录账号；区分大小写，创建后不可改
+    user_name VARCHAR(64) NOT NULL
+        CHECK(length(user_name) BETWEEN 1 AND 64 AND length(trim(user_name)) > 0), -- 用户姓名
+    user_nickname VARCHAR(64) CHECK(length(user_nickname) <= 64), -- 用户花名，可空
+    user_password VARCHAR(128) NOT NULL CHECK(length(user_password) BETWEEN 1 AND 128), -- BCrypt 密码哈希，禁止存明文
+    user_phone VARCHAR(32) CHECK(length(user_phone) <= 32), -- 联系电话，可空
+    user_email VARCHAR(128) CHECK(length(user_email) <= 128), -- 用户邮箱，可空；格式由 DTO 校验
+    user_avatar VARCHAR(500) CHECK(length(user_avatar) <= 500), -- 头像地址，可空
+    user_sex TINYINT CHECK(user_sex IS NULL OR user_sex IN (0, 1)), -- 0 女，1 男，可空
+    user_age INTEGER CHECK(user_age IS NULL OR (typeof(user_age) = 'integer' AND user_age BETWEEN 0 AND 150)), -- 年龄，可空
+    user_certificate_type VARCHAR(32) CHECK(length(user_certificate_type) <= 32), -- 证件类型编码，可空；本期只保留列
+    user_certificate_number VARCHAR(64) CHECK(length(user_certificate_number) <= 64), -- 证件号码，文本存储保留前导零
+    organization_id BIGINT
+        CHECK(organization_id IS NULL OR (typeof(organization_id) = 'integer' AND organization_id > 0)), -- 所属组织，唯一组织归属列
+    organization_name VARCHAR(100) CHECK(length(organization_name) <= 100), -- 所属组织名称，由服务端从组织表带入
+    enterprise_id BIGINT
+        CHECK(enterprise_id IS NULL OR (typeof(enterprise_id) = 'integer' AND enterprise_id > 0)), -- 所属企业，由所属组织继承
+    user_position VARCHAR(100) CHECK(length(user_position) <= 100), -- 所属岗位名称，可空
+    user_job VARCHAR(100) CHECK(length(user_job) <= 100), -- 所属职位名称，可空
+    user_employment_state TINYINT NOT NULL DEFAULT 1 CHECK(user_employment_state IN (0, 1)), -- 1 在职，0 离职
+    user_status TINYINT NOT NULL DEFAULT 1 CHECK(user_status IN (0, 1)), -- 1 启用，0 停用；由管理员手动维护
+    user_order INT NOT NULL DEFAULT 0 CHECK(typeof(user_order) = 'integer' AND user_order >= 0), -- 列表排序，越小越靠前
+    user_remark VARCHAR(500) CHECK(length(user_remark) <= 500), -- 用户备注，可空
+    delete_flag TINYINT NOT NULL DEFAULT 0 CHECK(delete_flag IN (0, 1)), -- 0 正常，1 逻辑删除
+    create_by VARCHAR(64) NOT NULL CHECK(length(create_by) BETWEEN 1 AND 64 AND length(trim(create_by)) > 0), -- 创建人，由服务端提供
+    update_by VARCHAR(64) NOT NULL CHECK(length(update_by) BETWEEN 1 AND 64 AND length(trim(update_by)) > 0), -- 更新人，由服务端提供
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- 创建 UTC 时间
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP -- 更新 UTC 时间，由更新 SQL 显式维护
+);
+-- 账号全表唯一：逻辑删除后仍保留账号，不能据此注册同名新用户。
+CREATE UNIQUE INDEX uk_hrs_system_user_account ON hrs_system_user(user_account);
+-- 组织筛选与组织成员引用检查（删除保护）使用该索引。
+CREATE INDEX idx_hrs_system_user_organization ON hrs_system_user(organization_id, delete_flag);
+-- 在职状态与账号状态各自筛选。
+CREATE INDEX idx_hrs_system_user_employment_state ON hrs_system_user(user_employment_state, user_status, delete_flag);
+-- END USER_20261208
+

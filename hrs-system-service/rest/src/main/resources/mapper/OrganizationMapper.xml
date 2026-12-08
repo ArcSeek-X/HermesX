@@ -39,7 +39,7 @@
         UPDATE hrs_system_organization SET parent_id=#{data.parentId,jdbcType=BIGINT}, ancestors=#{ancestors}, organization_name=#{data.name,jdbcType=VARCHAR}, organization_short_name=#{data.shortName,jdbcType=VARCHAR}, organization_code=#{data.code,jdbcType=VARCHAR}, organization_email=#{data.email,jdbcType=VARCHAR}, organization_phone=#{data.phone,jdbcType=VARCHAR}, organization_leader=#{data.leader,jdbcType=VARCHAR}, organization_nature=#{data.nature,jdbcType=VARCHAR}, organization_type=#{data.type,jdbcType=VARCHAR}, remark=#{data.remark,jdbcType=VARCHAR}, sort=#{data.sort,jdbcType=INTEGER}, status=#{data.status,jdbcType=INTEGER}, enterprise_id=#{data.enterpriseId,jdbcType=BIGINT}, update_by=#{operator},update_time=CURRENT_TIMESTAMP WHERE organization_id=#{id} AND delete_flag=0
     </update>
     <select id="countChildren" resultType="long">SELECT COUNT(*) FROM hrs_system_organization WHERE parent_id=#{id} AND delete_flag=0</select>
-    <select id="countUsers" resultType="long">SELECT COUNT(*) FROM hrs_system_user WHERE dept_id=#{id} AND delete_flag=0</select>
+    <select id="countUsers" resultType="long">SELECT COUNT(*) FROM hrs_system_user WHERE organization_id=#{id} AND delete_flag=0</select>
     <update id="softDelete">UPDATE hrs_system_organization SET delete_flag=1,update_by=#{operator},update_time=CURRENT_TIMESTAMP WHERE organization_id=#{id} AND delete_flag=0</update>
     <update id="updateAncestors">UPDATE hrs_system_organization SET ancestors=#{ancestors},update_by=#{operator},update_time=CURRENT_TIMESTAMP WHERE organization_id=#{id} AND delete_flag=0</update>
 </mapper>

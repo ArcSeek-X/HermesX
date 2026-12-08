@@ -1,7 +1,9 @@
 package hermesx.system.service.impl;
 
 import hermesx.system.dao.OrganizationMapper;
+import hermesx.system.dao.UserMapper;
 import hermesx.system.dto.OrganizationWriteDTO;
+import hermesx.system.dto.UserOrganizationScopeDTO;
 import hermesx.system.entity.OrganizationEntity;
 import hermesx.system.vo.OrganizationVO;
 import hermesx.system.service.IOrganizationService;
@@ -24,9 +26,10 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public class OrganizationServiceImpl implements IOrganizationService {
     private final OrganizationMapper mapper;
+    private final UserMapper userMapper;
     private final CurrentUser currentUser;
-    public OrganizationServiceImpl(OrganizationMapper mapper, CurrentUser currentUser) {
-        this.mapper=mapper; this.currentUser=currentUser;
+    public OrganizationServiceImpl(OrganizationMapper mapper, UserMapper userMapper, CurrentUser currentUser) {
+        this.mapper=mapper; this.userMapper=userMapper; this.currentUser=currentUser;
     }
     @Override @Transactional
     public OrganizationVO create(OrganizationWriteDTO input) {
@@ -102,6 +105,10 @@ public class OrganizationServiceImpl implements IOrganizationService {
         sameEnterprise(old.enterpriseId(),data.enterpriseId());
         String ancestors=ancestorsFor(id,data.parentId(),data.enterpriseId());
         mapper.update(id,data,ancestors,operator);
+        // 组织改名时在同一事务内同步成员的组织名称快照；未改名不产生额外写入。
+        if (!Objects.equals(old.name(),data.name())) {
+            userMapper.updateOrganizationName(id,data.name(),operator);
+        }
         if (old.parentId()!=data.parentId()) {
             // 原子更新整个子树路径；任何节点超过长度限制时，根节点更新也一起回滚。
             List<OrganizationEntity> rows=mapper.all(null);
@@ -127,11 +134,14 @@ public class OrganizationServiceImpl implements IOrganizationService {
         if (mapper.countUsers(id)>0) throw conflict(SystemResultCodeEnum.DEPARTMENT_IN_USE,"部门仍关联用户，不能删除");
         mapper.softDelete(id,operator);
     }
-    @Override public void validateUserDepartment(Long deptId, Long enterpriseId) {
+    @Override public UserOrganizationScopeDTO resolveUserOrganization(Long organizationId, boolean allowDisabled) {
         currentUser.requireAdmin();
-        if (deptId==null) return;
-        OrganizationEntity department=find(deptId);
-        sameEnterprise(department.enterpriseId(),enterpriseId);
+        if (organizationId==null) return new UserOrganizationScopeDTO(null,null);
+        OrganizationEntity organization=find(organizationId);
+        // 停用节点不能再作为新归属；编辑时保留原有停用归属，由调用方传 allowDisabled。
+        if (!allowDisabled && organization.status()!=1)
+            throw conflict(SystemResultCodeEnum.ORGANIZATION_DISABLED,"组织已停用，不能作为用户归属");
+        return new UserOrganizationScopeDTO(organization.name(),organization.enterpriseId());
     }
     private String ancestorsFor(long id,long parentId,Long enterpriseId) {
         List<String> path=new ArrayList<>(); Set<Long> visited=new HashSet<>();

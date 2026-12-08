@@ -1,41 +1,53 @@
 package hermesx.system.controller;
 
-import hermesx.common.vo.PageVO;
-import hermesx.system.dto.*;
-import hermesx.system.vo.UserVO;
-import hermesx.system.service.IUserService;
+import hermesx.common.dto.PageQueryDTO;
 import hermesx.common.rest.RestResult;
+import hermesx.common.vo.ListPageVO;
+import hermesx.system.dto.CreateUserDTO;
+import hermesx.system.dto.UpdateUserDTO;
+import hermesx.system.dto.UserDeleteDTO;
+import hermesx.system.dto.UserStatusDTO;
+import hermesx.system.service.IUserService;
+import hermesx.system.vo.UserVO;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import org.springframework.http.*;
+import jakarta.validation.constraints.Positive;
+import java.net.URI;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.security.web.csrf.CsrfToken;
 
 /** HTTP 层：只处理输入输出，所有业务都交给 Service。 */
 @RestController
-@RequestMapping("/api/system/users")
+@RequestMapping("/api/system/user")
 public class UserController {
-    private final IUserService service;
-    public UserController(IUserService service) { this.service = service; }
-    @GetMapping("/csrf") public RestResult<CsrfToken> csrf(CsrfToken token) { return RestResult.success(token); }
-    @PostMapping
-    public ResponseEntity<RestResult<UserVO>> create(@Valid @RequestBody CreateUserDTO data) {
-        UserVO user = service.create(data);
-        return ResponseEntity.created(java.net.URI.create("/api/system/users/" + user.id())).body(RestResult.success(user));
+    private final IUserService userService;
+    public UserController(IUserService userService) { this.userService = userService; }
+
+    @PostMapping("/list-user")
+    public RestResult<ListPageVO<UserVO>> queryUsers(@RequestBody PageQueryDTO userQuery) {
+        return RestResult.success(userService.queryUsers(userQuery));
     }
-    @GetMapping("/{id}") public RestResult<UserVO> get(@PathVariable("id") @Positive long id) { return RestResult.success(service.get(id)); }
-    @GetMapping public RestResult<PageVO<UserVO>> list(
-            @RequestParam(value="keyword", required=false) @Size(max=128) String keyword,
-            @RequestParam(value="status", required=false) @Min(0) @Max(1) Integer status,
-            @RequestParam(value="deptId", required=false) @Positive Long deptId,
-            @RequestParam(value="enterpriseId", required=false) @Positive Long enterpriseId,
-            @RequestParam(value="organizationId", required=false) @Positive Long organizationId,
-            @RequestParam(value="page", defaultValue="1") @Min(1) int page,
-            @RequestParam(value="pageSize", defaultValue="20") @Min(1) @Max(100) int pageSize) {
-        return RestResult.success(service.list(keyword, status, deptId, enterpriseId, organizationId, page, pageSize));
+    @GetMapping("/detail-user/{userId}")
+    public RestResult<UserVO> getUser(@PathVariable("userId") @Positive long userId) {
+        return RestResult.success(userService.get(userId));
     }
-    @PutMapping("/{id}") public RestResult<UserVO> update(@PathVariable("id") @Positive long id,
-            @Valid @RequestBody UpdateUserDTO data) { return RestResult.success(service.update(id, data)); }
-    @DeleteMapping("/{id}")
-    public RestResult<Boolean> delete(@PathVariable("id") @Positive long id) { service.delete(id); return RestResult.success(true); }
+    @PostMapping("/add-user")
+    public ResponseEntity<RestResult<UserVO>> createUser(@Valid @RequestBody CreateUserDTO userFields) {
+        UserVO user = userService.create(userFields);
+        return ResponseEntity.created(URI.create("/api/system/user/detail-user/" + user.userId()))
+                .body(RestResult.success(user));
+    }
+    @PostMapping("/edit-user")
+    public RestResult<UserVO> editUser(@Valid @RequestBody UpdateUserDTO userEdit) {
+        return RestResult.success(userService.update(userEdit.userId(), userEdit));
+    }
+    /** 账号启停：独立动作，只改 user_status，不复用完整编辑契约。 */
+    @PostMapping("/change-user-status")
+    public RestResult<UserVO> changeUserStatus(@Valid @RequestBody UserStatusDTO userStatus) {
+        return RestResult.success(userService.changeUserStatus(userStatus.userId(), userStatus.userStatus()));
+    }
+    @PostMapping("/delete-user")
+    public RestResult<Boolean> deleteUser(@Valid @RequestBody UserDeleteDTO userDelete) {
+        userService.delete(userDelete.userId());
+        return RestResult.success(true);
+    }
 }

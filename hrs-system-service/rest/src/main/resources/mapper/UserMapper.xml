@@ -5,17 +5,27 @@
     <!-- UserEntity 是不可变 record，没有 setter；按构造参数顺序明确映射列与类型。 -->
     <resultMap id="userEntity" type="hermesx.system.entity.UserEntity">
         <constructor>
-            <idArg column="id" javaType="java.lang.Long"/>
-            <arg column="username" javaType="java.lang.String"/>
-            <arg column="password" javaType="java.lang.String"/>
-            <arg column="nickname" javaType="java.lang.String"/>
-            <arg column="phone" javaType="java.lang.String"/>
-            <arg column="email" javaType="java.lang.String"/>
-            <arg column="dept_id" javaType="java.lang.Long"/>
-            <arg column="enterprise_id" javaType="java.lang.Long"/>
+            <idArg column="user_id" javaType="java.lang.Long"/>
+            <arg column="user_account" javaType="java.lang.String"/>
+            <arg column="user_name" javaType="java.lang.String"/>
+            <arg column="user_nickname" javaType="java.lang.String"/>
+            <arg column="user_password" javaType="java.lang.String"/>
+            <arg column="user_phone" javaType="java.lang.String"/>
+            <arg column="user_email" javaType="java.lang.String"/>
+            <arg column="user_avatar" javaType="java.lang.String"/>
+            <arg column="user_sex" javaType="java.lang.Integer"/>
+            <arg column="user_age" javaType="java.lang.Integer"/>
+            <arg column="user_certificate_type" javaType="java.lang.String"/>
+            <arg column="user_certificate_number" javaType="java.lang.String"/>
             <arg column="organization_id" javaType="java.lang.Long"/>
-            <arg column="status" javaType="_int"/>
-            <arg column="last_login_time" javaType="java.lang.String"/>
+            <arg column="organization_name" javaType="java.lang.String"/>
+            <arg column="enterprise_id" javaType="java.lang.Long"/>
+            <arg column="user_position" javaType="java.lang.String"/>
+            <arg column="user_job" javaType="java.lang.String"/>
+            <arg column="user_employment_state" javaType="_int"/>
+            <arg column="user_status" javaType="_int"/>
+            <arg column="user_order" javaType="_int"/>
+            <arg column="user_remark" javaType="java.lang.String"/>
             <arg column="delete_flag" javaType="_int"/>
             <arg column="create_by" javaType="java.lang.String"/>
             <arg column="update_by" javaType="java.lang.String"/>
@@ -25,53 +35,115 @@
     </resultMap>
 
     <sql id="columns">
-        id, username, password, nickname, phone, email, dept_id, enterprise_id, organization_id, status,
-        last_login_time, delete_flag, create_by, update_by, create_time, update_time
+        user_id, user_account, user_name, user_nickname, user_password, user_phone, user_email, user_avatar,
+        user_sex, user_age, user_certificate_type, user_certificate_number, organization_id, organization_name,
+        enterprise_id, user_position, user_job, user_employment_state, user_status, user_order, user_remark,
+        delete_flag, create_by, update_by, create_time, update_time
     </sql>
-    <!-- 列表与总数共用筛选条件，防止页数据与 total 的语义不一致。 -->
+
+    <!-- 列表与总数共用筛选条件，防止页数据与 total 的语义不一致。
+         「包含下级」用递归 CTE 取未删除后代，避免 ancestors 文本前缀匹配把 42 误命中 142。 -->
     <sql id="filters">
         <where>
             delete_flag = 0
-            <if test="keyword != null">
-                AND (instr(username, #{keyword}) &gt; 0 OR instr(nickname, #{keyword}) &gt; 0)
+            <if test="query.keyword != null">
+                AND (instr(user_account, #{query.keyword}) &gt; 0
+                    OR instr(user_name, #{query.keyword}) &gt; 0
+                    OR instr(coalesce(user_nickname, ''), #{query.keyword}) &gt; 0)
             </if>
-            <if test="status != null">AND status = #{status}</if>
-            <if test="deptId != null">AND dept_id = #{deptId}</if>
-            <if test="enterpriseId != null">AND enterprise_id = #{enterpriseId}</if>
-            <if test="organizationId != null">AND organization_id = #{organizationId}</if>
+            <if test="query.organizationId != null">
+                <choose>
+                    <when test="query.includeDescendants">
+                        AND organization_id IN (
+                            WITH RECURSIVE organization_scope(organization_id) AS (
+                                SELECT organization_id FROM hrs_system_organization
+                                WHERE organization_id = #{query.organizationId} AND delete_flag = 0
+                                UNION ALL
+                                SELECT child.organization_id
+                                FROM hrs_system_organization child
+                                JOIN organization_scope parent ON child.parent_id = parent.organization_id
+                                WHERE child.delete_flag = 0
+                            )
+                            SELECT organization_id FROM organization_scope
+                        )
+                    </when>
+                    <otherwise>AND organization_id = #{query.organizationId}</otherwise>
+                </choose>
+            </if>
+            <if test="query.enterpriseId != null">AND enterprise_id = #{query.enterpriseId}</if>
+            <if test="query.userEmploymentState != null">AND user_employment_state = #{query.userEmploymentState}</if>
+            <if test="query.userStatus != null">AND user_status = #{query.userStatus}</if>
+            <!-- 岗位、职位按名称字面包含匹配；性别精确匹配。 -->
+            <if test="query.userPosition != null">AND instr(coalesce(user_position, ''), #{query.userPosition}) &gt; 0</if>
+            <if test="query.userJob != null">AND instr(coalesce(user_job, ''), #{query.userJob}) &gt; 0</if>
+            <if test="query.userSex != null">AND user_sex = #{query.userSex}</if>
         </where>
     </sql>
+
     <select id="find" resultMap="userEntity">
-        SELECT <include refid="columns"/> FROM hrs_system_user WHERE id = #{id} AND delete_flag = 0
+        SELECT <include refid="columns"/> FROM hrs_system_user WHERE user_id = #{userId} AND delete_flag = 0
     </select>
     <select id="count" resultType="long">
         SELECT COUNT(*) FROM hrs_system_user <include refid="filters"/>
     </select>
     <select id="list" resultMap="userEntity">
         SELECT <include refid="columns"/> FROM hrs_system_user <include refid="filters"/>
-        ORDER BY id DESC LIMIT #{limit} OFFSET #{offset}
+        ORDER BY user_order, user_id DESC LIMIT #{limit} OFFSET #{offset}
     </select>
 
     <!-- SQLite INSERT RETURNING 返回结果集，所以使用 select 标签。
-         affectData 声明它实际修改数据，flushCache 清理查询缓存，useCache 禁止缓存写操作结果。 -->
+         affectData 声明它实际修改数据，flushCache 清理查询缓存，useCache 禁止缓存写操作结果。
+         组织名称与企业归属来自服务端推导的 scope，不接受客户端提交。 -->
     <select id="insert" resultType="long" affectData="true" flushCache="true" useCache="false">
-        INSERT INTO hrs_system_user (username,password,nickname,phone,email,dept_id,enterprise_id,organization_id,status,create_by,update_by)
-        VALUES (#{username},#{passwordHash},#{nickname},#{phone,jdbcType=VARCHAR},
-            #{email,jdbcType=VARCHAR},#{deptId,jdbcType=BIGINT},#{enterpriseId,jdbcType=BIGINT},
-            #{organizationId,jdbcType=BIGINT},#{status},#{operator},#{operator})
-        RETURNING id
+        INSERT INTO hrs_system_user (
+            user_account, user_password, user_name, user_nickname, user_phone, user_email, user_avatar,
+            user_sex, user_age, organization_id, organization_name, enterprise_id, user_position, user_job,
+            user_employment_state, user_status, user_order, user_remark, create_by, update_by
+        ) VALUES (
+            #{data.userAccount}, #{passwordHash}, #{data.userName}, #{data.userNickname,jdbcType=VARCHAR},
+            #{data.userPhone,jdbcType=VARCHAR}, #{data.userEmail,jdbcType=VARCHAR}, #{data.userAvatar,jdbcType=VARCHAR},
+            #{data.userSex,jdbcType=TINYINT}, #{data.userAge,jdbcType=INTEGER},
+            #{data.organizationId,jdbcType=BIGINT}, #{scope.organizationName,jdbcType=VARCHAR},
+            #{scope.enterpriseId,jdbcType=BIGINT}, #{data.userPosition,jdbcType=VARCHAR}, #{data.userJob,jdbcType=VARCHAR},
+            #{data.userEmploymentState,jdbcType=TINYINT}, #{data.userStatus,jdbcType=TINYINT},
+            #{data.userOrder,jdbcType=INTEGER}, #{data.userRemark,jdbcType=VARCHAR}, #{operator}, #{operator}
+        )
+        RETURNING user_id
     </select>
     <update id="update">
         UPDATE hrs_system_user
-        SET nickname=#{data.nickname}, phone=#{data.phone,jdbcType=VARCHAR},
-            email=#{data.email,jdbcType=VARCHAR}, dept_id=#{data.deptId,jdbcType=BIGINT},
-            enterprise_id=#{data.enterpriseId,jdbcType=BIGINT}, organization_id=#{data.organizationId,jdbcType=BIGINT},
-            status=#{data.status}, update_by=#{operator}, update_time=CURRENT_TIMESTAMP
-        WHERE id=#{id} AND delete_flag=0
+        SET user_name = #{data.userName},
+            user_nickname = #{data.userNickname,jdbcType=VARCHAR},
+            user_phone = #{data.userPhone,jdbcType=VARCHAR},
+            user_email = #{data.userEmail,jdbcType=VARCHAR},
+            user_avatar = #{data.userAvatar,jdbcType=VARCHAR},
+            user_sex = #{data.userSex,jdbcType=TINYINT},
+            user_age = #{data.userAge,jdbcType=INTEGER},
+            organization_id = #{data.organizationId,jdbcType=BIGINT},
+            organization_name = #{scope.organizationName,jdbcType=VARCHAR},
+            enterprise_id = #{scope.enterpriseId,jdbcType=BIGINT},
+            user_position = #{data.userPosition,jdbcType=VARCHAR},
+            user_job = #{data.userJob,jdbcType=VARCHAR},
+            user_employment_state = #{data.userEmploymentState},
+            user_status = #{data.userStatus},
+            user_order = #{data.userOrder},
+            user_remark = #{data.userRemark,jdbcType=VARCHAR},
+            update_by = #{operator}, update_time = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId} AND delete_flag = 0
     </update>
     <!-- 逻辑删除保留原行；Mapper 的正常查询均过滤 delete_flag。 -->
     <update id="softDelete">
-        UPDATE hrs_system_user SET delete_flag=1,update_by=#{operator},update_time=CURRENT_TIMESTAMP
-        WHERE id=#{id} AND delete_flag=0
+        UPDATE hrs_system_user SET delete_flag = 1, update_by = #{operator}, update_time = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId} AND delete_flag = 0
+    </update>
+    <!-- 账号启停只写 user_status，不触碰其他资料字段。 -->
+    <update id="changeStatus">
+        UPDATE hrs_system_user SET user_status = #{userStatus}, update_by = #{operator}, update_time = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId} AND delete_flag = 0
+    </update>
+    <!-- 组织改名同步：只更新未删除成员，保持用户列表展示的组织名称与组织表一致。 -->
+    <update id="updateOrganizationName">
+        UPDATE hrs_system_user SET organization_name = #{organizationName}, update_by = #{operator}, update_time = CURRENT_TIMESTAMP
+        WHERE organization_id = #{organizationId} AND delete_flag = 0
     </update>
 </mapper>

@@ -2,6 +2,7 @@ package hermesx.system;
 
 import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.ClassPathResource;
@@ -12,44 +13,85 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import static org.assertj.core.api.Assertions.*;
 
-/** 验证正式SQL的基线与组织结构升级，使用临时SQLite。重复部署由手动工具的历史记录控制。 */
+/** 验证正式SQL的基线与逐段升级，使用临时SQLite。重复部署由手动工具的历史记录控制。 */
 class SystemSchemaBaselineTest {
     @TempDir Path directory;
 
-    @Test void organizationMigrationPreservesPrimaryKeysParentPathsAndUserLinks() throws Exception {
-        var source = new DriverManagerDataSource("jdbc:sqlite:" + directory.resolve("system.db"));
-        String sql = new ClassPathResource("db/hrs-system-service.sql").getContentAsString(StandardCharsets.UTF_8);
-        int migrationStart = sql.indexOf("-- BEGIN ORGANIZATION_20261124");
-        var baseline = new ResourceDatabasePopulator(new ByteArrayResource(sql.substring(0,migrationStart).getBytes(StandardCharsets.UTF_8)));
-        baseline.execute(source);
+    private String formalSql() throws Exception {
+        return new ClassPathResource("db/hrs-system-service.sql").getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    /** 执行指定区间之外的SQL段；用于隔离单个升级段的验证。 */
+    private void executeSegment(DriverManagerDataSource source, String sql, int start, int end) {
+        new ResourceDatabasePopulator(new ByteArrayResource(sql.substring(start, end).getBytes(StandardCharsets.UTF_8)))
+                .execute(source);
+    }
+
+    @Test void organizationMigrationPreservesPrimaryKeysAndParentPaths() throws Exception {
+        var source = new DriverManagerDataSource("jdbc:sqlite:" + directory.resolve("organization.db"));
+        String sql = formalSql();
+        int organizationStart = sql.indexOf("-- BEGIN ORGANIZATION_20261124");
+        int organizationEnd = sql.indexOf("-- END ORGANIZATION_20261124");
+        executeSegment(source, sql, 0, organizationStart);
         var jdbc = new JdbcTemplate(source);
         jdbc.update("INSERT INTO hrs_system_organization(id,dept_name,enterprise_id,organization_id,create_by,update_by) "
                 + "VALUES (7,'总部',100,2001,'fixture','fixture')");
         jdbc.update("INSERT INTO hrs_system_organization(id,parent_id,ancestors,dept_name,email,phone,leader,enterprise_id,organization_id,delete_flag,create_by,update_by) "
                 + "VALUES (8,7,'7','研发部','rnd@example.com','010123','负责人',100,2001,1,'fixture','fixture')");
-        jdbc.update("INSERT INTO hrs_system_user(username,password,nickname,dept_id,enterprise_id,organization_id,create_by,update_by) "
-                + "VALUES ('learner','test-hash','学习用户',8,100,2001,'fixture','fixture')");
-        var users = jdbc.queryForList("SELECT * FROM hrs_system_user ORDER BY id");
-        baseline.execute(source);
-        new ResourceDatabasePopulator(new ByteArrayResource(sql.substring(migrationStart).getBytes(StandardCharsets.UTF_8))).execute(source);
-        assertThat(jdbc.queryForList("SELECT * FROM hrs_system_user ORDER BY id")).isEqualTo(users);
-        var department = jdbc.queryForMap("SELECT * FROM hrs_system_organization WHERE organization_id=8");
-        assertThat(department).containsEntry("organization_name","研发部").containsEntry("ancestors","7")
-                .containsEntry("organization_email","rnd@example.com").containsEntry("organization_phone","010123")
-                .containsEntry("organization_leader","负责人").containsEntry("delete_flag",1)
-                .containsEntry("organization_short_name",null).doesNotContainKey("id");
-        assertThat(((Number)department.get("parent_id")).longValue()).isEqualTo(7);
+        // 组织迁移必须保留旧 id 作为 organization_id，并保持 parent_id 与 ancestors 指向不变。
+        executeSegment(source, sql, organizationStart, organizationEnd);
+        var organization = jdbc.queryForMap("SELECT * FROM hrs_system_organization WHERE organization_id=8");
+        assertThat(organization).containsEntry("organization_name", "研发部").containsEntry("ancestors", "7")
+                .containsEntry("organization_email", "rnd@example.com").containsEntry("organization_phone", "010123")
+                .containsEntry("organization_leader", "负责人").containsEntry("delete_flag", 1)
+                .containsEntry("organization_short_name", null).doesNotContainKey("id");
+        assertThat(((Number) organization.get("parent_id")).longValue()).isEqualTo(7);
         assertThat(jdbc.queryForObject("PRAGMA integrity_check", String.class)).isEqualTo("ok");
-        jdbc.update("INSERT INTO hrs_system_organization(organization_name,create_by,update_by) VALUES ('新组织','fixture','fixture')");
-        assertThat(jdbc.queryForObject("SELECT organization_id FROM hrs_system_organization WHERE organization_name='新组织'",Long.class)).isGreaterThan(8);
-        // 组织迁移不改变用户唯一性与主键。
-        assertThatThrownBy(() -> jdbc.update("INSERT INTO hrs_system_user(username,password,nickname,create_by,update_by) "
-                + "VALUES ('learner','other-hash','重复账号','fixture','fixture')"))
+    }
+
+    @Test void userMigrationRebuildsTargetColumnsAndDropsLegacyOnes() throws Exception {
+        var source = new DriverManagerDataSource("jdbc:sqlite:" + directory.resolve("user.db"));
+        String sql = formalSql();
+        int userStart = sql.indexOf("-- BEGIN USER_20261208");
+        int userEnd = sql.indexOf("-- END USER_20261208");
+        // 只执行基线之前的部分，得到旧用户表结构，再验证升级段整表重建的结果。
+        executeSegment(source, sql, 0, userStart);
+        var jdbc = new JdbcTemplate(source);
+        List<String> legacyColumns = jdbc.queryForList("PRAGMA table_info(hrs_system_user)").stream()
+                .map(column -> (String) column.get("name")).toList();
+        assertThat(legacyColumns).contains("id", "username", "nickname", "dept_id", "last_login_time");
+
+        executeSegment(source, sql, userStart, userEnd);
+        List<String> targetColumns = jdbc.queryForList("PRAGMA table_info(hrs_system_user)").stream()
+                .map(column -> (String) column.get("name")).toList();
+        assertThat(targetColumns).hasSize(26)
+                .startsWith("user_id", "user_account", "user_name", "user_nickname", "user_password")
+                .contains("organization_id", "organization_name", "enterprise_id", "user_employment_state",
+                        "user_status", "user_order", "delete_flag", "create_by", "update_by", "create_time", "update_time")
+                .doesNotContain("id", "username", "nickname", "dept_id", "last_login_time");
+        assertThat(jdbc.queryForList("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='hrs_system_user'")
+                .stream().map(index -> (String) index.get("name")))
+                .contains("uk_hrs_system_user_account", "idx_hrs_system_user_organization");
+        assertThat(jdbc.queryForObject("PRAGMA integrity_check", String.class)).isEqualTo("ok");
+    }
+
+    @Test void userAccountStaysUniqueAndOrderingUsesUserId() throws Exception {
+        var source = new DriverManagerDataSource("jdbc:sqlite:" + directory.resolve("account.db"));
+        new ResourceDatabasePopulator(new ClassPathResource("db/hrs-system-service.sql")).execute(source);
+        var jdbc = new JdbcTemplate(source);
+        String insert = "INSERT INTO hrs_system_user(user_account,user_password,user_name,user_order,create_by,update_by) "
+                + "VALUES (?,?,?,0,'fixture','fixture')";
+        jdbc.update(insert, "learner", "test-hash", "学习用户");
+        assertThatThrownBy(() -> jdbc.update(insert, "learner", "other-hash", "重复账号"))
                 .isInstanceOf(DataAccessException.class);
-        jdbc.update("INSERT INTO hrs_system_user(username,password,nickname,create_by,update_by) "
-                + "VALUES ('second','test-hash','新用户','fixture','fixture')");
-        assertThat(jdbc.queryForObject("SELECT id FROM hrs_system_user WHERE username='second'", Long.class))
-                .isGreaterThan(((Number) users.get(0).get("id")).longValue());
+        jdbc.update(insert, "second", "test-hash", "第二个用户");
+        long firstUserId = jdbc.queryForObject("SELECT user_id FROM hrs_system_user WHERE user_account='learner'", Long.class);
+        long secondUserId = jdbc.queryForObject("SELECT user_id FROM hrs_system_user WHERE user_account='second'", Long.class);
+        assertThat(secondUserId).isGreaterThan(firstUserId);
+        // 逻辑删除后账号仍保留，唯一索引继续覆盖已删除记录。
+        jdbc.update("UPDATE hrs_system_user SET delete_flag=1 WHERE user_account='learner'");
+        assertThatThrownBy(() -> jdbc.update(insert, "learner", "other-hash", "复用账号"))
+                .isInstanceOf(DataAccessException.class);
     }
 
     @Test void activeMenuKeysStayUniqueAcrossRepeatedSoftDeleteAndRecreate() {

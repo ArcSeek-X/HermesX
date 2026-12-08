@@ -127,14 +127,15 @@ class TreeManagementApiIntegrationTest {
     @Test void assignedUsersProtectDeletionAndCompareEnterpriseNotNodePrimaryKey() throws Exception {
         var department=organizationFields("部门",0);department.put("enterpriseId",100);
         long departmentId=createOrganization(department);
-        var user=new LinkedHashMap<String,Object>(Map.of("username","department-user","password","test-user-password","nickname","成员", "deptId",departmentId,"enterpriseId",100,"organizationId",2001));
-        var created=mvc.perform(post("/api/system/users").with(csrf()).contentType("application/json").content(json.writeValueAsString(user)))
+        // 用户只提交 organizationId，企业归属由组织继承；用户主键为 userId。
+        var user=new LinkedHashMap<String,Object>(Map.of("userAccount","department-user","userPassword","test-user-password","userName","成员","organizationId",departmentId));
+        var created=mvc.perform(post("/api/system/user/add-user").with(csrf()).contentType("application/json").content(json.writeValueAsString(user)))
             .andExpect(status().isCreated()).andReturn();
-        long userId=json.readTree(created.getResponse().getContentAsString()).get("resultData").get("id").asLong();
+        long userId=json.readTree(created.getResponse().getContentAsString()).get("resultData").get("userId").asLong();
+        // 组织仍有未删除成员时禁止删除。
         deleteOrganization(departmentId,409);
-        user.put("username","wrong-enterprise");user.put("enterpriseId",101);
-        mvc.perform(post("/api/system/users").with(csrf()).contentType("application/json").content(json.writeValueAsString(user))).andExpect(status().isConflict());
-        mvc.perform(delete("/api/system/users/"+userId).with(csrf())).andExpect(status().isOk());
+        mvc.perform(post("/api/system/user/delete-user").with(csrf()).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("userId",userId)))).andExpect(status().isOk());
         deleteOrganization(departmentId,200);
     }
     @Test void securityValidationAndRemovedRoutesRemainExplicit() throws Exception {

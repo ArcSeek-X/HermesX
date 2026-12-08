@@ -27,15 +27,22 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 @ActiveProfiles("response-contract-test")
 @Import(ResponseContractIntegrationTest.ProbeController.class)
 class ResponseContractIntegrationTest {
+    private static final String USER_LIST_API = "/api/system/user/list-user";
+    private static final String USER_DETAIL_API = "/api/system/user/detail-user/";
+    private static final String CSRF_API = "/api/system/users/csrf";
+    private static final String ADMIN_NAME = "response-manager";
+    private static final String ADMIN_PASSWORD = "test-only-response-password";
+    private static final String EMPTY_QUERY = "{\"pageNum\":1,\"pageSize\":20,\"filterList\":[]}";
+
     static final Path DATABASE;
     static {
         try { DATABASE=Files.createTempFile("hermesx-response-", ".db"); }
         catch(java.io.IOException e) { throw new ExceptionInInitializerError(e); }
     }
-    @DynamicPropertySource static void properties(DynamicPropertyRegistry r) {
-        r.add("HRS_SYSTEM_DB_URL",()->"jdbc:sqlite:"+DATABASE);
-        r.add("HRS_SYSTEM_ADMIN_USERNAME",()->"response-manager");
-        r.add("HRS_SYSTEM_ADMIN_PASSWORD",()->"test-only-response-password");
+    @DynamicPropertySource static void properties(DynamicPropertyRegistry registry) {
+        registry.add("HRS_SYSTEM_DB_URL",()->"jdbc:sqlite:"+DATABASE);
+        registry.add("HRS_SYSTEM_ADMIN_USERNAME",()->ADMIN_NAME);
+        registry.add("HRS_SYSTEM_ADMIN_PASSWORD",()->ADMIN_PASSWORD);
     }
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
@@ -56,34 +63,44 @@ class ResponseContractIntegrationTest {
         for (ResultCode code:SystemResultCodeEnum.values()) assertThat(codes.add(code.getCode())).isTrue();
     }
     @Test void successPaginationTreeAndCsrfAreWrappedExactlyOnce() throws Exception {
-        for (String url:List.of("/api/system/users","/api/system/organization/get-organization-tree","/api/system/menus/tree","/api/system/users/csrf")) {
-            var result=mvc.perform(get(url).with(user("manager").roles("SYSTEM_ADMIN"))).andReturn();
+        // 用户业务接口已迁移到 /api/system/user 动作式路径；CSRF 端点保持在原路径。
+        for (MvcResult result:List.of(
+                mvc.perform(post(USER_LIST_API).with(user("manager").roles("SYSTEM_ADMIN")).with(csrf())
+                        .contentType("application/json").content(EMPTY_QUERY)).andReturn(),
+                mvc.perform(get("/api/system/organization/get-organization-tree").with(user("manager").roles("SYSTEM_ADMIN"))).andReturn(),
+                mvc.perform(get("/api/system/menus/tree").with(user("manager").roles("SYSTEM_ADMIN"))).andReturn(),
+                mvc.perform(get(CSRF_API).with(user("manager").roles("SYSTEM_ADMIN"))).andReturn())) {
             envelope(result,200,"200");
             assertThat(json.readTree(result.getResponse().getContentAsString()).get("resultData").has("resultCode")).isFalse();
         }
     }
     @Test void securityErrorsUseJsonAndPreserveAuthenticationChallenge() throws Exception {
-        var missing=mvc.perform(get("/api/system/users")).andReturn();
+        // 列表已改为 POST，未认证的 POST 会先被 CSRF 过滤器拒绝；认证挑战用 GET 详情验证。
+        var missing=mvc.perform(get(USER_DETAIL_API+"1")).andReturn();
         envelope(missing,401,"UNAUTHENTICATED");
         assertThat(missing.getResponse().getHeader("WWW-Authenticate")).startsWith("Basic ");
-        envelope(mvc.perform(get("/api/system/users").with(httpBasic("response-manager","wrong"))).andReturn(),401,"UNAUTHENTICATED");
-        envelope(mvc.perform(get("/api/system/users").with(user("ordinary").roles("USER"))).andReturn(),403,"FORBIDDEN");
-        envelope(mvc.perform(post("/api/system/users").with(httpBasic("response-manager","test-only-response-password"))
-                .contentType("application/json").content("{}")).andReturn(),403,"CSRF_INVALID");
-        envelope(mvc.perform(post("/api/system/users").with(user("manager").roles("SYSTEM_ADMIN")).with(csrf().useInvalidToken())
-                .contentType("application/json").content("{}")).andReturn(),403,"CSRF_INVALID");
+        envelope(mvc.perform(get(USER_DETAIL_API+"1").with(httpBasic(ADMIN_NAME,"wrong"))).andReturn(),401,"UNAUTHENTICATED");
+        envelope(mvc.perform(get(USER_DETAIL_API+"1").with(user("ordinary").roles("USER"))).andReturn(),403,"FORBIDDEN");
+        envelope(mvc.perform(post(USER_LIST_API).with(user("manager").roles("SYSTEM_ADMIN"))
+                .contentType("application/json").content(EMPTY_QUERY)).andReturn(),403,"CSRF_INVALID");
+        envelope(mvc.perform(post(USER_LIST_API).with(user("manager").roles("SYSTEM_ADMIN")).with(csrf().useInvalidToken())
+                .contentType("application/json").content(EMPTY_QUERY)).andReturn(),403,"CSRF_INVALID");
     }
     @Test void protocolAndValidationErrorsUseTheSameEnvelope() throws Exception {
-        envelope(mvc.perform(get("/api/system/users?page=0").with(user("manager").roles("SYSTEM_ADMIN"))).andReturn(),400,"INVALID_REQUEST");
-        envelope(mvc.perform(post("/api/system/users").with(user("manager").roles("SYSTEM_ADMIN")).with(csrf())
+        envelope(mvc.perform(post(USER_LIST_API).with(user("manager").roles("SYSTEM_ADMIN")).with(csrf())
+                .contentType("application/json")
+                .content("{\"pageNum\":0,\"pageSize\":20,\"filterList\":[]}")).andReturn(),400,"INVALID_REQUEST");
+        envelope(mvc.perform(post(USER_LIST_API).with(user("manager").roles("SYSTEM_ADMIN")).with(csrf())
                 .contentType("application/json").content("{broken")).andReturn(),400,"INVALID_REQUEST");
-        envelope(mvc.perform(get("/api/system/users/999999").with(user("manager").roles("SYSTEM_ADMIN"))).andReturn(),404,"USER_NOT_FOUND");
+        envelope(mvc.perform(get(USER_DETAIL_API+"999999").with(user("manager").roles("SYSTEM_ADMIN"))).andReturn(),404,"USER_NOT_FOUND");
         envelope(mvc.perform(get("/api/system/unknown").with(user("manager").roles("SYSTEM_ADMIN"))).andReturn(),404,"NOT_FOUND");
-        var method=mvc.perform(patch("/api/system/users").with(user("manager").roles("SYSTEM_ADMIN")).with(csrf())).andReturn();
-        envelope(method,405,"METHOD_NOT_ALLOWED");assertThat(method.getResponse().getHeader("Allow")).contains("GET");
-        envelope(mvc.perform(post("/api/system/users").with(user("manager").roles("SYSTEM_ADMIN")).with(csrf())
+        var method=mvc.perform(patch(USER_LIST_API).with(user("manager").roles("SYSTEM_ADMIN")).with(csrf())).andReturn();
+        envelope(method,405,"METHOD_NOT_ALLOWED");assertThat(method.getResponse().getHeader("Allow")).contains("POST");
+        envelope(mvc.perform(post(USER_LIST_API).with(user("manager").roles("SYSTEM_ADMIN")).with(csrf())
                 .contentType("text/plain").content("text")).andReturn(),415,"UNSUPPORTED_MEDIA_TYPE");
-        envelope(mvc.perform(get("/api/system/users").with(user("manager").roles("SYSTEM_ADMIN")).accept("text/html")).andReturn(),406,"NOT_ACCEPTABLE");
+        // 内容协商用组织树 GET 端点验证，避免被不存在的用户记录提前返回 404。
+        envelope(mvc.perform(get("/api/system/organization/get-organization-tree")
+                .with(user("manager").roles("SYSTEM_ADMIN")).accept("text/html")).andReturn(),406,"NOT_ACCEPTABLE");
     }
     @Test void internalErrorsAndErrorDispatchCannotLeakExceptionDetails() throws Exception {
         for(String path:List.of("unexpected","database")) {

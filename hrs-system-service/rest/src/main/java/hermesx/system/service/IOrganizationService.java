@@ -1,6 +1,7 @@
 package hermesx.system.service;
 
 import hermesx.system.dto.OrganizationWriteDTO;
+import hermesx.system.dto.UserOrganizationScopeDTO;
 import hermesx.common.dto.PageQueryDTO;
 import hermesx.common.vo.ListPageVO;
 import hermesx.system.vo.OrganizationVO;
@@ -16,6 +17,9 @@ public interface IOrganizationService {
     ListPageVO<OrganizationVO> queryOrganizations(@NotNull PageQueryDTO organizationQuery);
     OrganizationVO update(@Positive long id, @Valid @NotNull OrganizationWriteDTO data);
     void delete(@Positive long id);
-    /** 用户管理同服务公开调用此方法，不能绕过部门归属校验直接写UserMapper。 */
-    void validateUserDepartment(@Positive Long deptId, @Positive Long enterpriseId);
+    /**
+     * 用户管理同服务公开调用此方法，不能绕过组织归属校验直接写UserMapper。
+     * 返回组织名称快照与继承的企业归属；allowDisabled 用于编辑时保留原有停用归属。
+     */
+    UserOrganizationScopeDTO resolveUserOrganization(@Positive Long organizationId, boolean allowDisabled);
 }

@@ -18,7 +18,8 @@ public enum SystemResultCodeEnum implements ResultCode {
 
     USER_NOT_FOUND("USER_NOT_FOUND", "用户不存在或已删除。"),
     USERNAME_EXISTS("USERNAME_EXISTS", "登录账号已存在。"),
-    ORGANIZATION_NOT_FOUND("ORGANIZATION_NOT_FOUND", "部门不存在或已删除。"),
+    ORGANIZATION_NOT_FOUND("ORGANIZATION_NOT_FOUND", "组织不存在或已删除。"),
+    ORGANIZATION_DISABLED("ORGANIZATION_DISABLED", "组织已停用，不能作为用户归属。"),
     MENU_NOT_FOUND("MENU_NOT_FOUND", "菜单不存在或已删除。"),
     MENU_CODE_EXISTS("MENU_CODE_EXISTS", "菜单业务标识已存在。"),
     MENU_ROUTE_EXISTS("MENU_ROUTE_EXISTS", "页面路由已存在。"),
