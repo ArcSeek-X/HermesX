@@ -1,6 +1,8 @@
 /**
  * @file useDictOptions.ts
- * @description 按稳定分类编码获取业务选项，提供加载/错误状态，不生成伪枚举或自动覆盖表单值。
+ * @description 取字典选项的小工具：传入一个字典分类编码（如 user_sex），
+ *   向后端 GET /api/system/dict-type/get-dict-options/{code} 拉取该分类下的全部选项（如男/女、身份证/护照），
+ *   并维护「正在加载 / 加载失败 / 拿到结果」三种状态；不生成伪枚举，也不覆盖调用方的表单值。
  * @author Lensgcx (GaoCangxiong)
  */
 import { useCallback, useEffect, useRef, useState } from "react";
