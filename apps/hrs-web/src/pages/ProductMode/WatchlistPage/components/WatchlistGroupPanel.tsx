@@ -117,7 +117,7 @@ export default function WatchlistGroupPanel({
     <AnimCard className="flex flex-col py-4 h-full">
       <div className="flex items-center justify-between mb-4 px-4">
         <div className="flex items-center gap-2">
-          <span className="text-md font-semibold">分组</span>
+          <span className="text-foreground-dim text-md font-semibold">分组</span>
           <span className="text-xs text-foreground-soft">({groups.length})</span>
         </div>
         <HrsButton variant="primary" size="sm" onClick={openCreate}>
