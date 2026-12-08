@@ -165,11 +165,19 @@ export function DictCategoryTree({
 
   return (
     <>
+      <div className="mb-2 flex shrink-0 items-center gap-2">
+        <h2 className="text-foreground-dim text-md font-semibold">{t('component.dictCategoryTree.category')}</h2>
+        <span className="text-xs text-foreground-soft">({dictTreeHook.dictCategoriesData.length})</span>
+      </div>
       <ScrollShadow className={cn('min-h-0 flex-1', className)} aria-busy={dictTreeHook.isDictFetchingState}>
         <div className="mb-2 flex items-center gap-1">
-          <HrsInput className="min-w-0 flex-1" aria-label={t('component.dictCategoryTree.search')}
-            placeholder={t('component.dictCategoryTree.search')} value={dictSearchMsg}
-            prefixNode={<Search size={14} aria-hidden="true" />} disabled={isDictInteractionDisabledState}
+          <HrsInput
+            className="min-w-0 flex-1"
+            aria-label={t('component.dictCategoryTree.search')}
+            value={dictSearchMsg}
+            placeholder={t('component.dictCategoryTree.search')}
+            prefixNode={<Search size={14} aria-hidden="true" />}
+            disabled={isDictInteractionDisabledState}
             clearLabel={t('component.dictCategoryTree.clearSearch')}
             onChange={dictEventData => setDictSearchFn(dictEventData.target.value)} />
           {isDictQueryFailedState && (

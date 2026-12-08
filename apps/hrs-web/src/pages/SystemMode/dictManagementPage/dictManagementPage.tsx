@@ -20,11 +20,7 @@ import { Tooltip } from "@components/basic/Tooltip";
 import { Table, type TableColumnDef } from "@components/basic/Table";
 import { useUiLanguage } from "@/contexts/UiLanguageContext";
 import { useDictManagement } from "@/hooks/useDictManagement";
-import type {
-  DictRowDef,
-  DictTypeDef,
-  DictDataDef,
-} from "@/types/systemDictionary";
+import type { DictTypeDef, DictDataDef } from "@/types/systemDictionary";
 import { SearchConditions, type SearchConditionDef } from "@components/common/SearchConditions";
 import { DictEditorDialog } from "./components/dictEditorDialog";
 import { DictCategoryTree } from "./components/DictCategoryTree";
@@ -73,191 +69,245 @@ export default function DictManagementPage() {
     dictManagementHook.setDictCurrentTypeFn(dictTypeData);
   }
 
-  /** 分类和值复用表格列工厂，列宽优先保证名称、编码可读。 */
-  function queryDictColumnsFn(
-    dictKindCode: "type" | "data",
-  ): TableColumnDef<DictRowDef>[] {
-    const dictColumnsData: TableColumnDef<DictRowDef>[] = [
-      {
-        key: dictKindCode === "type" ? "dictTypeName" : "dictLabel",
-        title: t("dictManagement.name"),
-        minWidth: dictKindCode === "type" ? 220 : 160,
-        defaultWidth: dictKindCode === "type" ? "22%" : "25%",
-        fixed: "left",
-        render: (dictRowData) =>
-          dictKindCode === "type" ? (
-            <HrsButton
-              className="max-w-full min-w-0 hover:text-primary"
-              variant="ghost"
-              isDisabled={dictManagementHook.isDictWritingState}
-              onClick={() => openDictDataDrawerFn(dictRowData as DictTypeDef)}
-            >
-              <span className="truncate">
-                {(dictRowData as DictTypeDef).dictTypeName}
-              </span>
-            </HrsButton>
-          ) : (
-            <Chip
-              color={
-                (
-                  {
-                    default: "default",
-                    primary: "accent",
-                    success: "success",
-                    warning: "warning",
-                    danger: "danger",
-                  } as const
-                )[(dictRowData as DictDataDef).dictTag]
-              }
-            >
-              {(dictRowData as DictDataDef).dictLabel}
-            </Chip>
-          ),
-      },
-      {
-        key: dictKindCode === "type" ? "dictTypeCode" : "dictValue",
-        title: t(
-          dictKindCode === "type"
-            ? "dictManagement.code"
-            : "dictManagement.value",
-        ),
-        minWidth: dictKindCode === "type" ? 220 : 170,
-        defaultWidth: dictKindCode === "type" ? "22%" : "27%",
-        render: (dictRowData) => {
-          const dictCodeMsg = dictKindCode === "type"
-            ? (dictRowData as DictTypeDef).dictTypeCode
-            : (dictRowData as DictDataDef).dictValue;
-          return (
-            <span className="block min-w-0 w-full truncate">{dictCodeMsg}</span>
-          );
-        },
-      },
-      ...(dictKindCode === "data"
-        ? [
-            {
-              key: "sort",
-              title: t("dictManagement.sort"),
-              minWidth: 70,
-              defaultWidth: 70,
-            },
-            {
-              key: "isDefault",
-              title: t("dictManagement.default"),
-              minWidth: 80,
-              defaultWidth: 80,
-              render: (dictRowData: DictRowDef) =>
-                t(
-                  (dictRowData as DictDataDef).isDefault
-                    ? "dictManagement.yes"
-                    : "dictManagement.no",
-                ),
-            },
-          ]
-        : []),
-      {
-        key: "status",
-        title: t("dictManagement.status"),
-        minWidth: 100,
-        defaultWidth: dictKindCode === "type" ? "7%" : "12%",
-        render: (dictRowData) => (
-          <Chip size = 'sm' color={(dictRowData as DictTypeDef).status === 1 ? "success" : "danger"}>
-            <Dot size={14} strokeWidth={6}
-                className={
-                  (dictRowData as DictTypeDef).status === 1
-                    ? "text-success"
-                    : "text-danger"
-                }
-            />
-            {t((dictRowData as DictTypeDef).status === 1? "dictManagement.enabled": "dictManagement.disabled",)}
-          </Chip>
-        ),
-      },
-      ...(dictKindCode === "type"
-        ? [
-            {
-              key: "dictTypeRemark",
-              title: t("dictManagement.remark"),
-              minWidth: 280,
-              defaultWidth: "24%",
-              render: (dictRowData: DictRowDef) => (
-                <Tooltip
-                  className="w-full min-w-0"
-                  content={(dictRowData as DictTypeDef).dictTypeRemark ?? "—"}
-                >
-                  <span className="block min-w-0 w-full truncate">
-                    {(dictRowData as DictTypeDef).dictTypeRemark || "—"}
-                  </span>
-                </Tooltip>
-              ),
-            },
-            {
-              key: "createTime",
-              title: t("dictManagement.createdAt"),
-              minWidth: 168,
-              defaultWidth: "15%",
-              cellClassName: "whitespace-nowrap",
-            },
-          ]
-        : []),
-      {
-        key: "actions",
-        title: t("dictManagement.actions"),
-        fixed: "right",
-        minWidth: dictKindCode === "type" ? 112 : 80,
-        defaultWidth: dictKindCode === "type" ? "10%" : "12%",
-        render: (dictRowData) => (
-          <div className="flex items-center justify-center gap-1">
-            {dictKindCode === "type" && (
-              <HrsButton
-                className="text-foreground-soft"
-                size="xxs"
-                variant="ghost"
-                aria-label={t("dictManagement.viewData")}
-                isDisabled={dictManagementHook.isDictWritingState}
-                onClick={() => openDictDataDrawerFn(dictRowData as DictTypeDef)}
-              >
-                <ListOrdered size={14} aria-hidden="true" />
-              </HrsButton>
-            )}
-            <HrsButton
-              className="text-foreground-soft"
-              size="xxs"
-              variant="ghost"
-              aria-label={t("dictManagement.edit")}
-              isDisabled={dictManagementHook.isDictWritingState}
-              onClick={() =>
-                void dictManagementHook.openDictEditorFn(
-                  dictKindCode,
-                  dictRowData,
-                )
-              }
-            >
-              <Pencil size={14} aria-hidden="true" />
-            </HrsButton>
-            <HrsButton
-              className="text-foreground-soft"
-              size="xxs"
-              variant="ghost"
-              aria-label={t("dictManagement.delete")}
-              isDisabled={dictManagementHook.isDictWritingState}
-              onClick={() =>
-                dictManagementHook.openDictDeletionFn({
-                  kind: dictKindCode,
-                  id: dictRowData.id,
-                })
-              }
-            >
-              <Trash2 size={14} aria-hidden="true" />
-            </HrsButton>
-          </div>
-        ),
-      },
-    ];
-    return dictColumnsData.map((dictColumnData) => ({
-      ...dictColumnData,
+  const dictTypeColumnsData: TableColumnDef<DictTypeDef>[] = [
+    {
+      key: "dictTypeName",
+      title: t("dictManagement.name"),
+      minWidth: 180,
+      defaultWidth: "18%",
+      fixed: "left",
       align: "center",
-    }));
-  }
+      render: (dictTypeData) => (
+        <HrsButton
+          className="max-w-full min-w-0 hover:text-primary"
+          variant="ghost"
+          isDisabled={dictManagementHook.isDictWritingState}
+          onClick={() => openDictDataDrawerFn(dictTypeData)}
+        >
+          <span className="truncate">{dictTypeData.dictTypeName}</span>
+        </HrsButton>
+      ),
+    },
+    {
+      key: "dictTypeCode",
+      title: t("dictManagement.code"),
+      minWidth: 220,
+      defaultWidth: "22%",
+      align: "center",
+      render: (dictTypeData) => (
+        <span className="block min-w-0 w-full truncate">
+          {dictTypeData.dictTypeCode}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      title: t("dictManagement.status"),
+      minWidth: 100,
+      defaultWidth: "7%",
+      align: "center",
+      render: (dictTypeData) => {
+        const isDictTypeEnabled = dictTypeData.status === 1;
+        return (
+          <Chip size="sm" color={isDictTypeEnabled ? "success" : "danger"}>
+            <Dot
+              size={14}
+              strokeWidth={6}
+              className={isDictTypeEnabled ? "text-success" : "text-danger"}
+            />
+            {t(isDictTypeEnabled ? "dictManagement.enabled" : "dictManagement.disabled")}
+          </Chip>
+        );
+      },
+    },
+    {
+      key: "dictTypeRemark",
+      title: t("dictManagement.remark"),
+      minWidth: 280,
+      defaultWidth: "24%",
+      align: "center",
+      render: (dictTypeData) => (
+        <Tooltip
+          className="w-full min-w-0"
+          content={dictTypeData.dictTypeRemark ?? "—"}
+        >
+          <span className="block min-w-0 w-full truncate">
+            {dictTypeData.dictTypeRemark || "—"}
+          </span>
+        </Tooltip>
+      ),
+    },
+    {
+      key: "createTime",
+      title: t("dictManagement.createdAt"),
+      minWidth: 168,
+      defaultWidth: "15%",
+      align: "center",
+      cellClassName: "whitespace-nowrap",
+      render: (dictTypeData) => dictTypeData.createTime ?? "—",
+    },
+    {
+      key: "actions",
+      title: t("dictManagement.actions"),
+      fixed: "right",
+      minWidth: 112,
+      defaultWidth: "10%",
+      align: "center",
+      render: (dictTypeData) => (
+        <div className="flex items-center justify-center gap-1">
+          <HrsButton
+            className="text-foreground-soft"
+            size="xxs"
+            variant="ghost"
+            aria-label={t("dictManagement.viewData")}
+            isDisabled={dictManagementHook.isDictWritingState}
+            onClick={() => openDictDataDrawerFn(dictTypeData)}
+          >
+            <ListOrdered size={14} aria-hidden="true" />
+          </HrsButton>
+          <HrsButton
+            className="text-foreground-soft"
+            size="xxs"
+            variant="ghost"
+            aria-label={t("dictManagement.edit")}
+            isDisabled={dictManagementHook.isDictWritingState}
+            onClick={() => void dictManagementHook.openDictEditorFn("type", dictTypeData)}
+          >
+            <Pencil size={14} aria-hidden="true" />
+          </HrsButton>
+          <HrsButton
+            className="text-foreground-soft"
+            size="xxs"
+            variant="ghost"
+            aria-label={t("dictManagement.delete")}
+            isDisabled={dictManagementHook.isDictWritingState}
+            onClick={() =>
+              dictManagementHook.openDictDeletionFn({
+                kind: "type",
+                id: dictTypeData.id,
+              })
+            }
+          >
+            <Trash2 size={14} aria-hidden="true" />
+          </HrsButton>
+        </div>
+      ),
+    },
+  ];
+
+  const dictValueColumnsData: TableColumnDef<DictDataDef>[] = [
+    {
+      key: "dictLabel",
+      title: t("dictManagement.name"),
+      minWidth: 160,
+      defaultWidth: "25%",
+      fixed: "left",
+      align: "center",
+      render: (dictValueData) => (
+        <Chip
+          color={
+            (
+              {
+                default: "default",
+                primary: "accent",
+                success: "success",
+                warning: "warning",
+                danger: "danger",
+              } as const
+            )[dictValueData.dictTag]
+          }
+        >
+          {dictValueData.dictLabel}
+        </Chip>
+      ),
+    },
+    {
+      key: "dictValue",
+      title: t("dictManagement.value"),
+      minWidth: 170,
+      defaultWidth: "27%",
+      align: "center",
+      render: (dictValueData) => (
+        <span className="block min-w-0 w-full truncate">
+          {dictValueData.dictValue}
+        </span>
+      ),
+    },
+    {
+      key: "sort",
+      title: t("dictManagement.sort"),
+      minWidth: 70,
+      defaultWidth: 70,
+      align: "center",
+      render: (dictValueData) => dictValueData.sort ?? "—",
+    },
+    {
+      key: "isDefault",
+      title: t("dictManagement.default"),
+      minWidth: 80,
+      defaultWidth: 80,
+      align: "center",
+      render: (dictValueData) =>
+        t(dictValueData.isDefault ? "dictManagement.yes" : "dictManagement.no"),
+    },
+    {
+      key: "status",
+      title: t("dictManagement.status"),
+      minWidth: 100,
+      defaultWidth: "12%",
+      align: "center",
+      render: (dictValueData) => {
+        const isDictValueEnabled = dictValueData.status === 1;
+        return (
+          <Chip size="sm" color={isDictValueEnabled ? "success" : "danger"}>
+            <Dot
+              size={14}
+              strokeWidth={6}
+              className={isDictValueEnabled ? "text-success" : "text-danger"}
+            />
+            {t(isDictValueEnabled ? "dictManagement.enabled" : "dictManagement.disabled")}
+          </Chip>
+        );
+      },
+    },
+    {
+      key: "actions",
+      title: t("dictManagement.actions"),
+      fixed: "right",
+      minWidth: 80,
+      defaultWidth: "12%",
+      align: "center",
+      render: (dictValueData) => (
+        <div className="flex items-center justify-center gap-1">
+          <HrsButton
+            className="text-foreground-soft"
+            size="xxs"
+            variant="ghost"
+            aria-label={t("dictManagement.edit")}
+            isDisabled={dictManagementHook.isDictWritingState}
+            onClick={() => void dictManagementHook.openDictEditorFn("data", dictValueData)}
+          >
+            <Pencil size={14} aria-hidden="true" />
+          </HrsButton>
+          <HrsButton
+            className="text-foreground-soft"
+            size="xxs"
+            variant="ghost"
+            aria-label={t("dictManagement.delete")}
+            isDisabled={dictManagementHook.isDictWritingState}
+            onClick={() =>
+              dictManagementHook.openDictDeletionFn({
+                kind: "data",
+                id: dictValueData.id,
+              })
+            }
+          >
+            <Trash2 size={14} aria-hidden="true" />
+          </HrsButton>
+        </div>
+      ),
+    },
+  ];
   /** 页面根容器：占满可用高度，纵向排列页头与主体。 */
   return (
     <AppPage fill className="flex flex-col gap-4">
@@ -313,8 +363,8 @@ export default function DictManagementPage() {
               renderEmptyState={
                 dictManagementHook.dictQueryErrorData.type ? () => null : undefined
               }
-              rows={dictManagementHook.dictTypePageData.list}
-              columns={queryDictColumnsFn("type")}
+              rows={dictManagementHook.dictTypePageData.list as DictTypeDef[]}
+              columns={dictTypeColumnsData}
               rowKey="id"
               fillHeight
               isLoading={dictManagementHook.dictFetchingData.type}
@@ -360,8 +410,8 @@ export default function DictManagementPage() {
                   ? () => null
                   : undefined
               }
-              rows={dictManagementHook.dictDataPageData.list}
-              columns={queryDictColumnsFn("data")}
+              rows={dictManagementHook.dictDataPageData.list as DictDataDef[]}
+              columns={dictValueColumnsData}
               rowKey="id"
               isLoading={dictManagementHook.dictFetchingData.data}
               pagination={{
