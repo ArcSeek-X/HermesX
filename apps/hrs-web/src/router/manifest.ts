@@ -959,7 +959,7 @@ export const MENU_MANIFEST: NavMenuNode[] = [
         menuType: 'page',
         auth: 'protected',
         menuVisible: true,
-        menuPagePath: 'pages/SystemMode/UserManagementPage',
+        menuPagePath: 'pages/SystemMode/userManagementPage/userManagementPage',
       },
       {
         menuSort: 1,

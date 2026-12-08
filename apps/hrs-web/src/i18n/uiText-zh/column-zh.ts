@@ -45,4 +45,27 @@ export const columnZh = {
   "orgManagement.field.parent": "上级组织",
   "orgManagement.field.enterprise": "所属企业ID",
 
+  // userManagement.* 用户管理页：表格列头 / 表单字段标签
+  "userManagement.field.keyword": "关键词",
+  "userManagement.field.userAccount": "登录账号",
+  "userManagement.field.userNameAndAccount": "姓名和账号",
+  "userManagement.field.userName": "用户姓名",
+  "userManagement.field.userNickname": "花名",
+  "userManagement.field.userPassword": "初始密码",
+  "userManagement.field.userPhone": "联系电话",
+  "userManagement.field.userEmail": "用户邮箱",
+  "userManagement.field.userAvatar": "头像地址",
+  "userManagement.field.userSex": "性别",
+  "userManagement.field.userAge": "年龄",
+  "userManagement.field.userCertificateType": "证件类型",
+  "userManagement.field.userCertificateNumber": "证件号码",
+  "userManagement.field.organization": "所属组织",
+  "userManagement.field.organizationName": "所属组织",
+  "userManagement.field.userPosition": "岗位",
+  "userManagement.field.userJob": "职位",
+  "userManagement.field.userEmploymentState": "在职状态",
+  "userManagement.field.userStatus": "账号状态",
+  "userManagement.field.userOrder": "排序",
+  "userManagement.field.userRemark": "备注",
+
 } as const;

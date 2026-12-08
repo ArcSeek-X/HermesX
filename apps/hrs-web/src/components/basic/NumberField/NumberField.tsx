@@ -143,7 +143,7 @@ export const HrsNumberField: React.FC<HrsNumberFieldProps> = ({
       className={cn('hrs-number-field w-full max-w-64', className)}
     >
       {label ? (
-        <Label className="mb-1 block text-xs text-secondary-text">{label}</Label>
+        <Label className="mb-1 block text-xs font-medium text-muted-text">{label}</Label>
       ) : null}
       <HeroNumberField.Group
         className={cn(
