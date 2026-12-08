@@ -15,6 +15,8 @@ import { useRouterStore } from '../stores/RouterStore';
 import type { RouteHandle } from '../types/router';
 import { buildAsyncRoutes } from './asyncRouteFactory';
 import { attachRouter } from './routeRegistration';
+import { Spinner } from '@heroui/react';
+import { useUiLanguage } from '../contexts/UiLanguageContext';
 import { Shell } from '@components/layout/Shell';
 import { RouteErrorBoundary } from '../pages/CommonPage/ErrorPage/RouteBoundary';
 import LoginPage from '../pages/CommonPage/LoginPage/LoginPage';
@@ -46,9 +48,12 @@ const initialBusinessRoutes = buildAsyncRoutes(useRouterStore.getState().asyncRo
  *  若不提供，开发期会告警 "No `HydrateFallback` element provided to render during initial hydration"。
  *  这里给一个轻量加载占位，等价于原先空白渲染，但消除告警并避免首屏白屏闪烁。 */
 function RouteHydrateFallback() {
+  const { t } = useUiLanguage();
   return (
-    <div className="flex h-screen w-full items-center justify-center text-muted-text">
-      Loading…
+    <div className="flex h-screen w-full flex-col items-center justify-center gap-3 bg-background">
+      {/* 用 current 让 Spinner 继承主色：HeroUI 的 accent 映射到项目 --accent（淡底色），不是品牌色 */}
+      <Spinner size="lg" color="current" className="text-primary" />
+      <span className="text-sm text-foreground-soft">{t('common.loading')}</span>
     </div>
   );
 }
