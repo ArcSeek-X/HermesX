@@ -19,6 +19,8 @@ export const layoutEn = {
   'layout.header.goHome': 'Go home',
   'layout.header.language': 'UI language',
   'layout.header.myApps': 'My apps',
+  'layout.header.myApps.current': 'Current',
+  'layout.header.myApps.frequentEntry': 'Frequent entry',
   'layout.header.themeSettings': 'Theme settings',
   'layout.header.userSettings': 'User settings',
   'layout.header.userSettings.personal': 'Personal settings',

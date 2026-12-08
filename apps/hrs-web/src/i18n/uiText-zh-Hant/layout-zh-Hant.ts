@@ -19,6 +19,8 @@ export const layoutZhHant = {
   'layout.header.goHome': '回到主頁', // 頭部回到主頁按鈕
   'layout.header.language': '界面語言', // 頭部中英文切換按鈕
   'layout.header.myApps': '我的應用', // 頭部我的應用按鈕
+  'layout.header.myApps.current': '當前', // 我的應用 - 當前模組標記
+  'layout.header.myApps.frequentEntry': '常用入口', // 我的應用 - 卡片內常用入口標題
   'layout.header.themeSettings': '主題設定', // 頭部主題設定按鈕
   'layout.header.userSettings': '個人設定', // 頭部個人設定按鈕
   'layout.header.userSettings.personal': '個人設定', // 用戶菜單 - 個人設定

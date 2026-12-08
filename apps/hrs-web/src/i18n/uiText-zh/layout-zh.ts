@@ -22,6 +22,8 @@ export const layoutZh = {
   'layout.header.goHome': '回到主页', // 头部回到主页按钮
   'layout.header.language': '界面语言', // 头部中英文切换按钮
   'layout.header.myApps': '我的应用', // 头部我的应用按钮
+  'layout.header.myApps.current': '当前', // 我的应用 - 当前模块标记
+  'layout.header.myApps.frequentEntry': '常用入口', // 我的应用 - 卡片内常用入口标题
   'layout.header.themeSettings': '主题设置', // 头部主题设置按钮
   'layout.header.userSettings': '个人设置', // 头部个人设置按钮
   'layout.header.userSettings.personal': '个人设置', // 用户菜单 - 个人设置
