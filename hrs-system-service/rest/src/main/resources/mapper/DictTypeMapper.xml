@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="hermesx.system.dao.DictTypeMapper">
+<resultMap id="entity" type="hermesx.system.entity.DictTypeEntity"><constructor>
+<arg column="id" javaType="java.lang.Long"/>
+<arg column="category_id" javaType="java.lang.Long"/>
+<arg column="dict_type_name" javaType="String"/>
+<arg column="dict_type_code" javaType="String"/>
+<arg column="status" javaType="java.lang.Integer"/>
+<arg column="dict_type_remark" javaType="String"/>
+<arg column="enterprise_id" javaType="java.lang.Long"/>
+<arg column="organization_id" javaType="java.lang.Long"/>
+<arg column="create_by" javaType="String"/>
+<arg column="update_by" javaType="String"/>
+<arg column="create_time" javaType="String"/>
+<arg column="update_time" javaType="String"/>
+</constructor></resultMap>
+<select id="find" resultMap="entity">SELECT * FROM hrs_system_dict_type WHERE id=#{id} AND delete_flag=0</select>
+<select id="all" resultMap="entity">SELECT * FROM hrs_system_dict_type WHERE delete_flag=0 ORDER BY id DESC</select>
+<select id="insert" resultType="long" affectData="true" flushCache="true" useCache="false">INSERT INTO hrs_system_dict_type(category_id,dict_type_name,dict_type_code,status,dict_type_remark,create_by,update_by) VALUES (#{data.categoryId,jdbcType=BIGINT},#{data.dictTypeName,jdbcType=VARCHAR},#{data.dictTypeCode,jdbcType=VARCHAR},#{data.status,jdbcType=INTEGER},#{data.dictTypeRemark,jdbcType=VARCHAR},#{operator},#{operator}) RETURNING id</select>
+<update id="update">UPDATE hrs_system_dict_type SET category_id=#{data.categoryId,jdbcType=BIGINT},dict_type_name=#{data.dictTypeName,jdbcType=VARCHAR},dict_type_code=#{data.dictTypeCode,jdbcType=VARCHAR},status=#{data.status,jdbcType=INTEGER},dict_type_remark=#{data.dictTypeRemark,jdbcType=VARCHAR},update_by=#{operator},update_time=CURRENT_TIMESTAMP WHERE id=#{id} AND delete_flag=0</update>
+<update id="delete">UPDATE hrs_system_dict_type SET delete_flag=1,update_by=#{operator},update_time=CURRENT_TIMESTAMP WHERE id=#{id} AND delete_flag=0</update>
+<!-- 本组与所有未删除后代；UNION去重，计数和分页复用同一子树范围。 -->
+<sql id="categoryScope">
+<if test="filters.categoryRootId != null">
+WITH RECURSIVE category_scope(id) AS (
+    SELECT id FROM hrs_system_dict_category WHERE id=#{filters.categoryRootId} AND delete_flag=0
+    UNION
+    SELECT child.id FROM hrs_system_dict_category child
+    INNER JOIN category_scope parent ON child.parent_id=parent.id
+    WHERE child.delete_flag=0
+)
+</if>
+</sql>
+<sql id="where"> WHERE delete_flag=0
+<if test="filters.categoryRootId != null"> AND category_id IN (SELECT id FROM category_scope)</if>
+<if test="filters.dictTypeName != null"> AND instr(dict_type_name,#{filters.dictTypeName})>0</if>
+<if test="filters.dictTypeCode != null"> AND instr(dict_type_code,#{filters.dictTypeCode})>0</if>
+<if test="filters.status != null"> AND status=#{filters.status}</if>
+</sql>
+<select id="count" resultType="long"><include refid="categoryScope"/> SELECT COUNT(*) FROM hrs_system_dict_type<include refid="where"/></select>
+<select id="page" resultMap="entity"><include refid="categoryScope"/> SELECT * FROM hrs_system_dict_type<include refid="where"/> ORDER BY id DESC LIMIT #{size} OFFSET #{offset}</select>
+</mapper>

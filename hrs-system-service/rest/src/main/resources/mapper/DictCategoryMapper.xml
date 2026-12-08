@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="hermesx.system.dao.DictCategoryMapper">
+<resultMap id="entity" type="hermesx.system.entity.DictCategoryEntity"><constructor>
+<arg column="id" javaType="java.lang.Long"/>
+<arg column="parent_id" javaType="java.lang.Long"/>
+<arg column="dict_category_name" javaType="String"/>
+<arg column="dict_category_code" javaType="String"/>
+<arg column="sort" javaType="java.lang.Integer"/>
+<arg column="dict_category_remark" javaType="String"/>
+<arg column="enterprise_id" javaType="java.lang.Long"/>
+<arg column="organization_id" javaType="java.lang.Long"/>
+<arg column="create_by" javaType="String"/>
+<arg column="update_by" javaType="String"/>
+<arg column="create_time" javaType="String"/>
+<arg column="update_time" javaType="String"/>
+</constructor></resultMap>
+<select id="find" resultMap="entity">SELECT * FROM hrs_system_dict_category WHERE id=#{id} AND delete_flag=0</select>
+<select id="findByCode" resultMap="entity">SELECT * FROM hrs_system_dict_category WHERE dict_category_code=#{code} AND delete_flag=0</select>
+<select id="all" resultMap="entity">SELECT * FROM hrs_system_dict_category WHERE delete_flag=0 ORDER BY sort,id</select>
+<select id="insert" resultType="long" affectData="true" flushCache="true" useCache="false">INSERT INTO hrs_system_dict_category(parent_id,dict_category_name,dict_category_code,sort,dict_category_remark,create_by,update_by) VALUES (#{data.parentId,jdbcType=BIGINT},#{data.dictCategoryName,jdbcType=VARCHAR},#{data.dictCategoryCode,jdbcType=VARCHAR},#{data.sort,jdbcType=INTEGER},#{data.dictCategoryRemark,jdbcType=VARCHAR},#{operator},#{operator}) RETURNING id</select>
+<update id="update">UPDATE hrs_system_dict_category SET parent_id=#{data.parentId,jdbcType=BIGINT},dict_category_name=#{data.dictCategoryName,jdbcType=VARCHAR},dict_category_code=#{data.dictCategoryCode,jdbcType=VARCHAR},sort=#{data.sort,jdbcType=INTEGER},dict_category_remark=#{data.dictCategoryRemark,jdbcType=VARCHAR},update_by=#{operator},update_time=CURRENT_TIMESTAMP WHERE id=#{id} AND delete_flag=0</update>
+<update id="delete">UPDATE hrs_system_dict_category SET delete_flag=1,update_by=#{operator},update_time=CURRENT_TIMESTAMP WHERE id=#{id} AND delete_flag=0</update>
+</mapper>

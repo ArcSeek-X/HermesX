@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="hermesx.system.dao.DictDataMapper">
+<resultMap id="entity" type="hermesx.system.entity.DictDataEntity"><constructor>
+<arg column="id" javaType="java.lang.Long"/>
+<arg column="dict_type_id" javaType="java.lang.Long"/>
+<arg column="dict_label" javaType="String"/>
+<arg column="dict_value" javaType="String"/>
+<arg column="sort" javaType="java.lang.Integer"/>
+<arg column="status" javaType="java.lang.Integer"/>
+<arg column="dict_tag" javaType="String"/>
+<arg column="is_default" javaType="java.lang.Boolean"/>
+<arg column="dict_remark" javaType="String"/>
+<arg column="enterprise_id" javaType="java.lang.Long"/>
+<arg column="organization_id" javaType="java.lang.Long"/>
+<arg column="create_by" javaType="String"/>
+<arg column="update_by" javaType="String"/>
+<arg column="create_time" javaType="String"/>
+<arg column="update_time" javaType="String"/>
+</constructor></resultMap>
+<select id="find" resultMap="entity">SELECT * FROM hrs_system_dict_data WHERE id=#{id} AND delete_flag=0</select>
+<select id="all" resultMap="entity">SELECT * FROM hrs_system_dict_data WHERE delete_flag=0 ORDER BY sort,id</select>
+<select id="insert" resultType="long" affectData="true" flushCache="true" useCache="false">INSERT INTO hrs_system_dict_data(dict_type_id,dict_label,dict_value,sort,status,dict_tag,is_default,dict_remark,create_by,update_by) VALUES (#{data.dictTypeId,jdbcType=BIGINT},#{data.dictLabel,jdbcType=VARCHAR},#{data.dictValue,jdbcType=VARCHAR},#{data.sort,jdbcType=INTEGER},#{data.status,jdbcType=INTEGER},#{data.dictTag,jdbcType=VARCHAR},#{data.isDefault,jdbcType=BOOLEAN},#{data.dictRemark,jdbcType=VARCHAR},#{operator},#{operator}) RETURNING id</select>
+<update id="update">UPDATE hrs_system_dict_data SET dict_type_id=#{data.dictTypeId,jdbcType=BIGINT},dict_label=#{data.dictLabel,jdbcType=VARCHAR},dict_value=#{data.dictValue,jdbcType=VARCHAR},sort=#{data.sort,jdbcType=INTEGER},status=#{data.status,jdbcType=INTEGER},dict_tag=#{data.dictTag,jdbcType=VARCHAR},is_default=#{data.isDefault,jdbcType=BOOLEAN},dict_remark=#{data.dictRemark,jdbcType=VARCHAR},update_by=#{operator},update_time=CURRENT_TIMESTAMP WHERE id=#{id} AND delete_flag=0</update>
+<update id="delete">UPDATE hrs_system_dict_data SET delete_flag=1,is_default=0,update_by=#{operator},update_time=CURRENT_TIMESTAMP WHERE id=#{id} AND delete_flag=0</update>
+<sql id="where"> WHERE delete_flag=0
+<if test="filters.dictTypeId != null"> AND dict_type_id=#{filters.dictTypeId}</if>
+<if test="filters.dictLabel != null"> AND instr(dict_label,#{filters.dictLabel})>0</if>
+<if test="filters.dictValue != null"> AND instr(dict_value,#{filters.dictValue})>0</if>
+<if test="filters.status != null"> AND status=#{filters.status}</if>
+</sql>
+<select id="count" resultType="long">SELECT COUNT(*) FROM hrs_system_dict_data<include refid="where"/></select>
+<select id="page" resultMap="entity">SELECT * FROM hrs_system_dict_data<include refid="where"/> ORDER BY sort,id LIMIT #{size} OFFSET #{offset}</select>
+<update id="clearDefault">UPDATE hrs_system_dict_data SET is_default=0,update_by=#{operator},update_time=CURRENT_TIMESTAMP WHERE dict_type_id=#{typeId} AND delete_flag=0 AND is_default=1</update>
+<select id="references" resultType="long">SELECT COUNT(*) FROM hrs_system_organization WHERE delete_flag=0 AND ((#{code}='organization_nature' AND (#{value,jdbcType=VARCHAR} IS NULL AND organization_nature IS NOT NULL OR organization_nature=#{value,jdbcType=VARCHAR})) OR (#{code}='organization_type' AND (#{value,jdbcType=VARCHAR} IS NULL AND organization_type IS NOT NULL OR organization_type=#{value,jdbcType=VARCHAR})))</select>
+</mapper>

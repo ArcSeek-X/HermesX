@@ -380,7 +380,7 @@ INSERT INTO hrs_system_item(name) VALUES ('literal;--text;/*text*/');
                                  '--apply', '--create'], cwd=self.work, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual({r[0] for r in self.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")},
-                         {'hrs_system_user', 'hrs_system_organization', 'hrs_system_menu', 'hrs_system_schema_history'})
+                         {'hrs_system_user', 'hrs_system_organization', 'hrs_system_menu', 'hrs_system_schema_history', 'hrs_system_dict_category', 'hrs_system_dict_type', 'hrs_system_dict_data'})
         self.assertEqual(self.query('SELECT COUNT(*) FROM hrs_system_user'), [(0,)])
         self.assertEqual(self.query('SELECT COUNT(*) FROM hrs_system_menu'), [(0,)])
         self.assertEqual(len(self.query('SELECT checksum FROM hrs_system_schema_history')[0][0]), 64)
@@ -398,7 +398,7 @@ INSERT INTO hrs_system_item(name) VALUES ('literal;--text;/*text*/');
                          [(7, 0, '', '总部'), (8, 7, '7', '研发部')])
         self.assertEqual(self.query('SELECT dept_id FROM hrs_system_user'), [(8,)])
         self.assertEqual(self.query('SELECT change_id FROM hrs_system_schema_history ORDER BY id'),
-                         [('BASELINE_20261123',), ('ORGANIZATION_20261124',)])
+                         [('BASELINE_20261123',), ('ORGANIZATION_20261124',), ('DICTIONARY_20261126',)])
         before_history = self.query('SELECT * FROM hrs_system_schema_history ORDER BY id')
         self.invoke('--apply', '--backup-dir', str(self.backups))
         self.assertEqual(self.query('SELECT * FROM hrs_system_schema_history ORDER BY id'), before_history)

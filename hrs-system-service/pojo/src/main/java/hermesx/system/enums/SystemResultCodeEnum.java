@@ -4,6 +4,18 @@ import hermesx.common.rest.ResultCode;
 
 /** 集中维护稳定结果码与默认文案；不允许各接口重复手写一套编号。 */
 public enum SystemResultCodeEnum implements ResultCode {
+    DICT_CATEGORY_NOT_FOUND("DICT_CATEGORY_NOT_FOUND","分组不存在或已删除。"),
+    DICT_CATEGORY_EXISTS("DICT_CATEGORY_EXISTS","分组编码已存在。"),
+    DICT_CATEGORY_IN_USE("DICT_CATEGORY_IN_USE","分组仍有下级或分类。"),
+    DICT_TYPE_NOT_FOUND("DICT_TYPE_NOT_FOUND","分类不存在或已删除。"),
+    DICT_DATA_NOT_FOUND("DICT_DATA_NOT_FOUND","字典值不存在或已删除。"),
+    DICT_TYPE_EXISTS("DICT_TYPE_EXISTS","分类编码已存在。"),
+    DICT_VALUE_EXISTS("DICT_VALUE_EXISTS","分类内键值已存在。"),
+    DICT_TYPE_HAS_DATA("DICT_TYPE_HAS_DATA","分类仍有字典值。"),
+    DICT_DATA_IN_USE("DICT_DATA_IN_USE","字典仍被业务引用。"),
+    DICT_IDENTITY_IMMUTABLE("DICT_IDENTITY_IMMUTABLE","稳定标识不能修改。"),
+    DICT_VALUE_UNAVAILABLE("DICT_VALUE_UNAVAILABLE","字典选项不存在或已停用。"),
+
     USER_NOT_FOUND("USER_NOT_FOUND", "用户不存在或已删除。"),
     USERNAME_EXISTS("USERNAME_EXISTS", "登录账号已存在。"),
     ORGANIZATION_NOT_FOUND("ORGANIZATION_NOT_FOUND", "部门不存在或已删除。"),

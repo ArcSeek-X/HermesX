@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS hrs_system_menu (
     menu_description VARCHAR(500) NOT NULL DEFAULT '' CHECK(length(menu_description) <= 500), -- 描述或国际化键
     menu_type VARCHAR(16) NOT NULL CHECK(menu_type IN ('module', 'group', 'page')), -- 模块、分组、页面
     menu_route_path VARCHAR(200) CHECK(length(menu_route_path) <= 200), -- page 保存完整站内路径；不拼接 menu_code
-    menu_page_path VARCHAR(200) CHECK(length(menu_page_path) <= 200), -- 前端页面标识，例如 pages/ProductMode/Stock/StockKLinePage/StockKLinePage
+    menu_page_path VARCHAR(200) CHECK(length(menu_page_path) <= 200), -- 前端页面标识，例如 pages/Stock/StockKLinePage/StockKLinePage
     menu_icon VARCHAR(64) CHECK(length(menu_icon) <= 64), -- 图标名称，不保存组件代码
     menu_badge VARCHAR(64) CHECK(length(menu_badge) <= 64), -- 角标文字，可空
     menu_position VARCHAR(16) NOT NULL DEFAULT 'content' CHECK(menu_position IN ('header', 'content', 'footer')), -- 展示区域
@@ -167,3 +167,64 @@ ALTER TABLE hrs_system_organization_next RENAME TO hrs_system_organization;
 CREATE INDEX idx_hrs_system_organization_parent ON hrs_system_organization(parent_id,delete_flag);
 CREATE INDEX idx_hrs_system_organization_enterprise ON hrs_system_organization(enterprise_id,delete_flag,sort,organization_id);
 -- END ORGANIZATION_20261124
+
+-- BEGIN DICTIONARY_20261126
+-- @upgrade {"description":"新增字典分组、分类及字典值","kind":"migration","requires":["ORGANIZATION_20261124"],"verify":["SELECT COUNT(*)=0 FROM hrs_system_dict_type t LEFT JOIN hrs_system_dict_category c ON c.id=t.category_id WHERE t.delete_flag=0 AND (c.id IS NULL OR c.delete_flag=1)","SELECT COUNT(*)=0 FROM hrs_system_dict_data d LEFT JOIN hrs_system_dict_type t ON t.id=d.dict_type_id WHERE d.delete_flag=0 AND (t.id IS NULL OR t.delete_flag=1)"]}
+CREATE TABLE hrs_system_dict_category (
+    id INTEGER PRIMARY KEY AUTOINCREMENT CHECK(id>0),
+    parent_id BIGINT NOT NULL DEFAULT 0 CHECK(typeof(parent_id)='integer' AND parent_id>=0 AND parent_id<>id),
+    dict_category_name VARCHAR(100) NOT NULL CHECK(length(dict_category_name) BETWEEN 1 AND 100 AND length(trim(dict_category_name))>0),
+    dict_category_code VARCHAR(100) NOT NULL CHECK(length(dict_category_code) BETWEEN 1 AND 100 AND length(trim(dict_category_code))>0),
+    sort INT NOT NULL DEFAULT 0 CHECK(typeof(sort)='integer' AND sort BETWEEN 0 AND 2147483647),
+    dict_category_remark VARCHAR(500) CHECK(length(dict_category_remark)<=500),
+    enterprise_id BIGINT CHECK(enterprise_id IS NULL OR enterprise_id>0),
+    organization_id BIGINT CHECK(organization_id IS NULL OR organization_id>0),
+    delete_flag TINYINT NOT NULL DEFAULT 0 CHECK(delete_flag IN (0,1)),
+    create_by VARCHAR(64) NOT NULL CHECK(length(trim(create_by)) BETWEEN 1 AND 64),
+    update_by VARCHAR(64) NOT NULL CHECK(length(trim(update_by)) BETWEEN 1 AND 64),
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX uk_hrs_system_dict_category_code ON hrs_system_dict_category(dict_category_code);
+CREATE INDEX idx_hrs_system_dict_category_parent ON hrs_system_dict_category(parent_id,delete_flag,sort,id);
+CREATE TABLE hrs_system_dict_type (
+    id INTEGER PRIMARY KEY AUTOINCREMENT CHECK(id>0),
+    category_id BIGINT NOT NULL CHECK(typeof(category_id)='integer' AND category_id>=1),
+    dict_type_name VARCHAR(100) NOT NULL CHECK(length(dict_type_name) BETWEEN 1 AND 100 AND length(trim(dict_type_name))>0),
+    dict_type_code VARCHAR(100) NOT NULL CHECK(length(dict_type_code) BETWEEN 1 AND 100 AND length(trim(dict_type_code))>0),
+    status INT NOT NULL DEFAULT 1 CHECK(status IN (0,1)),
+    dict_type_remark VARCHAR(500) CHECK(length(dict_type_remark)<=500),
+    enterprise_id BIGINT CHECK(enterprise_id IS NULL OR enterprise_id>0),
+    organization_id BIGINT CHECK(organization_id IS NULL OR organization_id>0),
+    delete_flag TINYINT NOT NULL DEFAULT 0 CHECK(delete_flag IN (0,1)),
+    create_by VARCHAR(64) NOT NULL CHECK(length(trim(create_by)) BETWEEN 1 AND 64),
+    update_by VARCHAR(64) NOT NULL CHECK(length(trim(update_by)) BETWEEN 1 AND 64),
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX uk_hrs_system_dict_type_code ON hrs_system_dict_type(dict_type_code);
+CREATE INDEX idx_hrs_system_dict_type_parent ON hrs_system_dict_type(category_id,delete_flag,status,id);
+CREATE TABLE hrs_system_dict_data (
+    id INTEGER PRIMARY KEY AUTOINCREMENT CHECK(id>0),
+    dict_type_id BIGINT NOT NULL CHECK(typeof(dict_type_id)='integer' AND dict_type_id>=1),
+    dict_label VARCHAR(100) NOT NULL CHECK(length(dict_label) BETWEEN 1 AND 100 AND length(trim(dict_label))>0),
+    dict_value VARCHAR(100) NOT NULL CHECK(length(dict_value) BETWEEN 1 AND 100 AND length(trim(dict_value))>0),
+    sort INT NOT NULL DEFAULT 0 CHECK(typeof(sort)='integer' AND sort BETWEEN 0 AND 2147483647),
+    status INT NOT NULL DEFAULT 1 CHECK(status IN (0,1)),
+    dict_tag VARCHAR(100) NOT NULL DEFAULT 'default' CHECK(dict_tag IN ('default','primary','success','warning','danger')),
+    is_default TINYINT NOT NULL DEFAULT 0 CHECK(is_default IN (0,1)),
+    dict_remark VARCHAR(500) CHECK(length(dict_remark)<=500),
+    enterprise_id BIGINT CHECK(enterprise_id IS NULL OR enterprise_id>0),
+    organization_id BIGINT CHECK(organization_id IS NULL OR organization_id>0),
+    delete_flag TINYINT NOT NULL DEFAULT 0 CHECK(delete_flag IN (0,1)),
+    create_by VARCHAR(64) NOT NULL CHECK(length(trim(create_by)) BETWEEN 1 AND 64),
+    update_by VARCHAR(64) NOT NULL CHECK(length(trim(update_by)) BETWEEN 1 AND 64),
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK(is_default=0 OR status=1)
+);
+CREATE UNIQUE INDEX uk_hrs_system_dict_data_code ON hrs_system_dict_data(dict_type_id,dict_value);
+CREATE INDEX idx_hrs_system_dict_data_parent ON hrs_system_dict_data(dict_type_id,delete_flag,status,sort,id);
+CREATE UNIQUE INDEX uk_hrs_system_dict_data_default ON hrs_system_dict_data(dict_type_id) WHERE delete_flag=0 AND is_default=1;
+-- END DICTIONARY_20261126
+
