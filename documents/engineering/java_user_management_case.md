@@ -10,7 +10,7 @@
 
 - 实现新增、单条详情、分页筛选、完整修改资料、逻辑删除；表名为 `hrs_system_user`。
 - 沿用参考项目的账号唯一、密码哈希、审计字段、正常/停用状态及软删除语义，不复制参考项目默认密码。
-- 不移植角色、岗位及完整授权管理。部门功能已在[部门与菜单案例](java_organization_menu_management_case.md)实现；用户的deptId非空时必须引用未删除的真实部门，且企业/组织归属必须与部门一致。enterpriseId、organizationId仍是可空元数据，不等同于租户认证。传入roleIds等不支持字段返回400。
+- 不移植角色、岗位及完整授权管理。组织功能已在[部门与菜单案例](java_organization_menu_management_case.md)实现；用户的organizationId非空时必须引用未删除的真实组织，enterpriseId由该组织继承。enterpriseId、organizationId仍是可空元数据，不等同于租户认证。传入roleIds等不支持字段返回400。
 - 本案例没有登录、注册、重置密码、账号停用撤销会话、导出、操作日志系统。`status` 当前只影响资料与筛选，不影响认证。
 - **阶段性架构例外**：为保留参考表字段并独立演示用户 CRUD，system 暂存账号、BCrypt 密码哈希及状态。将来接入 auth 时，应将凭据和账号状态移交 auth，通过稳定用户 ID 关联，停止 system 的凭据写入；不能把两个服务同时写用户凭据作为最终架构。
 - API 使用外部配置的管理身份进行 HTTP Basic 认证，该身份与表内用户相互独立。表内第一个用户不是内置管理员，不设置 `id=1` 特例。创建用户不会使其获得 API 管理权限。
@@ -24,7 +24,7 @@
 | `pojo/src/main/java/hermesx/system/dto/UpdateUserDTO.java` | 描述可修改资料，不允许改账号与密码 |
 | `pojo/src/main/java/hermesx/system/entity/UserEntity.java` | 数据库一行的完整模型，含密码密文，仅供内部使用 |
 | `pojo/src/main/java/hermesx/system/vo/UserVO.java` | 返回给调用方的数据白名单，没有密码 |
-| `../hrs-common/src/main/java/hermesx/common/vo/PageVO.java` | 分页结果的公共结构，含 rows、total、page、pageSize |
+| `../hrs-common/src/main/java/hermesx/common/vo/ListPageVO.java` | 分页结果的公共结构，含 list、total、pages、pageNum、pageSize |
 | `../hrs-common/src/main/java/hermesx/common/rest/RestResult.java` | 全部JSON成功/失败统一响应，替代原ErrorVO |
 | `rest/src/main/java/hermesx/system/SystemApplication.java` | Spring Boot 服务启动入口 |
 | `rest/src/main/java/hermesx/system/controller/UserController.java` | HTTP 方法、路径、参数及响应状态；不写 SQL |
@@ -40,11 +40,11 @@
 | `sql/hrs-system-service.sql`（相对于服务目录，BASELINE_20261123段） | 用户、部门与目标菜单的统一基线；仅复制到测试classpath，Java启动不执行 |
 | `rest/src/test/java/hermesx/system/UserApiIntegrationTest.java` | 使用真实 SQLite 临时文件贯穿 API、业务和持久化 |
 
-这里使用 Java 17 的 `record` 表示数据类型：它生成构造方法和字段访问方法，例如 `data.nickname()`；没有 Lombok，也不需要手写大量 getter/setter。DTO 不负责处理业务，Entity 不负责执行 SQL。为避免意外记录密码，含密码的类型重写了 `toString()`。
+这里使用 Java 17 的 `record` 表示数据类型：它生成构造方法和字段访问方法，例如 `data.userName()`；没有 Lombok，也不需要手写大量 getter/setter。DTO 不负责处理业务，Entity 不负责执行 SQL。为避免意外记录密码，含密码的类型重写了 `toString()`。
 
 本例采用 **MyBatis Mapper + XML**。`UserMapper` 仍放 `dao/` 数据访问层；MyBatis 创建接口的代理实现，通过方法名查找 XML 中同名的 SQL，不需要手写 MapperImpl。原来的 `UserDao` 已移除，不额外套转发 DAO 或 Repository。
 
-XML 的 `namespace="hermesx.system.dao.UserMapper"` 对应 Java 接口全名，`id="find"` 等对应方法名，`#{id}` 等对应 `@Param` 参数名，并由 MyBatis 转成预编译绑定。Entity 使用不可变 record，因此通过 `<constructor>` 显式映射每个列名和参数类型，空的 dept_id 不会被误转成0。
+XML 的 `namespace="hermesx.system.dao.UserMapper"` 对应 Java 接口全名，`id="find"` 等对应方法名，`#{userId}` 等对应 `@Param` 参数名，并由 MyBatis 转成预编译绑定。Entity 使用不可变 record，因此通过 `<constructor>` 显式映射每个列名和参数类型，空的 organization_id 不会被误转成0。
 
 列表和总数共用 `<sql id="filters">`，减少筛选条件漂移。SQLite 的 INSERT RETURNING 返回结果集，按 [MyBatis 官方约定](https://mybatis.org/mybatis-3/sqlmap-xml.html)写成带 `affectData="true"`、`flushCache="true"` 和 `useCache="false"` 的 `<select>`，不是普通只读查询。集成测试验证它参加 Spring 事务并能回滚。
 
@@ -55,7 +55,7 @@ MyBatis Spring Boot Starter 3.0.5 适配本例 Spring Boot 3.5；运行配置明
 1. 安全过滤链先认证管理身份，并验证写请求的 CSRF token。
 2. Controller 将 JSON 转成 `CreateUserDTO`，执行格式校验，调用 `IUserService.create`。
 3. Spring 注入的实际对象是 `UserServiceImpl`：它再次守住业务权限，取得真实管理人，检查密码 UTF-8 字节上限，用 BCrypt 生成哈希。
-4. Service 开启本地事务，调用 UserMapper，MyBatis 执行 XML 中使用 `#{参数}` 绑定的 SQL，执行 INSERT，再用 SQLite `RETURNING id` 获取该次插入的主键。
+4. Service 开启本地事务，调用 UserMapper，MyBatis 执行 XML 中使用 `#{参数}` 绑定的 SQL，执行 INSERT，再用 SQLite `RETURNING user_id` 获取该次插入的主键。
 5. Mapper 查询得到 `UserEntity`；Service 显式转换成不含密码的 `UserVO`。
 6. Controller 返回 `201 Created`，并设置新资源的 Location。
 
@@ -69,17 +69,27 @@ MyBatis Spring Boot Starter 3.0.5 适配本例 Spring Boot 3.5；运行配置明
 
 | 字段 | 中文含义 | 参考 MySQL 类型 | 本例 SQLite 声明 / 处理 |
 | --- | --- | --- | --- |
-| id | 用户 ID | BIGINT 自增 | INTEGER PRIMARY KEY AUTOINCREMENT，Java Long |
-| username | 登录账号 | VARCHAR(64) | VARCHAR(64)，非空唯一，保留大小写，精确区分 |
-| password | 密码密文 | VARCHAR(128) | VARCHAR(128)，只存 BCrypt 哈希，响应不返回 |
-| nickname | 用户昵称 | VARCHAR(64) | VARCHAR(64)，非空 |
-| phone | 联系电话 | VARCHAR(32) | 同名同长度声明，可空，不强制某一国家手机号格式 |
-| email | 邮箱 | VARCHAR(128) | 同名同长度声明，可空，输入校验邮箱格式 |
-| dept_id | 部门 ID | BIGINT | BIGINT，可空正整数；非空时验证真实部门存在、未删除和归属一致 |
-| enterprise_id | 所属企业 ID | 参考 Newsee 的 BIGINT(18) | BIGINT，可空正整数，对应 Java enterpriseId |
-| organization_id | 所属组织 ID | 参考 Newsee 的 BIGINT(18) | BIGINT，可空正整数，对应 Java organizationId |
-| status | 用户状态 | TINYINT | TINYINT + CHECK，1正常、0停用；新增缺省1 |
-| last_login_time | 最近登录时间 | DATETIME | DATETIME，可空，本例不更新 |
+| user_id | 用户 ID | BIGINT 自增 | INTEGER PRIMARY KEY AUTOINCREMENT，Java userId |
+| user_account | 登录账号 | VARCHAR(64) | VARCHAR(64)，非空唯一，保留大小写，精确区分，创建后不可改 |
+| user_name | 用户姓名 | VARCHAR(64) | VARCHAR(64)，非空 |
+| user_nickname | 用户花名 | VARCHAR(64) | VARCHAR(64)，可空 |
+| user_password | 密码密文 | VARCHAR(128) | VARCHAR(128)，只存 BCrypt 哈希，响应不返回 |
+| user_phone | 联系电话 | VARCHAR(32) | 同名同长度声明，可空，不强制某一国家手机号格式 |
+| user_email | 邮箱 | VARCHAR(128) | 同名同长度声明，可空，输入校验邮箱格式 |
+| user_avatar | 头像地址 | VARCHAR(500) | VARCHAR(500)，可空 |
+| user_sex | 性别 | TINYINT | TINYINT + CHECK，0 女、1 男，可空 |
+| user_age | 年龄 | INTEGER | INTEGER + CHECK，0–150，可空 |
+| user_certificate_type | 证件类型编码 | VARCHAR(32) | VARCHAR(32)，可空；本期只建列，不做选项 |
+| user_certificate_number | 证件号码 | VARCHAR(64) | VARCHAR(64)，文本存储保留前导零，可空 |
+| organization_id | 所属组织 ID | 参考 Newsee 的 BIGINT(18) | BIGINT，可空正整数；用户表唯一组织归属列，非空时验证组织存在、未删除和同企业 |
+| organization_name | 所属组织名称 | VARCHAR(100) | VARCHAR(100)，服务端从组织表带入，随组织改名同步 |
+| enterprise_id | 所属企业 ID | 参考 Newsee 的 BIGINT(18) | BIGINT，可空正整数，由所属组织继承，不由客户端提交 |
+| user_position | 岗位名称 | VARCHAR(100) | VARCHAR(100)，可空 |
+| user_job | 职位名称 | VARCHAR(100) | VARCHAR(100)，可空 |
+| user_employment_state | 在职状态 | TINYINT | TINYINT + CHECK，1 在职、0 离职；新增缺省1 |
+| user_status | 账号状态 | TINYINT | TINYINT + CHECK，1 启用、0 停用；新增缺省1，由管理员手动维护 |
+| user_order | 排序值 | INTEGER | INTEGER + CHECK，非负，缺省0 |
+| user_remark | 备注 | VARCHAR(500) | VARCHAR(500)，可空 |
 | delete_flag | 删除标记 | TINYINT | TINYINT + CHECK，缺省0，删除置1 |
 | create_by / update_by | 创建人 / 更新人 | VARCHAR(64) | 保留声明，值取认证上下文 |
 | create_time / update_time | 创建 / 更新时间 | DATETIME | UTC文本，格式 YYYY-MM-DD HH:MM:SS，更新时显式赋 CURRENT_TIMESTAMP |
@@ -117,15 +127,15 @@ Java 不自动读取根 `.env`，上述变量必须导出到 Java 进程。数�
 | 方法与路径 | 输入 | 成功结果 |
 | --- | --- | --- |
 | GET `/api/system/users/csrf` | Basic 管理认证 | token、headerName、parameterName，并设置保存 token 的会话 Cookie |
-| POST `/api/system/users` | username、password、nickname；可选 phone、email、deptId、enterpriseId、organizationId、status | 201 + RestResult(UserVO) + Location |
-| GET `/api/system/users/{id}` | 正整数 ID | 200 + RestResult(UserVO) |
-| GET `/api/system/users` | keyword、status、deptId、enterpriseId、organizationId、page、pageSize | 200 + RestResult(PageVO) |
-| PUT `/api/system/users/{id}` | nickname、status 必填；phone、email、deptId、enterpriseId、organizationId 可空 | 200 + RestResult(更新后UserVO) |
-| DELETE `/api/system/users/{id}` | 正整数 ID | 200 + RestResult(true) |
+| POST `/api/system/user/add-user` | userAccount、userName、password；可选 userNickname、userPhone、userEmail、userAvatar、userSex、userAge、organizationId、userPosition、userJob、userRemark、userEmploymentState、userStatus、userOrder | 201 + RestResult(UserDetail) + Location |
+| GET `/api/system/user/detail-user/{userId}` | 正整数 userId | 200 + RestResult(UserDetail) |
+| POST `/api/system/user/list-user` | pageNum、pageSize、filterList | 200 + RestResult(ListPageVO) |
+| POST `/api/system/user/edit-user` | userId、userName、userEmploymentState、userStatus、userOrder 必填；其余可编辑资料可空 | 200 + RestResult(更新后 UserDetail) |
+| POST `/api/system/user/delete-user` | userId | 200 + RestResult(true) |
 
-PUT 表示完整更新可编辑资料：省略可选 phone/email/deptId/enterpriseId/organizationId 会清空它们。username、password、roleIds 等不属于修改输入，发送未知字段返回400。账号不可改，密码不通过资料修改接口变更。
+编辑表示完整更新可编辑资料：省略可选字段会清空它们。userAccount 创建后不可改，password 不通过资料修改接口变更，enterpriseId 由服务端从 organizationId 对应组织继承，前端不提交。userCertificateType 与 userCertificateNumber 本期只保留列，接口不接收。CSRF 端点仍为 `/api/system/users/csrf`，业务接口统一到 `/api/system/user` 前缀。
 
-分页从1开始，pageSize默认20，上限100；keyword 对账号或昵称做字面子串查询，status、deptId、enterpriseId、organizationId 精确筛选，按ID倒序。它不是 SQL 表达式，`%` 也不是通配符。
+分页从1开始，pageSize默认20，上限100；keyword 对账号、姓名或花名做字面子串查询，userEmploymentState、userStatus、organizationId、enterpriseId 精确筛选，按 user_order 升序、同值按 userId 倒序。它不是 SQL 表达式，`%` 也不是通配符。
 
 以下使用 Bash、curl 和 Python3。另开终端时需重新提供管理环境变量。将 BASE_URL 填为启动日志显示的本机 URL：
 
@@ -142,23 +152,26 @@ fetch_csrf
 # 教学示例数据；这里的密码属于新建的表内用户，不是管理接口的密码。
 curl --fail-with-body -u "$HRS_SYSTEM_ADMIN_USERNAME:$HRS_SYSTEM_ADMIN_PASSWORD" \
   -b "$COOKIE_FILE" -H "X-CSRF-TOKEN: $CSRF_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"username":"learner","password":"Learning-only-2026","nickname":"学习用户","status":1,"enterpriseId":100,"organizationId":2001}' \
-  "$BASE_URL/api/system/users"
+  -d '{"userAccount":"learner","userName":"学习用户","password":"Learning-only-2026","userEmploymentState":1,"userStatus":1,"organizationId":2001}' \
+  "$BASE_URL/api/system/user/add-user"
 
 curl --fail-with-body -u "$HRS_SYSTEM_ADMIN_USERNAME:$HRS_SYSTEM_ADMIN_PASSWORD" \
-  "$BASE_URL/api/system/users?page=1&pageSize=20&keyword=learner"
+  -H 'Content-Type: application/json' \
+  -d '{"pageNum":1,"pageSize":20,"filterList":[{"fieldName":"keyword","comparison":"LIKE","fieldValue":"learner"}]}' \
+  "$BASE_URL/api/system/user/list-user"
 
-# 先从新增响应取 id，再填入下面提示，不假定第一个用户的 ID 一定是1。
+# 先从新增响应取 userId，再填入下面提示，不假定第一个用户的 ID 一定是1。
 read -r -p '用户ID: ' USER_ID
 fetch_csrf
 curl --fail-with-body -u "$HRS_SYSTEM_ADMIN_USERNAME:$HRS_SYSTEM_ADMIN_PASSWORD" \
-  -X PUT -b "$COOKIE_FILE" -H "X-CSRF-TOKEN: $CSRF_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"nickname":"修改后的昵称","status":0,"email":"learner@example.com","enterpriseId":100,"organizationId":2001}' \
-  "$BASE_URL/api/system/users/$USER_ID"
+  -b "$COOKIE_FILE" -H "X-CSRF-TOKEN: $CSRF_TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"userId\":$USER_ID,\"userName\":\"修改后的姓名\",\"userNickname\":\"花名\",\"userEmploymentState\":0,\"userStatus\":0,\"userOrder\":0,\"userEmail\":\"learner@example.com\",\"organizationId\":2001}" \
+  "$BASE_URL/api/system/user/edit-user"
 
 fetch_csrf
 curl --fail-with-body -u "$HRS_SYSTEM_ADMIN_USERNAME:$HRS_SYSTEM_ADMIN_PASSWORD" \
-  -X DELETE -b "$COOKIE_FILE" -H "X-CSRF-TOKEN: $CSRF_TOKEN" "$BASE_URL/api/system/users/$USER_ID"
+  -b "$COOKIE_FILE" -H "X-CSRF-TOKEN: $CSRF_TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"userId\":$USER_ID}" "$BASE_URL/api/system/user/delete-user"
 rm "$COOKIE_FILE"
 ```
 
@@ -179,3 +192,5 @@ rm "$COOKIE_FILE"
 **2026-11-19 行为更新**：新增部门表后，用户新增/修改不再允许任意不存在的deptId；旧孤立引用需明确改为NULL或实际部门。V4创建新表不自动修正这些旧值，也不改变已有用户的密码或删除状态。
 
 2026-11-24组织关联更新：用户dept_id现在引用组织表organization_id主键；同企业校验继续生效，用户自身organization_id保持归属元数据语义，不与部门主键比较。正式SQL需由手动工具按历史执行完整待办，不能直接重复执行整份文件。详见[组织管理方案](../product/系统设置/system_org_management.md)。
+
+2026-12-08用户表结构更新：`hrs_system_user` 以 `user_id` 为主键，移除 `dept_id` 和 `last_login_time`，`organization_id` 成为唯一组织归属列；`enterprise_id` 由所属组织继承，不由客户端提交。`user_name` 为姓名（必填），`user_nickname` 为花名（可空）。在职状态与账号状态相互独立，办理离职只改 `user_employment_state`，`user_status` 由管理员手动维护。业务接口统一到 `/api/system/user` 前缀，旧的 `/api/system/users` CRUD 契约退出，仅保留 CSRF 端点。用户表无存量数据，由 `USER_20261208` 升级段整表重建。详见[用户管理方案](../product/系统设置/system_user_management.md)。

@@ -142,13 +142,13 @@ SQLite的VARCHAR(n)声明本身不强制长度，正式SQL已按既有规范补C
 | 当前组织节点 | organization_id | organizationId | 本表内唯一；详情、编辑、删除与前端行标识 |
 | 上级组织节点 | parent_id | parentId | 引用本表organization_id；0为根，多个下级可指向同一父级 |
 | 所属企业 | enterprise_id | enterpriseId | 归属元数据，可空、可重复；同一父子链保持企业一致 |
-| 用户所属部门 | 用户表dept_id | 用户接口现有deptId | 目标引用组织表organization_id；本次不改用户字段名称 |
+| 用户所属组织 | 用户表organization_id | 用户接口organizationId | 引用组织表organization_id；用户表以该列作为唯一组织归属，不设 dept_id |
 
 组织表不再设置独立的所属组织字段，也不采用上一版scopeOrganizationId；组织层级由parent_id/ancestors表达，企业归属由enterprise_id表达。组织表的organization_id不再是可重复的归属列。这是本组织主数据表的明确特例，不自动改变用户/菜单等表organization_id的含义，不把所有表主键批量改名。
 
 Java Entity与VO均使用organizationId。为复用现有TreeUtils，组织VO可通过内部TreeNode.id()方法返回organizationId，并确保该桥接不额外序列化出id字段；不为组织主键改名破坏菜单TreeNode契约。新增请求不接收organizationId，编辑/删除必须接收；列表、详情、候选树和写入结果都返回organizationId。
 
-**实施时不能直接丢弃身份：** 若旧结构已有数据，应将旧id值保留为新organization_id，维持parent_id、ancestors和用户dept_id的引用；旧organization_id值属于旧归属语义，可能重复，不可直接改成主键。若实际库尚未创建，直接按目标结构建表。正式文件保留已冻结基线并追加ORGANIZATION_20261124，手动工具按历史只执行待执行段；已在临时库及本机system开发库验证，实际库执行历史已登记2个正式变更段。
+**实施时不能直接丢弃身份：** 若旧结构已有数据，应将旧id值保留为新organization_id，维持parent_id和ancestors的引用；旧organization_id值属于旧归属语义，可能重复，不可直接改成主键。用户表已同步切换到organization_id作为唯一组织归属，不再保留dept_id。若实际库尚未创建，直接按目标结构建表。正式文件保留已冻结基线并追加ORGANIZATION_20261124，手动工具按历史只执行待执行段；已在临时库及本机system开发库验证，实际库执行历史已登记2个正式变更段。
 
 ### 3.2 枚举、特殊值与待确认规则
 
@@ -897,9 +897,9 @@ flowchart LR
 | 移动子树 | 同一@Transactional中更新本节点及所有后代ancestors | 保存后刷新POST分页并使完整候选失效，不能只替换一行 |
 | 层级限制 | 最多64层，ancestors最长500，后代路径失败则整体回滚 | 上级候选预筛，失败保留草稿 |
 | 删除 | 检查未删除下级和关联用户，再更新delete_flag与审计 | 不根据可见筛选树或详情children判断可删除 |
-| 用户关联 | 用户dept_id改为关联组织表organization_id；校验节点存在、未删除、同企业；移除拿旧组织归属字段作相等比较的逻辑，不能将用户organization_id与部门主键强制相等来冒充原归属校验 | 不扩展用户页面，但主键落地时必须同步相关后端关联路径与测试 |
+| 用户关联 | 用户表以organization_id关联组织表organization_id；校验节点存在、未删除、同企业；不设dept_id，也不能将用户organization_id与部门主键强制相等来冒充原归属校验 | 用户页面按独立方案落地，但主键落地时必须同步相关后端关联路径与测试 |
 
-POST分页、更新/删除映射及字段调整已在原有层内实现：正式SQL追加组织迁移段；Entity、DTO/VO与Mapper/XML同步20列结构；插入返回值、排序、父链、删除保护及用户dept_id关联统一使用organization_id；企业一致性与移动事务保留。人员汇总、负责人用户关联和生产权限仍独立设计。
+POST分页、更新/删除映射及字段调整已在原有层内实现：正式SQL追加组织迁移段；Entity、DTO/VO与Mapper/XML同步20列结构；插入返回值、排序、父链、删除保护及用户organization_id关联统一使用organization_id；企业一致性与移动事务保留。人员汇总、负责人用户关联和生产权限仍独立设计。
 
 <a id="sec-9"></a>
 
@@ -997,7 +997,7 @@ GET候选树和详情只代传Basic，不额外请求CSRF。列表虽为只读�
 | 分页 | 翻页POST并带JSON页码；12个根跨两页、单根多下级、零结果pages=0、越界页单次纠正；不拆子树、不二次slice，查询/保存回第1页 |
 | 树加载 | 当前页结果子树一次返回；逐行展开/收起不发请求，翻页/查询/查询失败后的重试才重取结果；不把完整候选树接口误作展开懒加载 |
 | 接口命名与方法 | 组织分组为单数organization，全部操作路径使用“-”且与6.1清单一致；POST edit-organization/delete-organization的URL不带ID；JSON organizationId必填且映射数据库organization_id，完整编辑与单主键删除分别校验；旧映射移除 |
-| 主键/关联 | organization_id为唯一非空主键，表无id或独立组织归属列；父子关系、用户dept_id引用与企业校验正确；响应仅返回organizationId，Table.rowKey一致 |
+| 主键/关联 | organization_id为唯一非空主键，表无id或独立组织归属列；父子关系、用户organization_id引用与企业校验正确；响应仅返回organizationId，Table.rowKey一致 |
 | 查询契约 | 顶层仅pageNum/pageSize/filterList；名称LIKE、性质EQUAL、类型IN数组、状态数值EQUAL；全部条件空数组，不接受keyword/mainSearch及逗号多选字符串；未知字段/操作符/空值/重复条件失败 |
 | 响应契约 | common外壳resultCode/resultMsg/resultData，内层list/total/pages/pageNum/pageSize；与旧rows/page区分，POST列表同样验证CSRF |
 | 表格列 | 名称含简称、编码、性质、类型、负责人、电话、邮箱、排序、状态、操作；备注在表单、审计只读，不展示虚假人数 |

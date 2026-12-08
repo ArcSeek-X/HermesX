@@ -116,7 +116,7 @@ hrs_<服务简称>_<业务名>
 | --- | --- | --- | --- |
 | `delete_flag` | `deleteFlag` | SQLite 可用 TINYINT/INTEGER；MySQL TINYINT；NOT NULL DEFAULT 0；仅允许0/1 | 0未删除、1已删除；由服务端删除/恢复用例维护，不作为普通表单可编辑字段 |
 | `enterprise_id` | `enterpriseId` | BIGINT；当前允许NULL，无虚构默认企业ID；非空时为正整数 | 所属企业，不自动等同于已经实现租户隔离 |
-| `organization_id` | `organizationId` | BIGINT；当前允许NULL，无虚构默认组织ID；非空时为正整数 | 所属组织，与部门ID分开；不能用 `dept_id` 代替 |
+| `organization_id` | `organizationId` | BIGINT；当前允许NULL，无虚构默认组织ID；非空时为正整数 | 所属组织；用户表以该列作为唯一组织归属，不再设 `dept_id` |
 
 【强制】“必须包含”表示每张业务表都必须建这三列，不意味着当前所有行都必须有企业与组织归属。当前没有完整组织、租户体系，允许NULL表示未分配；禁止用0、-1或硬编码某企业作为兜底。将来要求归属必填的业务，应先确定可信上下文、修复旧NULL数据，再迁移为 NOT NULL，不静默替换默认值。
 
@@ -126,7 +126,7 @@ hrs_<服务简称>_<业务名>
 
 `hrs_system_organization`采用`organization_id`作为唯一主键，删除原`id`列；SQLite声明为`organization_id INTEGER PRIMARY KEY AUTOINCREMENT`，Java/接口字段为`organizationId`。本表该列表示组织节点身份，非空且唯一，不再作为可空、可重复的所属组织归属列，也不另设scopeOrganizationId。父子关系由`parent_id`引用该主键，所属企业仍用`enterprise_id`。
 
-上节普通业务表organization_id的可空归属规则不适用于组织主数据表本身。用户/菜单等表的id与organization_id不因此自动改名或改语义；用户dept_id的目标关联应指向组织表organization_id，并同步校验组织存在、未删除及所属企业，不沿用已取消的部门组织归属比较。
+上节普通业务表organization_id的可空归属规则不适用于组织主数据表本身。用户/菜单等表的id与organization_id不因此自动改名或改语义。用户表以organization_id作为唯一组织归属，关联组织表organization_id，并校验组织存在、未删除及所属企业；不设独立的dept_id，也不沿用已取消的部门组织归属比较。`hrs_system_user`的主键为`user_id`，与归属列`organization_id`相互独立。
 
 此项已落实到Java Entity/DTO/VO、Mapper和正式SQL的ORGANIZATION_20261124段，已使用临时SQLite验证，并于2026-11-24由手动工具初始化本机data/hrs_system.db。若旧数据存在，应将旧id身份保留为新organization_id，不将旧的可重复组织归属值直接当成主键。实施遵循既有手动执行与历史冻结规则，详见[组织管理方案](../product/系统设置/system_org_management.md#sec-3)。
 
@@ -148,7 +148,7 @@ hrs_<服务简称>_<业务名>
 
 ## 6. 数据范围、唯一性和索引
 
-- 当前用户管理仅向配置的管理身份开放，`enterpriseId` 和 `organizationId` 可以由该管理员维护，只是元数据。用户dept_id非空时已校验组织存在且未删除、所属企业一致；尚无企业主数据校验，也没有实现普通用户跨企业隔离；接口文档必须如实说明。
+- 当前用户管理仅向配置的管理身份开放，`enterpriseId` 和 `organizationId` 只是归属元数据。用户 `organization_id` 非空时已校验组织存在且未删除、所属企业一致；`enterprise_id` 由所属组织继承，不由客户端提交；尚无企业主数据校验，也没有实现普通用户跨企业隔离；接口文档必须如实说明。
 - 后续实现多租户时，企业身份来自认证后的可信上下文。请求中的ID只能作为待授权目标，不可直接决定操作者的权限范围。读取、计数、修改、删除及关联查询都需覆盖数据范围，而不只是给列表加筛选项。
 - `enterprise_id` 与 `organization_id` 不是同一个概念；组织主数据表organization_id为主键，其他普通业务表按所属组织语义使用。允许同一企业拥有多个组织。新增组织关联表后验证组织属于目标企业，不擅自认为任意两组正整数都存在关联。
 - 唯一性按业务定义，不能机械在所有表套统一组合。当前用户 `username` 全表唯一，包含已删除账号；本规范不把它悄悄改成企业内唯一。
@@ -226,10 +226,10 @@ CREATE TABLE IF NOT EXISTS hrs_system_example (
 
 | 项目 | 当前状态与处理 |
 | --- | --- |
-| system 用户表 | 新基线含delete_flag、enterprise_id、organization_id；后两列可空，dept_id及归属非空时用typeof与正数CHECK限制；审计字段非空，账号全表唯一，逻辑删除后仍不复用 |
+| system 用户表 | 新基线含delete_flag、enterprise_id、organization_id；后两列可空，归属非空时用typeof与正数CHECK限制；审计字段非空，账号全表唯一，逻辑删除后仍不复用。目标结构以 `user_id` 为主键，移除 `dept_id` 与 `last_login_time`，由 `USER_20261208` 升级段整表重建 |
 | system 运行库 | 仓库根data/hrs_system.db已由手动工具初始化，通过HRS_SYSTEM_DB_URL指定；SQL不随Java启动执行 |
-| system 组织主键目标 | 组织表organization_id为唯一主键，已移除id及原组织归属语义；SQL、Java、用户dept_id引用和同企业校验已同步，本机独立库已执行 |
-| system 部门/菜单 | 新基线已包含三字段、审计列及目标菜单menu_业务列和module/group/page，内存SQLite验证通过；未删除菜单标识及page路由以部分索引唯一。本机system库已初始化并导入37条组织验证数据，用户和菜单仍为空，菜单导入待安排；执行工具已实现，Java启动初始化已关闭，测试直接使用正式基线，不再用另一份菜单DDL替换。用户dept_id由Java校验真实部门及归属 |
+| system 组织主键目标 | 组织表organization_id为唯一主键，已移除id及原组织归属语义；SQL、Java、用户organization_id引用和同企业校验已同步，本机独立库已执行 |
+| system 部门/菜单 | 新基线已包含三字段、审计列及目标菜单menu_业务列和module/group/page，内存SQLite验证通过；未删除菜单标识及page路由以部分索引唯一。本机system库已初始化并导入37条组织验证数据，用户和菜单仍为空，菜单导入待安排；执行工具已实现，Java启动初始化已关闭，测试直接使用正式基线，不再用另一份菜单DDL替换。用户organization_id由Java校验真实组织及归属 |
 | system 企业与租户身份 | 仍无企业主数据和完整租户身份体系；普通业务表enterprise_id、organization_id为归属元数据，组织主数据表的目标organization_id按5.1.1为主键；不声称完成多租户权限 |
 | auth、Java analysis | 尚为骨架，不提前建库建表 |
 | Python 存量表 | stock_analysis.db中现有表未统一改名或补齐三字段；后续必须先盘点真实数据与调用方，再按业务移交和迁移计划收敛，不能把这份文档当成改造完成证明 |

@@ -93,7 +93,7 @@ WriteDTO在新增和PUT更新中复用，是因为这两种请求允许编辑的
 | delete_flag | 内部deleteFlag | 0正常、1已删除；VO不返回 |
 | create_by / update_by / create_time / update_time | createBy / updateBy / createTime / updateTime | 可信操作者、UTC时间；不接受前端填写 |
 
-用户dept_id引用组织表organization_id；用户自己的organization_id仍是原有归属元数据，不能拿它和组织节点主键比较。父子及关联用户只校验同enterpriseId，NULL表示未分配，不是通配符。现有组织不能直接修改企业归属。
+用户organization_id引用组织表organization_id；用户表的organization_id是唯一组织归属列，enterprise_id由该组织继承，不另设dept_id。父子及关联用户只校验同enterpriseId，NULL表示未分配，不是通配符。现有组织不能直接修改企业归属。
 
 部门最多64层，祖级路径最多500字符。不能以自己或任意子孙为父；父节点必须存在且未删除。停用节点仍可以存在于管理树，停用不会级联删除或默认隐藏子节点。
 
@@ -183,14 +183,14 @@ Service先检查D不是B或B的子孙，再更新B，按父子关系逐个重算
 
 ## 7. 对原用户管理的必要收口
 
-之前的用户案例没有真实部门表，deptId只校验正整数。现在新增部门后，用户新增和修改通过 `IOrganizationService.validateUserDepartment` 检查：
+用户新增和修改通过 `IOrganizationService.validateUserOrganization` 检查组织归属：
 
-- deptId为NULL：不关联部门。
-- 非NULL：部门必须存在且未删除，enterpriseId必须与部门一致；用户organizationId不参与和组织节点主键的比较。
-- 部门停用但未删除仍可关联；当前status不承担登录或授权语义。
-- 删除部门时，所有未删除用户均算引用，包括停用用户；删除用户后才解除删除阻塞。
+- organizationId为NULL：不关联组织，enterpriseId也为NULL。
+- 非NULL：组织必须存在且未删除，enterpriseId由该组织继承并与组织一致。
+- 组织停用但未删除仍可关联（编辑原有归属时）；新增或调入时组织必须启用。
+- 删除组织时，所有未删除用户均算引用，包括停用、离职用户；删除用户后才解除删除阻塞。
 
-这是内部Java API行为收紧，之前随便填写一个不存在deptId的请求现在会失败。旧库中若有孤立deptId，需要管理员明确改成NULL或真实部门，不能自动创建假部门。当前并未给用户表新增数据库外键；校验在业务层执行，各入口都必须经过Service。
+这是内部Java API行为收紧，之前随便填写一个不存在organizationId的请求现在会失败。当前并未给用户表新增数据库外键；校验在业务层执行，各入口都必须经过Service。`hrs_system_user` 自 2026-12-08 起以 `organization_id` 作为唯一组织归属，不再保留 `dept_id`。
 
 ## 8. 数据库部署仍待手动安排
 
