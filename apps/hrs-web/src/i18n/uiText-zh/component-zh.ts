@@ -192,4 +192,13 @@ export const componentZh = {
   'component.dictCategoryTree.removeConfirm': '确认删除？存在关联时会被拒绝。', // 删除确认提示
   'component.dictCategoryTree.error': '请求失败，请核对配置或服务后重试。', // 请求失败提示
 
+  // ---- 组织树下拉选择 OrgSelectTree component.* ----
+  'component.orgSelectTree.search': '搜索组织名称', // 弹层搜索框占位符
+  'component.orgSelectTree.clearSearch': '清除组织搜索', // 搜索框清除按钮
+  'component.orgSelectTree.noMatch': '暂无匹配组织', // 搜索无结果
+  'component.orgSelectTree.empty': '暂无组织', // 组织树为空
+  'component.orgSelectTree.loadError': '组织数据加载失败，请重试', // 加载失败提示
+  'component.orgSelectTree.placeholder': '请选择组织', // 未选组织占位
+  'component.orgSelectTree.triggerAria': '选择组织', // 触发器与树的可访问名称
+
 } as const;
