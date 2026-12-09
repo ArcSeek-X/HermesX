@@ -1,32 +1,31 @@
 /**
- * 用户管理页左侧组织树：自请求组织数据、自管理搜索与「包含下级」开关，对外只发选择与快照通知。
+ * 组织树组件：自请求组织数据、自管理搜索与「包含下级」开关，对外只发选择通知。
  * 「全部组织」作为虚拟根节点展示，保证只有一个真实根节点时也能查询未分配组织的用户。
+ * 「包含下级」收在搜索框右侧筛选图标的下拉里，不再单独占用树底部一行。
  *
  * @author Lensgcx (GaoCangxiong)
  */
 
 import { memo, useDeferredValue, useMemo, useState } from 'react';
 import type { Key } from 'react-aria-components';
-import { Search } from 'lucide-react';
+import { ListFilter, Search } from 'lucide-react';
+import { Popover } from '@heroui/react';
 import { Tree, type TreeNodeDef } from '@components/basic/Tree';
 import { ScrollShadow } from '@components/basic/ScrollShadow';
 import { HrsInput } from '@components/basic/HrsInput';
 import { HrsButton } from '@components/basic/HrsButton';
 import { HrsCheckbox } from '@components/basic/HrsCheckbox';
-import { useUserOrganizationTree } from '@/hooks/components/useUserOrganizationTree';
+import { useOrgTree } from './hooks/useOrgTree';
 import { useUiLanguage } from '@/contexts/UiLanguageContext';
 import { cn } from '@/utils/cn';
 import type { UserOrganizationNodeDef } from '@/types/systemUser';
-import { filterUserOrganizationTreeFn } from '../../utils/userOrganizationTree';
-import type { UserOrganizationTreeProps } from '@/hooks/components/useUserOrganizationTree';
-
-export type { UserOrganizationTreeProps, UserOrganizationTreeChangeDef } from '@/hooks/components/useUserOrganizationTree';
+import type { UseOrgTreeOptions } from './hooks/useOrgTree';
 
 /** 虚拟「全部组织」节点标识；真实组织主键均为正整数，故用 0 作保留值。 */
 const USER_ALL_ORGANIZATION_ID = 0;
 
 /** 组件 Props：对外通知契约 + 页面控制的禁用态与尺寸。 */
-interface UserOrganizationTreeComponentProps extends UserOrganizationTreeProps {
+export interface OrgTreeProps extends UseOrgTreeOptions {
   /** 外部禁用态，例如写入进行中。 */
   isUserDisabledState?: boolean;
   /** 节点尺寸，默认 sm。 */
@@ -54,21 +53,48 @@ function buildUserOrganizationTreeNodesFn(
 }
 
 /**
- * 组织树入口：引入即自带请求，调用方只需接收选择与快照通知。
+ * 按组织名称搜索，保留命中节点的完整子树和祖先路径。
+ * @param organizationNodesData - 待过滤的组织树
+ * @param userKeywordText - 已去空白的搜索关键词
+ * @returns 过滤后的组织树；关键词为空时原样返回
+ */
+function filterUserOrganizationTreeFn(
+  organizationNodesData: UserOrganizationNodeDef[],
+  userKeywordText: string,
+): UserOrganizationNodeDef[] {
+  if (!userKeywordText) return organizationNodesData;
+  const userLowerKeywordText = userKeywordText.toLowerCase();
+
+  function filterNodes(nodes: UserOrganizationNodeDef[]): UserOrganizationNodeDef[] {
+    const matchedNodes: UserOrganizationNodeDef[] = [];
+    for (const node of nodes) {
+      if (node.name.toLowerCase().includes(userLowerKeywordText)) {
+        matchedNodes.push(node);
+      } else {
+        const children = filterNodes(node.children);
+        if (children.length > 0) matchedNodes.push({ ...node, children });
+      }
+    }
+    return matchedNodes;
+  }
+
+  return filterNodes(organizationNodesData);
+}
+
+/**
+ * 组织树入口：引入即自带请求，调用方只需接收选择通知。
  *
  * @param onUserOrganizationChangeFn - 选中组织变化通知
- * @param onUserOrganizationTreeChangeFn - 成功加载后的真实组织树快照通知
  * @param isUserDisabledState - 外部禁用态，例如写入进行中
  * @param size - 节点尺寸，默认 sm
  * @param className - 根容器样式类
  */
-export const UserOrganizationTree = memo(function UserOrganizationTree({
+export const OrgTree = memo(function OrgTree({
   onUserOrganizationChangeFn,
-  onUserOrganizationTreeChangeFn,
   isUserDisabledState = false,
   size = 'sm',
   className,
-}: UserOrganizationTreeComponentProps) {
+}: OrgTreeProps) {
   const { t } = useUiLanguage();
   const {
     userOrganizationTreeData,
@@ -77,7 +103,7 @@ export const UserOrganizationTree = memo(function UserOrganizationTree({
     userOrganizationQueryErrorData,
     queryUserOrganizationTreeFn,
     changeUserOrganizationFn,
-  } = useUserOrganizationTree({ onUserOrganizationChangeFn, onUserOrganizationTreeChangeFn });
+  } = useOrgTree({ onUserOrganizationChangeFn });
 
   /** 查询失败时保留已有树展示，仅在工具栏额外给出重试入口。 */
   const isUserOrganizationQueryFailedState = userOrganizationQueryErrorData != null;
@@ -88,6 +114,8 @@ export const UserOrganizationTree = memo(function UserOrganizationTree({
 
   /** 搜索只作用于树展示；不改变选择与右侧列表条件。 */
   const [userOrganizationSearchMsg, setUserOrganizationSearchFn] = useState('');
+  /** 搜索框右侧筛选弹层展开态；目前只有「包含下级」一项。 */
+  const [isUserFilterOptionsOpenState, setUserFilterOptionsOpenFn] = useState(false);
   /**
    * 过滤用延迟值：输入框跟手更新，树的过滤与重渲染让出主线程，
    * 组织量大时打字也不会卡顿。
@@ -176,6 +204,33 @@ export const UserOrganizationTree = memo(function UserOrganizationTree({
             value={userOrganizationSearchMsg}
             placeholder={t('userManagement.searchOrganization')}
             prefixNode={<Search size={14} aria-hidden="true" />}
+            suffixNode={(
+              <Popover isOpen={isUserFilterOptionsOpenState} onOpenChange={setUserFilterOptionsOpenFn}>
+                <HrsButton
+                  size="xs"
+                  variant="ghost"
+                  className="h-5 w-5 shrink-0 rounded-sm p-0"
+                  isDisabled={isUserOrganizationInteractionDisabledState}
+                  aria-label={t('userManagement.filterOptions')}
+                  title={t('userManagement.filterOptions')}
+                >
+                  <ListFilter size={14} aria-hidden="true" />
+                </HrsButton>
+                <Popover.Content placement="bottom end" offset={4} className="z-[110] w-56 rounded-md border border-subtle bg-elevated shadow-lg">
+                  <Popover.Dialog className="p-3">
+                    {/* 停用组织仍可查询其历史成员；「包含下级」只在选中真实组织时可用。 */}
+                    <HrsCheckbox
+                      isSelected={userOrganizationSelectionData.includeDescendants}
+                      isDisabled={isUserOrganizationInteractionDisabledState
+                        || userOrganizationSelectionData.organizationId === null}
+                      label={t('userManagement.includeDescendants')}
+                      onChange={userIncludeDescendantsState =>
+                        changeUserIncludeDescendantsFn(userIncludeDescendantsState as boolean)}
+                    />
+                  </Popover.Dialog>
+                </Popover.Content>
+              </Popover>
+            )}
             disabled={isUserOrganizationInteractionDisabledState}
             clearLabel={t('userManagement.clearSearch')}
             onChange={userOrganizationEventData => setUserOrganizationSearchFn(userOrganizationEventData.target.value)}
@@ -219,18 +274,6 @@ export const UserOrganizationTree = memo(function UserOrganizationTree({
             onSelectionChange={changeUserOrganizationSelectionFn}
           />
         )}
-
-        {/* 停用组织仍可查询其历史成员；「包含下级」只在选中真实组织时可用。 */}
-        <div className="mt-2 px-2">
-          <HrsCheckbox
-            isSelected={userOrganizationSelectionData.includeDescendants}
-            isDisabled={isUserOrganizationInteractionDisabledState
-              || userOrganizationSelectionData.organizationId === null}
-            label={t('userManagement.includeDescendants')}
-            onChange={userIncludeDescendantsState =>
-              changeUserIncludeDescendantsFn(userIncludeDescendantsState as boolean)}
-          />
-        </div>
       </ScrollShadow>
     </>
   );

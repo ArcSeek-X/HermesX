@@ -132,6 +132,58 @@ it('shows the connection message when the user list request fails', async () => 
   expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
 });
 
+it('keeps the include-descendants switch in the search bar filter popover', async () => {
+  vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue([{
+    organizationId: 42,
+    parentId: 0,
+    name: '总部',
+    shortName: null,
+    code: null,
+    email: null,
+    phone: null,
+    leader: null,
+    nature: null,
+    type: null,
+    remark: null,
+    sort: 0,
+    status: 1,
+    enterpriseId: null,
+    ancestors: '',
+    createBy: 'manager',
+    updateBy: 'manager',
+    createTime: '2026-12-08 00:00:00',
+    updateTime: '2026-12-08 00:00:00',
+    children: [],
+  }]);
+  const queryUsers = vi.spyOn(userApi, 'queryUsers').mockResolvedValue(emptyUserPage);
+  render(userView());
+
+  const queryButton = screen.getByRole('button', { name: '查询' });
+  await waitFor(() => expect(queryButton).toBeEnabled());
+
+  // 树底部不再单独占用一行，开关收在搜索框右侧的筛选弹层里。
+  expect(screen.queryByRole('checkbox', { name: '包含下级' })).not.toBeInTheDocument();
+
+  fireEvent.click(await screen.findByRole('row', { name: '总部' }));
+  await waitFor(() => expect(queryUsers).toHaveBeenLastCalledWith({
+    pageNum: 1,
+    pageSize: 20,
+    filterList: [{ fieldName: 'organizationId', comparison: 'EQUAL', fieldValue: 42 }],
+  }));
+
+  // 筛选弹层打开后，树被标记为 aria-hidden，因此先选组织再操作开关。
+  fireEvent.click(screen.getByRole('button', { name: '筛选选项' }));
+  fireEvent.click(await screen.findByRole('checkbox', { name: '包含下级' }));
+  await waitFor(() => expect(queryUsers).toHaveBeenLastCalledWith({
+    pageNum: 1,
+    pageSize: 20,
+    filterList: [
+      { fieldName: 'organizationId', comparison: 'EQUAL', fieldValue: 42 },
+      { fieldName: 'includeDescendants', comparison: 'EQUAL', fieldValue: true },
+    ],
+  }));
+});
+
 it('opens the detail dialog as read-only without a password field', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue([]);
   vi.spyOn(userApi, 'queryUsers').mockResolvedValue({

@@ -1,5 +1,5 @@
 /**
- * 用户页组织树唯一请求入口：加载、选择、搜索、是否包含下级与通知。
+ * 组织树请求入口：加载组织树、管理选中项、搜索与「包含下级」状态。
  * 组织增删改仍在组织管理页完成，本 Hook 只读取组织树。
  *
  * @author Lensgcx (GaoCangxiong)
@@ -9,27 +9,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { organizationApi } from '@/api/system/organization';
 import type { UserOrganizationNodeDef, UserOrganizationSelectionDef } from '@/types/systemUser';
 
-/** 组织树对外通知：成功加载后发布只读快照，供用户表单生成候选项。 */
-export interface UserOrganizationTreeChangeDef {
-  /** 真实组织树快照，不含「全部组织」虚拟节点与搜索结果，调用方不得修改。 */
-  userOrganizationTreeData: UserOrganizationNodeDef[];
-}
-
-/** 组织树参数：选择通知与树快照通知。 */
-export interface UserOrganizationTreeProps {
+/** 组织树参数：只发布选择通知，不向页面回传整棵树。 */
+export interface UseOrgTreeOptions {
   /** 选中组织通知；选「全部组织」时为 null 与 false。同样的选择不重复通知。 */
   onUserOrganizationChangeFn?: (userOrganizationSelectionData: UserOrganizationSelectionDef) => void;
-  /** 成功加载后通知真实组织树快照；失败不发布假空树。 */
-  onUserOrganizationTreeChangeFn?: (userOrganizationTreeChangeData: UserOrganizationTreeChangeDef) => void;
 }
 
 /**
- * 组织树状态与请求：只维护树数据、选中项、包含下级开关与加载/错误态。
- * @param userOrganizationTreeOptionsData - 对外通知回调
+ * 组织树状态与请求：只维护树数据、选中项与加载/错误态。
+ * @param orgTreeOptionsData - 对外通知回调
  * @returns 树组件需要的全部状态与操作
  */
-export function useUserOrganizationTree(
-  userOrganizationTreeOptionsData: UserOrganizationTreeProps = {},
+export function useOrgTree(
+  orgTreeOptionsData: UseOrgTreeOptions = {},
 ) {
   /** 真实组织树快照（未过滤）。 */
   const [userOrganizationTreeData, setUserOrganizationTreeFn] = useState<UserOrganizationNodeDef[]>([]);
@@ -39,16 +31,16 @@ export function useUserOrganizationTree(
   const [isUserOrganizationFetchingState, setUserOrganizationFetchingFn] = useState(true);
   const [userOrganizationQueryErrorData, setUserOrganizationQueryErrorFn] = useState<unknown>(null);
 
-  const userOrganizationCallbacksRefData = useRef(userOrganizationTreeOptionsData);
+  const userOrganizationCallbacksRefData = useRef(orgTreeOptionsData);
   const userOrganizationSelectionRefData = useRef(userOrganizationSelectionData);
   const userOrganizationGenerationRefData = useRef(0);
   const isUserOrganizationMountedRefData = useRef(false);
 
   useEffect(() => {
-    userOrganizationCallbacksRefData.current = userOrganizationTreeOptionsData;
-  }, [userOrganizationTreeOptionsData]);
+    userOrganizationCallbacksRefData.current = orgTreeOptionsData;
+  }, [orgTreeOptionsData]);
 
-  /** 加载组织树并发布快照；旧响应与卸载后的响应都不得写回或通知页面。 */
+  /** 加载组织树；旧响应与卸载后的响应都不得写回状态。 */
   const queryUserOrganizationTreeFn = useCallback(async (): Promise<boolean> => {
     const userOrganizationQueryCode = ++userOrganizationGenerationRefData.current;
     setUserOrganizationFetchingFn(true);
@@ -59,9 +51,6 @@ export function useUserOrganizationTree(
         || userOrganizationQueryCode !== userOrganizationGenerationRefData.current) return false;
       // 组织接口字段与用户页需要的字段同名同义，直接沿用只读快照。
       setUserOrganizationTreeFn(userOrganizationNextTreeData);
-      userOrganizationCallbacksRefData.current.onUserOrganizationTreeChangeFn?.({
-        userOrganizationTreeData: userOrganizationNextTreeData,
-      });
       return true;
     } catch (userOrganizationQueryError) {
       if (isUserOrganizationMountedRefData.current

@@ -934,6 +934,7 @@ export const pageZhHant = {
   "userManagement.searchOrganization": "搜尋組織名稱",
   "userManagement.clearSearch": "清除搜尋",
   "userManagement.noOrganizationMatch": "沒有符合的組織。",
+  "userManagement.filterOptions": "篩選選項",
   "userManagement.includeDescendants": "包含下級",
   "userManagement.selectedOrganization": "已依組織篩選",
   "userManagement.list": "使用者清單",

@@ -14,7 +14,7 @@ import { dismissToast, showToast } from '@components/basic/Toast';
 import { useUiLanguage } from '@/contexts/UiLanguageContext';
 import { useUserManagement } from '@/hooks/useUserManagement';
 import type { UserFilterDef, UserRowDef } from '@/types/systemUser';
-import { UserOrganizationTree } from './components/UserOrganizationTree';
+import { OrgTree } from '@components/common/OrgTree';
 import { UserTable } from './components/UserTable';
 import { UserProfileDialog } from './components/UserProfileDialog';
 import { UserDeleteDialog } from './components/UserDeleteDialog';
@@ -30,7 +30,6 @@ export default function UserManagementPage() {
 
   const {
     userTableData,
-    userOrganizationTreeData,
     userFilterResetVersionCode,
     isUserFetchingState,
     userQueryErrorData,
@@ -45,7 +44,6 @@ export default function UserManagementPage() {
     isUserChangingStatusState,
     queryUserTableFn,
     changeUserOrganizationSelectionFn,
-    changeUserOrganizationTreeFn,
     retryUserQueryFn,
     changeUserTablePageFn,
     openUserEditorDialogFn,
@@ -119,10 +117,9 @@ export default function UserManagementPage() {
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(220px,280px)_minmax(0,1fr)]">
         {/* 左侧组织树：默认「全部组织」，可选择直属用户或包含下级 */}
         <AnimCard className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl bg-elevated px-3 py-3">
-          <UserOrganizationTree
+          <OrgTree
             isUserDisabledState={isUserActionInProgressState}
             onUserOrganizationChangeFn={changeUserOrganizationSelectionFn}
-            onUserOrganizationTreeChangeFn={changeUserOrganizationTreeFn}
           />
         </AnimCard>
 
@@ -163,7 +160,7 @@ export default function UserManagementPage() {
       {userEditorDialogData && (
         <UserProfileDialog
           key={userEditorDialogData.userId ?? 'new-user'}
-          userEditorDialogData={{ ...userEditorDialogData, organizationCandidates: userOrganizationTreeData }}
+          userEditorDialogData={userEditorDialogData}
           isUserSavingState={isUserSavingState}
           userActionErrorData={userActionErrorData}
           onSaveUser={(userFieldsData, userPasswordText) => void submitUserFormFn(userFieldsData, userPasswordText)}

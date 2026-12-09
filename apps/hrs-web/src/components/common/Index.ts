@@ -24,5 +24,7 @@ export * from './Pagination';
 export * from './ConfirmDialog';
 export * from './DataRefreshBar';
 export * from './ParticleBackground';
+export * from './OrgSelectTree';
+export * from './OrgTree';
 
 export * from './SearchConditions';

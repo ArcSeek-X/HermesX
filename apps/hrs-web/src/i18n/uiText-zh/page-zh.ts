@@ -959,6 +959,7 @@ export const pageZh = {
   "userManagement.searchOrganization": "搜索组织名称",
   "userManagement.clearSearch": "清除搜索",
   "userManagement.noOrganizationMatch": "没有匹配的组织。",
+  "userManagement.filterOptions": "筛选选项",
   "userManagement.includeDescendants": "包含下级",
   "userManagement.selectedOrganization": "已按组织筛选",
   "userManagement.list": "用户列表",

@@ -934,6 +934,7 @@ export const pageEn = {
   "userManagement.searchOrganization": "Search organization name",
   "userManagement.clearSearch": "Clear search",
   "userManagement.noOrganizationMatch": "No matching organizations.",
+  "userManagement.filterOptions": "Filter options",
   "userManagement.includeDescendants": "Include descendants",
   "userManagement.selectedOrganization": "Filtered by organization",
   "userManagement.list": "Users",
