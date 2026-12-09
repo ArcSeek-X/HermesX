@@ -55,8 +55,14 @@ export const DocsTextAreaPage: React.FC = () => {
 
         {/* 1. 基础受控用法 */}
         <DocsSection title="示例一：基础受控用法（value / onChange）" description="通过 value 和 onChange 控制内容并实时回显字数。宽度可通过 className 设置，本例使用 w-full max-w-[600px]，容器不足 600px 时随容器收窄。">
-          <HrsTextArea className="w-full min-w-0 max-w-[600px]" value={text} onChange={(e) => setText(e.target.value)} placeholder="输入多行内容" />
-          <p className="text-xs text-secondary-text">当前 {text.length} 字</p>
+          <HrsTextArea
+            className="w-full min-w-0 max-w-[600px]"
+            label="多行内容"
+            description={`当前 ${text.length} 字`}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="输入多行内容"
+          />
         </DocsSection>
 
         {/* 2. 尺寸对比 */}

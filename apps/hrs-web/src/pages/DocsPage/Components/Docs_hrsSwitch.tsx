@@ -105,7 +105,7 @@ export const DocsHrsSwitchPage: React.FC = () => {
 
         <DocsSection
           title="示例三：尺寸（size）"
-          description="size 支持 xs / sm / md / lg，默认 md，同时缩放滑轨、滑块与文案字号。"
+          description="size 支持 xs / sm / md / lg，默认 md，用于调整滑轨与滑块。标签使用统一的表单标签字号。"
         >
           <div className="flex flex-wrap items-start gap-10">
             {(['xs', 'sm', 'md', 'lg'] as HrsSwitchSize[]).map((size) => (
