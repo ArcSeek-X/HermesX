@@ -19,6 +19,10 @@ export interface InputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
   /** 尺寸，控制高度、字号与圆角，默认 'sm'。 */
   size?: FormSize;
+  /** 输入框上方的可见标签。传入 label 或 description 时，className 应用于字段容器。 */
+  label?: React.ReactNode;
+  /** 输入框下方的辅助说明，通过 aria-describedby 关联。 */
+  description?: React.ReactNode;
   /** 左侧插槽（如图标）；传入即切换为 InputGroup 组合结构。 */
   prefixNode?: React.ReactNode;
   /** 右侧插槽（如可见性切换）；传入即切换为 InputGroup 组合结构。 */
@@ -32,6 +36,10 @@ export interface InputProps
 export const HrsInput = ({
   className = '',
   size = 'sm',
+  label,
+  description,
+  id,
+  'aria-describedby': ariaDescribedBy,
   prefixNode,
   suffixNode,
   clearable = true,
@@ -39,7 +47,13 @@ export const HrsInput = ({
   ...props
 }: InputProps) => {
   const generatedInputId = useId();
-  const inputId = props.name ?? generatedInputId;
+  const hasLabel = Boolean(label);
+  const hasDescription = Boolean(description);
+  const hasFieldWrapper = hasLabel || hasDescription;
+  const inputId = id ?? (hasLabel ? generatedInputId : props.name ?? generatedInputId);
+  const descriptionId = hasDescription ? `${generatedInputId}-description` : undefined;
+  const describedBy = [ariaDescribedBy, descriptionId].filter(Boolean).join(' ') || undefined;
+  const controlClassName = hasFieldWrapper ? undefined : className;
   const inputRef = useRef<HTMLInputElement>(null);
 
   // 受控 / 非受控分流：clearable 依赖当前显示值判断是否显示 ×。
@@ -61,7 +75,7 @@ export const HrsInput = ({
 
   // 有插槽时边框由 group 承载；clearable 时 w-full 填满外层容器并留出清除按钮空间。
   const inputClassName = cn(
-    hasSlots ? 'w-full' : clearable ? 'w-full form-field-surface' : 'w-50 form-field-surface',
+    hasSlots ? 'w-full' : cn('form-field-surface', clearable || hasFieldWrapper ? 'w-full' : 'w-50'),
     FORM_HEIGHT_SIZE[size],
     FORM_RADIUS_SIZE[size],
     FORM_TEXT_SIZE[size],
@@ -72,6 +86,7 @@ export const HrsInput = ({
     id: inputId,
     className: inputClassName,
     ...props,
+    'aria-describedby': describedBy,
     onChange: handleChange,
     readOnly: props.readOnly ?? (isReadOnlyView ? true : undefined),
     style: props.style,
@@ -88,7 +103,19 @@ export const HrsInput = ({
     (props as { onValueChange?: (value: string) => void }).onValueChange?.('');
   };
 
-  const clearButton = showClear ? (
+  // 有右侧插槽时清除按钮并入插槽内部，避免绝对定位压住插槽图标；无插槽时仍贴右缘。
+  const inlineClearButton = showClear && suffixNode ? (
+    <button
+      type="button"
+      aria-label={clearLabel}
+      onClick={handleClear}
+      className="flex items-center text-muted-text transition-colors hover:text-foreground"
+    >
+      <X aria-hidden className="h-3.5 w-3.5" />
+    </button>
+  ) : null;
+
+  const clearButton = showClear && !suffixNode ? (
     <button
       type="button"
       aria-label={clearLabel}
@@ -100,7 +127,7 @@ export const HrsInput = ({
   ) : null;
 
   const inputNode = !hasSlots ? (
-    <HeroInput {...(heroProps as object)} ref={inputRef} />
+    <HeroInput {...(heroProps as object)} ref={inputRef} className={cn(heroProps.className, !clearable && controlClassName)} />
   ) : (
     // 有插槽：用 HeroUI InputGroup 承载边框，插槽落入 Prefix / Suffix，避免 React 节点透传到 <input>。
     // form-field-surface 的 --border-width-field 会让 HeroUI 在插槽与输入域之间画分隔线，归零以对齐官方默认外观。
@@ -110,31 +137,36 @@ export const HrsInput = ({
         FORM_HEIGHT_SIZE[size],
         FORM_RADIUS_SIZE[size],
         FORM_TEXT_SIZE[size],
-        clearable ? 'w-full' : '',
-        !clearable && className,
+        (clearable || hasFieldWrapper) && 'w-full',
+        !clearable && controlClassName,
       )}
       style={heroProps.style as React.CSSProperties}
     >
       {prefixNode ? <InputGroup.Prefix>{prefixNode}</InputGroup.Prefix> : null}
       <InputGroup.Input {...(heroProps as object)} ref={inputRef} />
-      {suffixNode ? <InputGroup.Suffix>{suffixNode}</InputGroup.Suffix> : null}
+      {suffixNode || inlineClearButton ? (
+        <InputGroup.Suffix className="flex items-center gap-1">
+          {inlineClearButton}
+          {suffixNode}
+        </InputGroup.Suffix>
+      ) : null}
     </InputGroup.Root>
   );
 
   // clearable：外层 relative 容器默认 w-50（显式宽度，避免被 CSS Grid 拉伸），
   // 输入框 w-full 填满容器，清除按钮贴输入框右缘内侧；传 w-full / col-span 时由 tailwind-merge 覆盖为全宽。
-  if (clearable) {
-    return (
-      <div className={cn('relative flex w-50 items-center', className)} style={heroProps.style}>
-        {inputNode}
-        {clearButton}
-      </div>
-    );
-  }
+  const control = clearable ? (
+    <div className={cn('relative flex items-center', hasFieldWrapper ? 'w-full' : 'w-50', controlClassName)} style={heroProps.style}>
+      {inputNode}
+      {clearButton}
+    </div>
+  ) : inputNode;
 
-  // 关闭 clearable：无插槽时 className 直接作用于输入框；有插槽返回 group。
-  if (!hasSlots) {
-    return <HeroInput {...(heroProps as object)} className={cn(heroProps.className, className)} />;
-  }
-  return inputNode;
+  return hasFieldWrapper ? (
+    <div className={cn('flex w-50 min-w-0 flex-col gap-1', className)}>
+      {hasLabel && <label htmlFor={inputId} className="form-field-label">{label}</label>}
+      {control}
+      {hasDescription && <div id={descriptionId} className="form-field-description">{description}</div>}
+    </div>
+  ) : control;
 };

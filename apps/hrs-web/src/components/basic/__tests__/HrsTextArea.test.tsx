@@ -8,6 +8,25 @@ import { describe, expect, it, vi } from 'vitest';
 import { HrsTextArea } from '../HrsTextArea';
 
 describe('HrsTextArea', () => {
+  it('associates a visible label with the textarea id', () => {
+    render(<HrsTextArea label="备注" id="notes" />);
+
+    expect(screen.getByRole('textbox', { name: '备注' })).toHaveAttribute('id', 'notes');
+    expect(screen.getByText('备注')).toHaveClass('form-field-label');
+  });
+
+  it('associates its description alongside external help without a visible label', () => {
+    render(
+      <>
+        <p id="notes-help">请勿填写敏感信息。</p>
+        <HrsTextArea aria-label="备注" aria-describedby="notes-help" description="最多 200 字。" />
+      </>,
+    );
+
+    expect(screen.getByRole('textbox', { name: '备注' })).toHaveAccessibleDescription('请勿填写敏感信息。 最多 200 字。');
+    expect(screen.getByText('最多 200 字。')).toHaveClass('form-field-description');
+  });
+
   it('renders a textarea element', () => {
     render(<HrsTextArea placeholder="备注" />);
 

@@ -75,6 +75,23 @@ describe('Input', () => {
     expect(input).not.toHaveAttribute('suffixnode');
   });
 
+  it('renders the clear button inside the suffix slot instead of overlapping it', () => {
+    render(
+      <HrsInput
+        placeholder="组织"
+        value="总部"
+        onChange={() => undefined}
+        suffixNode={<button type="button">筛选</button>}
+        clearLabel="清除搜索"
+      />
+    );
+
+    const clearButton = screen.getByRole('button', { name: '清除搜索' });
+    // 有右侧插槽时清除按钮并入插槽，不再使用绝对定位压住插槽图标。
+    expect(clearButton.className).not.toContain('absolute');
+    expect(screen.getByRole('button', { name: '筛选' })).toBeInTheDocument();
+  });
+
   it('merges the caller className into the generated class list', () => {
     // clearable 模式下 className 落在承载尺寸/定位的外层容器上；此处用 clearable={false}
     // 验证「无插槽 + 关闭 clearable」时 className 直接合入输入框类名列表。

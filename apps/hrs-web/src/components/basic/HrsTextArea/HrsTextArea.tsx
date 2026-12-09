@@ -10,7 +10,7 @@
  *     readOnly / maxLength 等）并原样透传，受控写法与 HTML 一致：
  *       <HrsTextArea value={v} onChange={(e) => setV(e.target.value)} />
  *   - 复用项目的 form-field-surface 样式。
- *   - 校验 / 标签 / 错误文案等高级能力，建议配合 HeroUI 的 <TextField> 包裹使用。
+ *   - 支持可见 label，校验和错误文案可通过外层表单提供。
  * @author Lensgcx (GaoCangxiong)
  */
 import type * as React from 'react';
@@ -25,24 +25,32 @@ export interface HrsTextAreaProps
   size?: FormSize;
   /** 高度的行数倍数，同时传给原生 textarea，默认 5。 */
   rows?: number;
+  /** 文本域上方的可见标签。传入 label 或 description 时，className 应用于字段容器。 */
+  label?: React.ReactNode;
+  /** 文本域下方的辅助说明，通过 aria-describedby 关联。 */
+  description?: React.ReactNode;
 }
 
-/**
- * 通用多行文本输入组件，底层渲染 HeroUI 的 TextArea。
- * - 组件不渲染表单控件包裹层；label / hint / error 由调用方在外层渲染（建议用 TextField 包裹）。
- * - 所有原生属性 + 固定样式统一透传，尺寸经抽象映射避免重复代码。
- */
+/** 通用多行文本输入组件，底层渲染 HeroUI 的 TextArea。 */
 export const HrsTextArea = ({
   className = '',
   size = 'sm',
   rows = 5,
+  label,
+  description,
+  id,
   style,
+  'aria-describedby': ariaDescribedBy,
   ...props
 }: HrsTextAreaProps) => {
   const generatedId = useId();
 
-  // 按 name -> 自动生成的顺序解析输入框 id（id 已随 ...props 透传，无需单独解构）。
-  const textAreaId = props.name ?? generatedId;
+  const hasLabel = Boolean(label);
+  const hasDescription = Boolean(description);
+  const hasFieldWrapper = hasLabel || hasDescription;
+  const textAreaId = id ?? (hasLabel ? generatedId : props.name ?? generatedId);
+  const descriptionId = hasDescription ? `${generatedId}-description` : undefined;
+  const describedBy = [ariaDescribedBy, descriptionId].filter(Boolean).join(' ') || undefined;
 
   // 原生属性 + 固定样式统一透传给 HeroUI TextArea。
   // 注：HeroUI v3 基于 react-aria-components，其 HrsTextArea props 类型在部分 IDE 解析下不完整，
@@ -65,20 +73,27 @@ export const HrsTextArea = ({
     id: textAreaId,
     rows: rowCount,
     className: cn(
-      'form-field-surface h-(--textarea-height) min-h-0 w-50 resize-y',
+      'form-field-surface h-(--textarea-height) min-h-0 resize-y',
+      hasFieldWrapper ? 'w-full' : 'w-50',
       'focus:outline-none',
       'disabled:cursor-not-allowed disabled:opacity-60',
       FORM_TEXT_SIZE[size],
       FORM_RADIUS_SIZE[size],
       rowCount === 1 && 'py-[max(0px,calc((var(--textarea-height)-1lh)/2-var(--border-width-field)))]',
-      className,
+      !hasFieldWrapper && className,
     ),
     ...props,
+    'aria-describedby': describedBy,
     style: textAreaStyle,
     readOnly: props.readOnly ?? (isReadOnlyView ? true : undefined),
   };
 
-  return (
-    <HeroTextArea {...(heroProps as object)} />
-  );
+  const control = <HeroTextArea {...(heroProps as object)} />;
+  return hasFieldWrapper ? (
+    <div className={cn('flex w-50 min-w-0 flex-col gap-1', className)}>
+      {hasLabel && <label htmlFor={textAreaId} className="form-field-label">{label}</label>}
+      {control}
+      {hasDescription && <div id={descriptionId} className="form-field-description">{description}</div>}
+    </div>
+  ) : control;
 };
