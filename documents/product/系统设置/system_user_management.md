@@ -192,7 +192,7 @@
 
 | 对外契约 | 约定 |
 | --- | --- |
-| `onUserOrganizationChangeFn` | 通知选中的 `organizationId` 和 `includeDescendants`。选「全部组织」时为 `null` 和 `false`。同样的选择不重复通知 |
+| `onOrgSelectionChangeFn` | 通知选中的 `organizationId` 和 `includeDescendants`。选「全部组织」时为 `null` 和 `false`。同样的选择不重复通知 |
 
 「全部组织」始终可选，保证只有一个真实根节点时也能查询未分配组织的用户。树内搜索只过滤可见节点，保留命中节点的祖先，并维持当前组织选择和右侧列表条件。树刷新失败时保留最近一次成功快照并提供重试。组织的增删改继续在组织管理页完成。`useUserManagement` 只接收选择通知并合并进 `filterList`，不持有组织树数据，也不向资料弹窗回传组织快照。
 

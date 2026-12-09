@@ -118,8 +118,8 @@ export default function UserManagementPage() {
         {/* 左侧组织树：默认「全部组织」，可选择直属用户或包含下级 */}
         <AnimCard className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl bg-elevated px-3 py-3">
           <OrgTree
-            isUserDisabledState={isUserActionInProgressState}
-            onUserOrganizationChangeFn={changeUserOrganizationSelectionFn}
+            isDisabledState={isUserActionInProgressState}
+            onOrgSelectionChangeFn={changeUserOrganizationSelectionFn}
           />
         </AnimCard>
 

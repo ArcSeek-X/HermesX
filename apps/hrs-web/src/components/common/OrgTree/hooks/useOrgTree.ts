@@ -12,7 +12,7 @@ import type { UserOrganizationNodeDef, UserOrganizationSelectionDef } from '@/ty
 /** 组织树参数：只发布选择通知，不向页面回传整棵树。 */
 export interface UseOrgTreeOptions {
   /** 选中组织通知；选「全部组织」时为 null 与 false。同样的选择不重复通知。 */
-  onUserOrganizationChangeFn?: (userOrganizationSelectionData: UserOrganizationSelectionDef) => void;
+  onOrgSelectionChangeFn?: (orgSelectionData: UserOrganizationSelectionDef) => void;
 }
 
 /**
@@ -24,88 +24,88 @@ export function useOrgTree(
   orgTreeOptionsData: UseOrgTreeOptions = {},
 ) {
   /** 真实组织树快照（未过滤）。 */
-  const [userOrganizationTreeData, setUserOrganizationTreeFn] = useState<UserOrganizationNodeDef[]>([]);
+  const [orgTreeData, setOrgTreeFn] = useState<UserOrganizationNodeDef[]>([]);
   /** 当前选中组织；null 表示「全部组织」。 */
-  const [userOrganizationSelectionData, setUserOrganizationSelectionFn] =
+  const [orgSelectionData, setOrgSelectionFn] =
     useState<UserOrganizationSelectionDef>({ organizationId: null, includeDescendants: false });
-  const [isUserOrganizationFetchingState, setUserOrganizationFetchingFn] = useState(true);
-  const [userOrganizationQueryErrorData, setUserOrganizationQueryErrorFn] = useState<unknown>(null);
+  const [isOrgFetchingState, setOrgFetchingFn] = useState(true);
+  const [orgQueryErrorData, setOrgQueryErrorFn] = useState<unknown>(null);
 
-  const userOrganizationCallbacksRefData = useRef(orgTreeOptionsData);
-  const userOrganizationSelectionRefData = useRef(userOrganizationSelectionData);
-  const userOrganizationGenerationRefData = useRef(0);
-  const isUserOrganizationMountedRefData = useRef(false);
+  const orgCallbacksRefData = useRef(orgTreeOptionsData);
+  const orgSelectionRefData = useRef(orgSelectionData);
+  const orgGenerationRefData = useRef(0);
+  const isOrgMountedRefData = useRef(false);
 
   useEffect(() => {
-    userOrganizationCallbacksRefData.current = orgTreeOptionsData;
+    orgCallbacksRefData.current = orgTreeOptionsData;
   }, [orgTreeOptionsData]);
 
   /** 加载组织树；旧响应与卸载后的响应都不得写回状态。 */
-  const queryUserOrganizationTreeFn = useCallback(async (): Promise<boolean> => {
-    const userOrganizationQueryCode = ++userOrganizationGenerationRefData.current;
-    setUserOrganizationFetchingFn(true);
-    setUserOrganizationQueryErrorFn(null);
+  const queryOrgTreeFn = useCallback(async (): Promise<boolean> => {
+    const orgQueryCode = ++orgGenerationRefData.current;
+    setOrgFetchingFn(true);
+    setOrgQueryErrorFn(null);
     try {
-      const userOrganizationNextTreeData = await organizationApi.getParentCandidates();
-      if (!isUserOrganizationMountedRefData.current
-        || userOrganizationQueryCode !== userOrganizationGenerationRefData.current) return false;
+      const orgNextTreeData = await organizationApi.getParentCandidates();
+      if (!isOrgMountedRefData.current
+        || orgQueryCode !== orgGenerationRefData.current) return false;
       // 组织接口字段与用户页需要的字段同名同义，直接沿用只读快照。
-      setUserOrganizationTreeFn(userOrganizationNextTreeData);
+      setOrgTreeFn(orgNextTreeData);
       return true;
-    } catch (userOrganizationQueryError) {
-      if (isUserOrganizationMountedRefData.current
-        && userOrganizationQueryCode === userOrganizationGenerationRefData.current) {
-        setUserOrganizationQueryErrorFn(userOrganizationQueryError);
+    } catch (orgQueryError) {
+      if (isOrgMountedRefData.current
+        && orgQueryCode === orgGenerationRefData.current) {
+        setOrgQueryErrorFn(orgQueryError);
       }
       return false;
     } finally {
-      if (isUserOrganizationMountedRefData.current
-        && userOrganizationQueryCode === userOrganizationGenerationRefData.current) {
-        setUserOrganizationFetchingFn(false);
+      if (isOrgMountedRefData.current
+        && orgQueryCode === orgGenerationRefData.current) {
+        setOrgFetchingFn(false);
       }
     }
   }, []);
 
   useEffect(() => {
-    isUserOrganizationMountedRefData.current = true;
-    let isUserOrganizationCancelledState = false;
+    isOrgMountedRefData.current = true;
+    let isOrgQueryCancelledState = false;
     void Promise.resolve().then(() => {
-      if (!isUserOrganizationCancelledState) void queryUserOrganizationTreeFn();
+      if (!isOrgQueryCancelledState) void queryOrgTreeFn();
     });
     // 卸载只标记挂载状态：所有异步回调都会先检查它，不再写回状态。
     return () => {
-      isUserOrganizationCancelledState = true;
-      isUserOrganizationMountedRefData.current = false;
+      isOrgQueryCancelledState = true;
+      isOrgMountedRefData.current = false;
     };
-  }, [queryUserOrganizationTreeFn]);
+  }, [queryOrgTreeFn]);
 
   /**
    * 同步选择并通知页面；完全相同的选择不重复通知，避免重复查询。
-   * @param userOrganizationNextSelectionData - 新的选中组织与包含下级开关
+   * @param orgNextSelectionData - 新的选中组织与包含下级开关
    */
-  const changeUserOrganizationFn = useCallback((userOrganizationNextSelectionData: UserOrganizationSelectionDef) => {
-    const userOrganizationSelectionSnapshot = userOrganizationSelectionRefData.current;
-    if (userOrganizationSelectionSnapshot.organizationId === userOrganizationNextSelectionData.organizationId
-      && userOrganizationSelectionSnapshot.includeDescendants === userOrganizationNextSelectionData.includeDescendants) {
+  const changeOrgSelectionFn = useCallback((orgNextSelectionData: UserOrganizationSelectionDef) => {
+    const orgSelectionSnapshot = orgSelectionRefData.current;
+    if (orgSelectionSnapshot.organizationId === orgNextSelectionData.organizationId
+      && orgSelectionSnapshot.includeDescendants === orgNextSelectionData.includeDescendants) {
       return;
     }
-    userOrganizationSelectionRefData.current = userOrganizationNextSelectionData;
-    setUserOrganizationSelectionFn(userOrganizationNextSelectionData);
-    userOrganizationCallbacksRefData.current.onUserOrganizationChangeFn?.(userOrganizationNextSelectionData);
+    orgSelectionRefData.current = orgNextSelectionData;
+    setOrgSelectionFn(orgNextSelectionData);
+    orgCallbacksRefData.current.onOrgSelectionChangeFn?.(orgNextSelectionData);
   }, []);
 
   return {
     /** 真实组织树快照（未过滤） */
-    userOrganizationTreeData,
+    orgTreeData,
     /** 当前选中组织与包含下级开关 */
-    userOrganizationSelectionData,
+    orgSelectionData,
     /** 组织树加载中 */
-    isUserOrganizationFetchingState,
+    isOrgFetchingState,
     /** 组织树查询失败原因，供树组件展示重试 */
-    userOrganizationQueryErrorData,
+    orgQueryErrorData,
     /** 重新加载组织树 */
-    queryUserOrganizationTreeFn,
+    queryOrgTreeFn,
     /** 同步选中组织并通知页面 */
-    changeUserOrganizationFn,
+    changeOrgSelectionFn,
   };
 }
