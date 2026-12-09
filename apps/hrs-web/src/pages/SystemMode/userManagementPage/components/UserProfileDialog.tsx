@@ -6,7 +6,7 @@
  * 停用组织不可作为新归属，原有停用归属仍可显示和保留。
  */
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Modal } from '@components/basic/Modal';
 import { HrsInput } from '@components/basic/HrsInput';
 import { HrsSelect } from '@components/basic/HrsSelect';
@@ -14,6 +14,7 @@ import { HrsButton } from '@components/basic/HrsButton';
 import { HrsNumberField } from '@components/basic/NumberField';
 import { HrsTextArea } from '@components/basic/HrsTextArea';
 import { PasswordInput } from '@components/basic/PasswordInput';
+import { OrgSelectTree } from '@components/common/OrgSelectTree';
 import { useUiLanguage } from '@/contexts/UiLanguageContext';
 import type { UiTextKey } from '@/i18n/uiText-zh';
 import type { UserEditorDef, UserOrganizationNodeDef, UserWriteDef } from '@/types/systemUser';
@@ -43,18 +44,18 @@ interface UserProfileDialogProps {
  *
  * @param organizationData - 组织节点
  * @param userCurrentOrganizationId - 当前用户原有组织主键
- * @returns 可选时为 true
+ * @returns 不可选时为 true（供 OrgSelectTree 的 isNodeDisabledFn）
  */
-function isUserOrganizationSelectableFn(
+function isUserOrganizationDisabledFn(
   organizationData: UserOrganizationNodeDef,
   userCurrentOrganizationId: number | null,
 ): boolean {
-  return organizationData.status === 1 || organizationData.organizationId === userCurrentOrganizationId;
+  return organizationData.status !== 1 && organizationData.organizationId !== userCurrentOrganizationId;
 }
 
 export function UserProfileDialog(props: UserProfileDialogProps) {
   const { t } = useUiLanguage();
-  const { userId, initialFields, organizationCandidates, auditDetails, isReadOnlyState } = props.userEditorDialogData;
+  const { userId, initialFields, auditDetails, isReadOnlyState } = props.userEditorDialogData;
   const [userDraft, setUserDraft] = useState<UserWriteDef>(initialFields);
   const [userPasswordDraft, setUserPasswordDraft] = useState('');
   const [userValidationKey, setUserValidationKey] = useState<UiTextKey | null>(null);
@@ -72,36 +73,15 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
   );
 
   /**
-   * 组织候选项：只保留可归属节点，值为组织主键字符串，标签为完整路径。
-   * 当前归属即使已停用也保留，避免编辑时把用户的组织意外清空。
+   * 组织不可选规则：启用节点可选，已停用节点仅当它就是该用户当前归属时可选，
+   * 避免编辑时把用户的组织意外清空。规则随初始草稿的组织主键保持稳定引用，
+   * 否则 OrgSelectTree 每次渲染都会重建整棵组织节点树。
    */
-  const userOrganizationOptionData = useMemo(() => {
-    const userOptionData: { value: string; label: string }[] = [];
-
-    /**
-     * 递归收集可选组织，label 用 ' / ' 连接完整层级路径以区分同名节点。
-     * @param organizationNodesData - 当前层节点
-     * @param organizationParentNames - 从根到当前层父节点的名称路径
-     */
-    function collectUserOrganizationOptions(
-      organizationNodesData: UserOrganizationNodeDef[],
-      organizationParentNames: string[],
-    ): void {
-      for (const organizationNodeData of organizationNodesData) {
-        const organizationPathNames = [...organizationParentNames, organizationNodeData.name];
-        if (isUserOrganizationSelectableFn(organizationNodeData, initialFields.organizationId)) {
-          userOptionData.push({
-            value: String(organizationNodeData.organizationId),
-            label: organizationPathNames.join(' / '),
-          });
-        }
-        collectUserOrganizationOptions(organizationNodeData.children, organizationPathNames);
-      }
-    }
-
-    collectUserOrganizationOptions(organizationCandidates, []);
-    return userOptionData;
-  }, [organizationCandidates, initialFields.organizationId]);
+  const userOrganizationDisabledFn = useCallback(
+    (organizationData: UserOrganizationNodeDef) =>
+      isUserOrganizationDisabledFn(organizationData, initialFields.organizationId),
+    [initialFields.organizationId],
+  );
 
   /** 关闭前判断是否有未保存修改：保存中不允许关闭，有改动则弹确认框。 */
   function closeProfileDialog() {
@@ -248,16 +228,17 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
                 </label>
               ))}
 
-              <HrsSelect
+              <OrgSelectTree
                 className="w-full"
+                selectionMode="single"
                 label={t('userManagement.field.organization')}
-                value={userDraft.organizationId === null ? '' : String(userDraft.organizationId)}
-                options={userOrganizationOptionData}
+                value={userDraft.organizationId}
+                isNodeDisabledFn={userOrganizationDisabledFn}
                 isDisabled={isUserFormDisabledState}
                 placeholder={t('userManagement.unassignedOrganization')}
-                onChange={userOrganizationOption => setUserDraft({
+                onChange={organizationIdsData => setUserDraft({
                   ...userDraft,
-                  organizationId: userOrganizationOption ? Number(userOrganizationOption) : null,
+                  organizationId: organizationIdsData[0] ?? null,
                 })}
               />
 

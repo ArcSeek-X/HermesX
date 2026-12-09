@@ -2,7 +2,7 @@
  * 用户管理页面的全部状态与操作：筛选、分页、列表、详情回填与写入。
  *
  * 三个关键设计约束：
- * - 组织树快照与选中项由 useUserOrganizationTree 维护，本 Hook 只接收选择通知并合并进 filterList；
+ * - 组织树组件只通过选择通知传入组织条件，本 Hook 不持有组织树数据，也不向任何弹窗回传组织快照；
  * - 查询与编辑弹窗各用递增代次号拒绝过期响应，避免快速切换筛选或关闭弹窗后结果错乱；
  * - 保存/删除用 ref 互斥锁防止重复提交；写失败保留弹窗草稿，写成功后再刷新列表。
  */
@@ -12,7 +12,6 @@ import { userApi } from '../api/system/userManagement';
 import type {
   UserEditorDef,
   UserFilterDef,
-  UserOrganizationNodeDef,
   UserOrganizationSelectionDef,
   UserPageDef,
   UserQueryDef,
@@ -71,8 +70,6 @@ export function useUserManagement() {
   const [userActionErrorData, setUserActionErrorFn] = useState<unknown>(null);
   /** 写操作结果提示，区分「成功」与「写成功但列表刷新失败」。 */
   const [userActionFeedbackCode, setUserActionFeedbackFn] = useState<UserActionFeedbackCode>(null);
-  /** 组织树快照：由树组件加载后回填，供资料弹窗生成组织候选项。 */
-  const [userOrganizationTreeData, setUserOrganizationTreeFn] = useState<UserOrganizationNodeDef[]>([]);
 
   // ── 弹窗状态 ──────────────────────────────────────────────────────────────
   /** 资料弹窗入参（新增/详情/编辑共用）；null 表示未打开。 */
@@ -93,12 +90,10 @@ export function useUserManagement() {
   // ── 引用：跨渲染共享、但不触发重渲染的控制量 ──────────────────────────────
   /** 页面自有的筛选条件（不含组织条件），由最近一次提交决定。 */
   const userFiltersRefData = useRef<UserFilterDef[]>([]);
-  /** 当前组织选择，来自组织树通知。 */
+  /** 当前组织选择，来自组织树通知；只用于拼装筛选条件。 */
   const userOrganizationSelectionRefData = useRef<UserOrganizationSelectionDef>({
     organizationId: null, includeDescendants: false,
   });
-  /** 组织树快照，供表单生成组织候选项。 */
-  const userOrganizationTreeRefData = useRef<UserOrganizationNodeDef[]>([]);
   /** 最近一次实际发出的查询，供「重试」和删除后原地刷新复用。 */
   const userQueryRefData = useRef(createInitUserQuery());
   /** 查询代次：只有最新一次请求能写回状态，旧响应一律丢弃。 */
@@ -185,7 +180,7 @@ export function useUserManagement() {
 
   /**
    * 组织树选择通知：以当前已提交筛选条件从第 1 页重新查询。
-   * @param userOrganizationTreeChangeData - 组织树发布的数据
+   * @param userOrganizationSelectionData - 当前选中的组织与包含下级开关
    */
   const changeUserOrganizationSelectionFn = useCallback((
     userOrganizationSelectionData: UserOrganizationSelectionDef,
@@ -194,17 +189,6 @@ export function useUserManagement() {
     setUserActionFeedbackFn(null);
     queryUserPageFn(1);
   }, [queryUserPageFn]);
-
-  /**
-   * 组织树快照通知：同时更新表单候选来源与页面状态，不触发列表查询。
-   * @param userOrganizationTreeChangeData - 组织树发布的快照
-   */
-  const changeUserOrganizationTreeFn = useCallback((userOrganizationTreeChangeData: {
-    userOrganizationTreeData: UserOrganizationNodeDef[];
-  }) => {
-    userOrganizationTreeRefData.current = userOrganizationTreeChangeData.userOrganizationTreeData;
-    setUserOrganizationTreeFn(userOrganizationTreeChangeData.userOrganizationTreeData);
-  }, []);
 
   /** 用最后一次实际提交的查询重试，保留原有筛选条件与页码。 */
   const retryUserQueryFn = useCallback(() => {
@@ -238,7 +222,6 @@ export function useUserManagement() {
       setUserEditorDialogFn({
         userId: latestUserData?.userId ?? null,
         initialFields: latestUserData ? buildUserWriteDataFn(latestUserData) : createEmptyUserWriteDataFn(),
-        organizationCandidates: userOrganizationTreeRefData.current,
         auditDetails: latestUserData,
         // 详情视图只读；新增与编辑共用同一份表单。
         isReadOnlyState,
@@ -424,14 +407,10 @@ export function useUserManagement() {
     isUserDeletingState,
     /** 启停进行中 */
     isUserChangingStatusState,
-    /** 组织树快照，供资料弹窗生成组织候选项 */
-    userOrganizationTreeData,
     /** 按提交的筛选条件查询第一页 */
     queryUserTableFn,
     /** 组织树选择通知：回到第 1 页重新查询 */
     changeUserOrganizationSelectionFn,
-    /** 组织树快照通知：仅供表单生成候选项 */
-    changeUserOrganizationTreeFn,
     /** 用最后一次实际发出的查询重试 */
     retryUserQueryFn,
     /** 跳转到指定页 */

@@ -105,8 +105,6 @@ export interface UserEditorDef {
   userId: number | null;
   /** 表单初始草稿 */
   initialFields: UserWriteDef;
-  /** 组织候选项，选项显示完整路径以区分同名节点 */
-  organizationCandidates: UserOrganizationNodeDef[];
   /** 编辑时的详情审计字段；新增为 undefined */
   auditDetails?: UserDetailDef;
   /** 是否以只读详情视图打开 */
