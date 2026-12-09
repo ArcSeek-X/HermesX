@@ -70,7 +70,7 @@
 | 区域 | 内容及交互 |
 | --- | --- |
 | 页头 | 标题「用户管理」与新增按钮，复用 `AppPage`、`PageHeader` 和 `HrsButton` |
-| 左侧 | 使用页面专用 `UserOrganizationTree`，参考字典分组树的封装方式。默认「全部组织」并查询全部用户，包含未分配用户。选中节点默认查直属用户，可勾选「包含下级」。停用节点标记状态 |
+| 左侧 | 使用公共组件 `OrgTree`，参考字典分组树的封装方式。默认「全部组织」并查询全部用户，包含未分配用户。选中节点默认查直属用户，可勾选「包含下级」。停用节点标记状态 |
 | 右侧筛选 | 复用 `SearchConditions`。关键词、在职状态、账号状态、岗位、职位、性别。筛选或切换组织后回到第 1 页 |
 | 右侧列表 | 复用 `Table`。首列为「姓名和账号」：头像在左、姓名与账号上下排列，整体固定左侧。其余列依次为花名、所属组织、性别、年龄、证件类型、证件号码、岗位、职位、联系电话、邮箱、备注、在职状态、账号状态及操作。未分配组织显示「未分配」，空值统一显示「—」，头像缺失时回退为姓名首字。`userId` 与 `organizationId` 只作行标识与请求参数，不单独成列 |
 | 行操作 | 详情、编辑、启用或停用、删除。启停按当前行账号状态决定动作与图标：启用中显示禁用图标（停用），停用中显示对勾图标（启用）。启停先弹出确认框，按「当前状态 → 目标状态」展示，确认后调用专用启停接口；删除前显示用户名和确认提示 |
@@ -97,7 +97,7 @@
 | 账号启停 | `POST /api/system/user/change-user-status` | JSON 必填 `userId`、`userStatus`（`0` 停用、`1` 启用） | `200`，`UserDetail` |
 | 删除用户 | `POST /api/system/user/delete-user` | JSON `{ userId }` | `200`，`true` |
 
-组织树读取参考字典分组树的 `GET /api/system/dict-category/get-dict-category-tree`。两者均通过 GET 一次返回完整的递归节点数组，使用 `{ resultCode, resultMsg, resultData }` 包装，叶子节点的 `children` 为 `[]`，无需分页或逐层请求。组织树继续调用现有组织接口，无请求体，默认不传 Query 参数，按企业取树时可传现有的 `enterpriseId`。节点以 `organizationId` 为标识、`name` 为标签，继续使用 `OrganizationNodeDef`。接口返回真实节点，组件在渲染时添加「全部组织」。
+组织树读取参考字典分组树的 `GET /api/system/dict-category/get-dict-category-tree`。两者均通过 GET 一次返回完整的递归节点数组，使用 `{ resultCode, resultMsg, resultData }` 包装，叶子节点的 `children` 为 `[]`，无需分页或逐层请求。组织树继续调用现有组织接口，无请求体，默认不传 Query 参数，按企业取树时可传现有的 `enterpriseId`。节点以 `organizationId` 为标识、`name` 为标签，前端树节点类型为 `OrganizationTreeItemDef`。接口返回真实节点，组件在渲染时添加「全部组织」。
 
 ### 4.1 查询与响应
 
@@ -164,8 +164,8 @@
 | 层 | 实现职责 |
 | --- | --- |
 | 页面层 | 保留 `/system/userManagement` 路由入口，页面文件迁移到 `userManagementPage/userManagementPage.tsx`。组合页头、组织树、筛选、表格和弹窗。页面只负责布局、文案和事件绑定，查询与写入交给 Hook |
-| 组件层 | `UserOrganizationTree` 负责组织树的展示与交互。用户表格和资料弹窗通过 Props 接收数据、状态和回调。新增、详情和编辑共用一个资料弹窗 |
-| Hook 层 | `useUserOrganizationTree` 封装树查询、选中组织、下级开关和重试，由树组件调用。`useUserManagement` 接收选择通知，管理已提交筛选条件、分页、列表、详情回填和写入，不再独立请求组织树 |
+| 组件层 | 公共组件 `OrgTree` 负责组织树的展示与交互。用户表格和资料弹窗通过 Props 接收数据、状态和回调。新增、详情和编辑共用一个资料弹窗 |
+| Hook 层 | `useOrgTree` 封装树查询、选中组织、下级开关和重试，由树组件调用。`useUserManagement` 接收选择通知，管理已提交筛选条件、分页、列表、详情回填和写入，不再独立请求组织树 |
 | API 层 | 用户业务请求集中在 `api/system/userManagement.ts`，复用现有 API 客户端，处理统一响应、业务码和分页契约。组织树复用 `organizationApi.getParentCandidates()`。前端业务代码沿用开发代理代传认证和 CSRF |
 | 类型与配置 | `types/systemUser.ts` 统一定义列表行、详情、写入和分页类型，复用现有组织类型。页面配置只定义用户筛选项，组件 Props 在各自组件内声明 |
 
@@ -184,18 +184,17 @@
 | 详情、表单与确认 | `Modal`、`HrsInput`、`PasswordInput`、`HrsSelect`、`HrsNumberField`、`HrsTextArea` | 详情只读，新增显示初始密码，编辑显示字段校验。文本字段用 `<label>` 包裹 `HrsInput` 承载标签语义，整表用 `fieldset` 统一禁用；证件类型和证件号码以 `disabled` 呈现禁用态。删除确认使用现有 `Modal` 并在弹窗内展示失败原因 |
 | 状态与反馈 | `Chip`、`Toast` | 在职和账号状态用徽标，操作完成用反馈提示。查询失败在列表区域提供重试 |
 
-现有基础组件覆盖本期需求，新增三个页面专用组合组件：用户组织树、用户表格、用户资料弹窗。表单选组织使用 `HrsSelect`，选项显示完整组织路径以区分同名节点。停用节点不可作为新归属，原有停用归属仍可显示和保留。头像使用现有输入框维护地址。
+左侧组织树使用公共组件 `OrgTree`，用户表格和用户资料弹窗由用户管理页封装。表单选组织复用公共组件 `OrgSelectTree`（单选树形弹层），数据由组件自身的 `useOrgSelectTree` 请求组织接口，通过 `isNodeDisabledFn` 关闭停用节点；当前归属即使已停用仍可选，避免编辑时把用户的组织意外清空。头像使用现有输入框维护地址。
 
 #### 用户组织树封装
 
-参考 [DictCategoryTree](../../../apps/hrs-web/src/pages/SystemMode/dictManagementPage/components/DictCategoryTree/dictCategoryTree.tsx) 的「组件调用专用 Hook、对外发选择和树快照通知」模式。
+参考 [DictCategoryTree](../../../apps/hrs-web/src/pages/SystemMode/dictManagementPage/components/DictCategoryTree/dictCategoryTree.tsx) 的「组件调用专用 Hook」模式。组织树与 `OrgSelectTree` 各自持有数据：`api → hook → components`，两个 Hook 都不向页面回传整棵树。
 
 | 对外契约 | 约定 |
 | --- | --- |
 | `onUserOrganizationChangeFn` | 通知选中的 `organizationId` 和 `includeDescendants`。选「全部组织」时为 `null` 和 `false`。同样的选择不重复通知 |
-| `onUserOrganizationTreeChangeFn` | 成功加载后通知真实组织树的只读快照，供用户表单生成候选项。搜索结果和「全部组织」虚拟节点不进入快照 |
 
-「全部组织」始终可选，保证只有一个真实根节点时也能查询未分配组织的用户。树内搜索只过滤可见节点，保留命中节点的祖先，并维持当前组织选择和右侧列表条件。树刷新失败时保留最近一次成功快照并提供重试。组织的增删改继续在组织管理页完成。
+「全部组织」始终可选，保证只有一个真实根节点时也能查询未分配组织的用户。树内搜索只过滤可见节点，保留命中节点的祖先，并维持当前组织选择和右侧列表条件。树刷新失败时保留最近一次成功快照并提供重试。组织的增删改继续在组织管理页完成。`useUserManagement` 只接收选择通知并合并进 `filterList`，不持有组织树数据，也不向资料弹窗回传组织快照。
 
 ### 5.3 计划文件清单
 
@@ -205,15 +204,15 @@
 | --- | --- | --- |
 | 移动 | `pages/SystemMode/UserManagementPage.tsx` → `pages/SystemMode/userManagementPage/userManagementPage.tsx` | 组合页面、筛选和弹窗，绑定 Hook；原文件删除 |
 | 修改 | `router/manifest.ts` | 用户管理页 `menuPagePath` 指向新目录 |
-| 新增 | `pages/SystemMode/userManagementPage/components/UserOrganizationTree/userOrganizationTree.tsx` | 组织树展示、选择、本地搜索、下级开关和重试 |
-| 新增 | `pages/SystemMode/userManagementPage/components/UserOrganizationTree/index.ts` | 对外导出组织树组件及对外类型 |
+| 移动 | `components/common/OrgTree/OrgTree.tsx` | 组织树展示、选择、本地搜索、下级开关和重试 |
+| 移动 | `components/common/OrgTree/index.ts` | 导出 `OrgTree` 及其 Props 类型 |
 | 新增 | `pages/SystemMode/userManagementPage/components/UserTable.tsx` | 表格列、分页、状态徽标、行操作 |
 | 新增 | `pages/SystemMode/userManagementPage/components/UserProfileDialog.tsx` | 共用详情、新增和编辑视图，管理表单草稿和校验 |
 | 新增 | `pages/SystemMode/userManagementPage/components/UserDeleteDialog.tsx` | 删除确认，展示待删账号并内联展示失败原因 |
 | 新增 | `pages/SystemMode/userManagementPage/components/UserStatusDialog.tsx` | 启停确认，展示目标账号与当前状态到目标状态的切换 |
 | 新增 | `pages/SystemMode/userManagementPage/config/userSearchConditionsData.ts` | 定义筛选字段、选项、文案键 |
 | 新增 | `hooks/useUserManagement.ts` | 查询、组织联动、分页、写入与刷新 |
-| 新增 | `hooks/components/useUserOrganizationTree.ts` | 组织树的请求、选择及快照通知 |
+| 移动 | `components/common/OrgTree/hooks/useOrgTree.ts` | 组织树的请求与选择通知 |
 | 新增 | `api/system/userManagement.ts` | 调用六个用户业务接口，校验响应并保留业务码 |
 | 新增 | `types/systemUser.ts` | 用户列表、详情、写入和查询类型 |
 | 修改 | `i18n/uiText-zh/page-zh.ts`、`i18n/uiText-zh-Hant/page-zh-Hant.ts`、`i18n/uiText-en/page-en.ts` | 同步简体中文、繁体中文、英文的操作、表单与错误文案 |
