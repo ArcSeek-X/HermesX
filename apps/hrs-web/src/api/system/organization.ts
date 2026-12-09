@@ -9,7 +9,13 @@
 
 import axios from 'axios';
 import apiClient from '@/api';
-import type { OrganizationNodeDef, OrganizationPageDef, OrganizationQueryDef, OrganizationWriteDef } from '@/types/systemOrganization';
+import type {
+  OrganizationDetailDef,
+  OrganizationFormDef,
+  OrganizationPageDef,
+  OrganizationQueryDef,
+  OrganizationTreeItemDef,
+} from '@/types/systemOrganization';
 
 const ORG_API_ENDPOINT = '/api/system/organization';
 /** 组织数据变动频繁；错误处理交给调用方，避免 API 层弹窗覆盖业务码对应的页面文案。 */
@@ -56,26 +62,18 @@ function assertOrgContractFn(isValidState: boolean, contractErrorMsg: string): a
 }
 
 /**
- * 递归校验并规范化单个组织节点。
- * 共享 visitedOrgIdDataSet 可同时拦截重复主键与环形父子引用；orgNodeDepth 防止异常数据造成栈溢出。
+ * 校验单条组织记录的公共字段，返回已收敛的完整记录（不含 children）。
+ * 详情与树节点两条路径共用；children 的递归校验由树路径单独负责。
  *
  * @param orgNodeResponseData - 服务端返回的单个节点（未知结构）
- * @param visitedOrgIdDataSet - 已访问主键集合，跨兄弟节点共享
- * @param orgNodeDepth - 当前节点深度，根节点为 1
- * @returns 通过契约校验的组织节点，children 已递归规范化
+ * @returns 通过契约校验的完整组织记录
  */
-function parseOrgNodeFn(
-  orgNodeResponseData: unknown,
-  visitedOrgIdDataSet = new Set<number>(),
-  orgNodeDepth = 1,
-): OrganizationNodeDef {
+function parseOrgDetailFn(orgNodeResponseData: unknown): OrganizationDetailDef {
   const orgNodeData = requireOrgRecordFn(orgNodeResponseData);
   const orgNodeIdValue = orgNodeData.organizationId;
   const parentNodeIdValue = orgNodeData.parentId;
 
-  assertOrgContractFn(orgNodeDepth <= MAX_ORG_NODE_DEPTH, 'Organization node is too deep');
   assertOrgContractFn(isSafeOrgIntegerFn(orgNodeIdValue, 1), 'Invalid organization id');
-  assertOrgContractFn(!visitedOrgIdDataSet.has(orgNodeIdValue), 'Duplicate organization id');
   assertOrgContractFn(isSafeOrgIntegerFn(parentNodeIdValue, 0), 'Invalid parent organization id');
   assertOrgContractFn(typeof orgNodeData.name === 'string' && orgNodeData.name.trim().length > 0, 'Invalid organization name');
   assertOrgContractFn(isSafeOrgIntegerFn(orgNodeData.sort, 0), 'Invalid organization sort');
@@ -84,7 +82,6 @@ function parseOrgNodeFn(
     orgNodeData.enterpriseId === null || isSafeOrgIntegerFn(orgNodeData.enterpriseId, 1),
     'Invalid enterprise id',
   );
-  assertOrgContractFn(Array.isArray(orgNodeData.children), 'Invalid organization children');
 
   for (const orgFieldName of ORG_OPTIONAL_TEXT_FIELDS) {
     const orgTextFieldValue = orgNodeData[orgFieldName];
@@ -97,15 +94,43 @@ function parseOrgNodeFn(
     assertOrgContractFn(typeof orgNodeData[orgFieldName] === 'string', `Invalid organization audit field ${orgFieldName}`);
   }
 
-  visitedOrgIdDataSet.add(orgNodeIdValue);
-  const orgChildNodesData = orgNodeData.children.map((orgChildResponseData: unknown) => {
-    const orgChildNode = parseOrgNodeFn(orgChildResponseData, visitedOrgIdDataSet, orgNodeDepth + 1);
-    assertOrgContractFn(orgChildNode.parentId === orgNodeIdValue, 'Broken organization hierarchy');
+  // 详情接口按约定也会回 children（通常为空数组）；它不属于完整记录，摘掉后再返回。
+  const orgDetailData: Record<string, unknown> = { ...orgNodeData };
+  delete orgDetailData.children;
+  // 断言已覆盖 OrganizationDetailDef 的全部字段；此处仅把 unknown 字典收敛到接口类型。
+  return orgDetailData as unknown as OrganizationDetailDef;
+}
+
+/**
+ * 递归校验并规范化单个组织树节点。
+ * 共享 visitedOrgIdDataSet 可同时拦截重复主键与环形父子引用；orgNodeDepth 防止异常数据造成栈溢出。
+ *
+ * @param orgNodeResponseData - 服务端返回的单个节点（未知结构）
+ * @param visitedOrgIdDataSet - 已访问主键集合，跨兄弟节点共享
+ * @param orgNodeDepth - 当前节点深度，根节点为 1
+ * @returns 通过契约校验的组织树节点，children 已递归规范化
+ */
+function parseOrgTreeItemFn(
+  orgNodeResponseData: unknown,
+  visitedOrgIdDataSet = new Set<number>(),
+  orgNodeDepth = 1,
+): OrganizationTreeItemDef {
+  const orgNodeData = requireOrgRecordFn(orgNodeResponseData);
+
+  assertOrgContractFn(orgNodeDepth <= MAX_ORG_NODE_DEPTH, 'Organization node is too deep');
+  assertOrgContractFn(Array.isArray(orgNodeData.children), 'Invalid organization children');
+
+  const orgDetailData = parseOrgDetailFn(orgNodeData);
+
+  assertOrgContractFn(!visitedOrgIdDataSet.has(orgDetailData.organizationId), 'Duplicate organization id');
+  visitedOrgIdDataSet.add(orgDetailData.organizationId);
+  const orgChildNodesData = (orgNodeData.children as unknown[]).map((orgChildResponseData: unknown) => {
+    const orgChildNode = parseOrgTreeItemFn(orgChildResponseData, visitedOrgIdDataSet, orgNodeDepth + 1);
+    assertOrgContractFn(orgChildNode.parentId === orgDetailData.organizationId, 'Broken organization hierarchy');
     return orgChildNode;
   });
 
-  // 断言已覆盖 OrganizationNodeDef 的全部字段；此处仅把 unknown 字典收敛到接口类型。
-  return { ...orgNodeData, children: orgChildNodesData } as unknown as OrganizationNodeDef;
+  return { ...orgDetailData, children: orgChildNodesData };
 }
 
 /**
@@ -114,11 +139,11 @@ function parseOrgNodeFn(
  * @param orgTreeResponseData - 服务端返回的根组织数组
  * @returns 通过契约校验的根组织列表
  */
-function parseOrgRootsFn(orgTreeResponseData: unknown): OrganizationNodeDef[] {
+function parseOrgRootsFn(orgTreeResponseData: unknown): OrganizationTreeItemDef[] {
   assertOrgContractFn(Array.isArray(orgTreeResponseData), 'Invalid organization tree');
   const visitedOrgIdDataSet = new Set<number>();
   return orgTreeResponseData.map((orgRootResponseData: unknown) => {
-    const orgRootNode = parseOrgNodeFn(orgRootResponseData, visitedOrgIdDataSet);
+    const orgRootNode = parseOrgTreeItemFn(orgRootResponseData, visitedOrgIdDataSet);
     assertOrgContractFn(orgRootNode.parentId === 0, 'Missing organization root');
     return orgRootNode;
   });
@@ -206,36 +231,38 @@ export const organizationApi = {
    * 获取完整组织树，供编辑弹窗选择父节点。
    * @returns 校验通过的根组织列表
    */
-  async getParentCandidates(): Promise<OrganizationNodeDef[]> {
+  async getParentCandidates(): Promise<OrganizationTreeItemDef[]> {
     return parseOrgRootsFn(await requestOrgDataFn('get', 'get-organization-tree'));
   },
 
   /**
    * 获取单个组织详情（含祖先链等审计字段）。
+   * 详情只描述一条记录，按契约忽略响应里的 children，而不是把它当成树节点返回。
+   *
    * @param organizationId - 组织主键
-   * @returns 校验通过的组织节点
+   * @returns 校验通过的完整组织记录
    */
-  async getOrganization(organizationId: number): Promise<OrganizationNodeDef> {
-    return parseOrgNodeFn(await requestOrgDataFn('get', `detail-organization/${organizationId}`));
+  async getOrganization(organizationId: number): Promise<OrganizationDetailDef> {
+    return parseOrgDetailFn(await requestOrgDataFn('get', `detail-organization/${organizationId}`));
   },
 
   /**
    * 新增组织。
-   * @param orgWriteData - 组织写入字段，主键由后端生成
-   * @returns 后端返回的新增节点
+   * @param orgFormData - 组织表单字段，主键由后端生成
+   * @returns 后端返回的完整组织记录
    */
-  async createOrganization(orgWriteData: OrganizationWriteDef): Promise<OrganizationNodeDef> {
-    return parseOrgNodeFn(await requestOrgDataFn('post', 'add-organization', orgWriteData));
+  async createOrganization(orgFormData: OrganizationFormDef): Promise<OrganizationDetailDef> {
+    return parseOrgDetailFn(await requestOrgDataFn('post', 'add-organization', orgFormData));
   },
 
   /**
    * 编辑组织：主键随请求体提交。
    * @param organizationId - 待编辑组织主键
-   * @param orgWriteData - 组织写入字段
-   * @returns 后端返回的组织节点
+   * @param orgFormData - 组织表单字段
+   * @returns 后端返回的完整组织记录
    */
-  async editOrganization(organizationId: number, orgWriteData: OrganizationWriteDef): Promise<OrganizationNodeDef> {
-    return parseOrgNodeFn(await requestOrgDataFn('post', 'edit-organization', { ...orgWriteData, organizationId }));
+  async editOrganization(organizationId: number, orgFormData: OrganizationFormDef): Promise<OrganizationDetailDef> {
+    return parseOrgDetailFn(await requestOrgDataFn('post', 'edit-organization', { ...orgFormData, organizationId }));
   },
 
   /**

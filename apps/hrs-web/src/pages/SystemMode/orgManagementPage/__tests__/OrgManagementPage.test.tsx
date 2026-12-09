@@ -5,7 +5,7 @@
 
 import { StrictMode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { createEmptyOrgWriteDataFn } from '../utils/organizationTree';
+import { createEmptyOrgFormDataFn } from '../utils/organizationTree';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Toast, dismissAllToasts } from '@components/basic/Toast';
@@ -63,7 +63,7 @@ it('clears the shared filter draft and refreshes the first page after creating a
   const queryOrganizations = vi.spyOn(organizationApi, 'queryOrganizations').mockResolvedValue(emptyPage);
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue([]);
   vi.spyOn(organizationApi, 'createOrganization').mockResolvedValue({
-    ...createEmptyOrgWriteDataFn(),
+    ...createEmptyOrgFormDataFn(),
     name: '新组织',
     organizationId: 7,
     ancestors: '',
@@ -71,7 +71,6 @@ it('clears the shared filter draft and refreshes the first page after creating a
     updateBy: '',
     createTime: '',
     updateTime: '',
-    children: [],
   });
   render(organizationView());
 

@@ -6,12 +6,12 @@
 import { Modal } from '@components/basic/Modal';
 import { HrsButton } from '@components/basic/HrsButton';
 import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
-import type { OrganizationNodeDef } from '../../../../types/systemOrganization';
+import type { OrganizationTreeItemDef } from '../../../../types/systemOrganization';
 import { organizationErrorMessage } from '../config/orgMsgMapper';
 
 interface OrgDeleteDialogProps {
   /** 待删除的组织节点 */
-  orgDeleteDialogData: OrganizationNodeDef;
+  orgDeleteDialogData: OrganizationTreeItemDef;
   /** 删除进行中：禁用取消按钮、确认按钮显示加载态、弹窗不可点遮罩关闭 */
   isOrgDeletingState: boolean;
   /** 服务端返回的删除错误，在弹窗内展示 */

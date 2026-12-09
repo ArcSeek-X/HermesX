@@ -1,7 +1,17 @@
-/** 组织管理 API 契约：字段命名与后端 organization_id 等主键一一对应。 */
+/**
+ * 组织管理 API 契约：字段命名与后端 organization_id 等主键一一对应。
+ *
+ * 三个类型是同一条组织记录的三种呈现形态，按字段范围逐层收窄：
+ * - OrganizationFormDef：表单草稿与新增/编辑请求体，只有用户可写的 13 个字段；
+ * - OrganizationDetailDef：后端返回的一条完整记录，写入字段 + 主键/层级/审计字段，不含 children；
+ * - OrganizationTreeItemDef：树节点，在完整记录上追加递归 children。
+ *
+ * 后端的写接口拒绝未知字段（organizationId、ancestors、children、审计人或时间），
+ * 因此请求体不能用 Detail 或 TreeItem，只能用 Form。
+ */
 
 /** 新增/编辑组织时提交的字段；organizationId 由后端生成，不在写入字段中。 */
-export interface OrganizationWriteDef {
+export interface OrganizationFormDef {
   /** 父组织主键，0 表示顶级组织 */
   parentId: number;
   /** 组织名称，必填 */
@@ -30,8 +40,8 @@ export interface OrganizationWriteDef {
   enterpriseId: number | null;
 }
 
-/** 组织节点：写入字段 + 后端返回的审计字段与子节点树。 */
-export interface OrganizationNodeDef extends OrganizationWriteDef {
+/** 一条完整组织记录：表单字段 + 后端生成的主键、层级与审计字段；不含子节点。 */
+export interface OrganizationDetailDef extends OrganizationFormDef {
   /** 组织主键（organization_id） */
   organizationId: number;
   /** 祖先 ID 路径，逗号分隔，由后端计算；根节点为空串 */
@@ -44,8 +54,12 @@ export interface OrganizationNodeDef extends OrganizationWriteDef {
   createTime: string;
   /** 最后更新时间 */
   updateTime: string;
+}
+
+/** 组织树节点：在完整记录上追加子组织，叶子节点 children 为空数组。 */
+export interface OrganizationTreeItemDef extends OrganizationDetailDef {
   /** 子组织列表，叶子节点为空数组 */
-  children: OrganizationNodeDef[];
+  children: OrganizationTreeItemDef[];
 }
 
 /** 组织列表筛选条件：按字段 + 比较方式 + 值描述，对应后端 filterList。 */
@@ -58,6 +72,15 @@ export type OrganizationFilterDef =
 /** 组织分页查询条件；pageNum 从 1 开始，filterList 为筛选条件数组。 */
 export interface OrganizationQueryDef { pageNum: number; pageSize: number; filterList: OrganizationFilterDef[] }
 /** 组织分页结果：list 为当前页根节点树，total/pages 为全量统计。 */
-export interface OrganizationPageDef { list: OrganizationNodeDef[]; total: number; pages: number; pageNum: number; pageSize: number }
-/** 组织编辑弹窗入参：organizationId 为 null 表示新增；auditDetails 为详情里取到的审计字段。 */
-export interface OrganizationEditorDef { organizationId: number | null; initialFields: OrganizationWriteDef; parentCandidates: OrganizationNodeDef[]; auditDetails?: OrganizationNodeDef }
+export interface OrganizationPageDef { list: OrganizationTreeItemDef[]; total: number; pages: number; pageNum: number; pageSize: number }
+/** 组织编辑弹窗入参：organizationId 为 null 表示新增；auditDetails 为详情接口取到的完整记录。 */
+export interface OrganizationEditorDef {
+  /** 待编辑组织主键；null 表示新增 */
+  organizationId: number | null;
+  /** 表单初始草稿，只含可写字段 */
+  initialFields: OrganizationFormDef;
+  /** 父节点候选完整树，用于上级组织下拉 */
+  parentCandidates: OrganizationTreeItemDef[];
+  /** 详情接口返回的完整记录，用于展示审计信息；新增时为 undefined */
+  auditDetails?: OrganizationDetailDef;
+}

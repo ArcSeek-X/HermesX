@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyOrgWriteDataFn, buildOrgParentOptionDataFn, countOrgNodesFn, findOrgNodeFn } from '../utils/organizationTree';
-import type { OrganizationNodeDef } from '@/types/systemOrganization';
+import { createEmptyOrgFormDataFn, buildOrgParentOptionDataFn, countOrgNodesFn, findOrgNodeFn } from '../utils/organizationTree';
+import type { OrganizationTreeItemDef } from '@/types/systemOrganization';
 
-function organization(organizationId: number, enterpriseId: number | null, children: OrganizationNodeDef[] = []): OrganizationNodeDef {
-  return { ...createEmptyOrgWriteDataFn(), organizationId, enterpriseId, children, name: `组织${organizationId}`, ancestors: '', createBy: 'manager', updateBy: 'manager', createTime: '', updateTime: '' };
+function organization(organizationId: number, enterpriseId: number | null, children: OrganizationTreeItemDef[] = []): OrganizationTreeItemDef {
+  return { ...createEmptyOrgFormDataFn(), organizationId, enterpriseId, children, name: `组织${organizationId}`, ancestors: '', createBy: 'manager', updateBy: 'manager', createTime: '', updateTime: '' };
 }
 describe('organization tree derivations', () => {
   it('counts roots and descendants and finds parent nodes by id', () => {

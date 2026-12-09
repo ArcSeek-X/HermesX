@@ -13,7 +13,7 @@ import { HrsTextArea } from '@components/basic/HrsTextArea';
 import { Switch } from '@components/basic/Switch';
 import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
 import type { UiTextKey } from '../../../../i18n/uiText-zh';
-import type { OrganizationEditorDef, OrganizationWriteDef } from '../../../../types/systemOrganization';
+import type { OrganizationEditorDef, OrganizationFormDef } from '../../../../types/systemOrganization';
 import { findOrgNodeFn, buildOrgParentOptionDataFn } from '../utils/organizationTree';
 import { formatDateTime } from '../../../../utils/format';
 import { organizationErrorMessage } from '../config/orgMsgMapper';
@@ -28,7 +28,7 @@ interface OrgEditorDialogProps {
   /** 输入：服务端返回的操作错误，在表单顶部展示 */
   organizationActionError: unknown;
   /** 输出：提交写入字段，由页面 hook 决定走新增还是编辑 */
-  onSaveOrganization: (organizationFields: OrganizationWriteDef) => void;
+  onSaveOrganization: (organizationFields: OrganizationFormDef) => void;
   /** 输出：关闭弹窗（保存成功或放弃修改） */
   onCloseOrgEditorDialog: () => void;
 }

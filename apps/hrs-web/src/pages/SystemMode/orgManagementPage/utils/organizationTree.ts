@@ -7,7 +7,7 @@
  * - 写入字段与节点字段严格分离，审计字段与 children 不进入保存请求体。
  */
 
-import type { OrganizationNodeDef, OrganizationWriteDef } from '@/types/systemOrganization';
+import type { OrganizationDetailDef, OrganizationFormDef, OrganizationTreeItemDef } from '@/types/systemOrganization';
 
 /** 父节点选项：value 对齐 HrsSelectOptionDef.value（选项值），label 为完整层级路径。 */
 export type OrgParentOptionDef = { value: string; label: string };
@@ -18,7 +18,7 @@ export type OrgParentOptionDef = { value: string; label: string };
  *
  * @returns 每次调用独立生成的组织表单初始字段
  */
-export const createEmptyOrgWriteDataFn = (): OrganizationWriteDef => ({
+export const createEmptyOrgFormDataFn = (): OrganizationFormDef => ({
   parentId: 0,
   name: '',
   shortName: null,
@@ -39,9 +39,9 @@ export const createEmptyOrgWriteDataFn = (): OrganizationWriteDef => ({
  *
  * @param orgNodesData - 要查找的组织树或子树的节点列表
  * @param orgIdCode - 目标组织的主键
- * @returns 匹配的组织节点，未找到时返回 undefined
+ * @returns 匹配的组织树节点，未找到时返回 undefined
  */
-export function findOrgNodeFn(orgNodesData: OrganizationNodeDef[], orgIdCode: number): OrganizationNodeDef | undefined {
+export function findOrgNodeFn(orgNodesData: OrganizationTreeItemDef[], orgIdCode: number): OrganizationTreeItemDef | undefined {
   for (const orgNodeData of orgNodesData) {
     if (orgNodeData.organizationId === orgIdCode) return orgNodeData;
     const orgChildData = findOrgNodeFn(orgNodeData.children, orgIdCode);
@@ -55,7 +55,7 @@ export function findOrgNodeFn(orgNodesData: OrganizationNodeDef[], orgIdCode: nu
  * @param orgNodesData - 要统计的组织树或子树的节点列表
  * @returns 节点总数，空列表返回 0
  */
-export function countOrgNodesFn(orgNodesData: OrganizationNodeDef[]): number {
+export function countOrgNodesFn(orgNodesData: OrganizationTreeItemDef[]): number {
   let orgNodeCount = orgNodesData.length;
   for (const orgNodeData of orgNodesData) {
     orgNodeCount += countOrgNodesFn(orgNodeData.children);
@@ -64,27 +64,27 @@ export function countOrgNodesFn(orgNodesData: OrganizationNodeDef[]): number {
 }
 
 /**
- * 从节点提取写入字段，只保留 OrganizationWriteDef 声明的字段。
- * organizationId、审计字段与 children 属于只读数据，不能回填到保存请求体。
+ * 从完整记录提取表单字段，只保留 OrganizationFormDef 声明的字段。
+ * organizationId、审计字段都属于只读数据，不能回填到保存请求体。
  *
- * @param orgNodeData - 详情接口返回的组织节点
- * @returns 可直接提交的新增/编辑字段
+ * @param orgDetailData - 详情接口返回的完整组织记录
+ * @returns 可直接提交的新增/编辑表单字段
  */
-export function buildOrgWriteDataFn(orgNodeData: OrganizationNodeDef): OrganizationWriteDef {
+export function buildOrgFormDataFn(orgDetailData: OrganizationDetailDef): OrganizationFormDef {
   return {
-    parentId: orgNodeData.parentId,
-    name: orgNodeData.name,
-    shortName: orgNodeData.shortName,
-    code: orgNodeData.code,
-    email: orgNodeData.email,
-    phone: orgNodeData.phone,
-    leader: orgNodeData.leader,
-    nature: orgNodeData.nature,
-    type: orgNodeData.type,
-    remark: orgNodeData.remark,
-    sort: orgNodeData.sort,
-    status: orgNodeData.status,
-    enterpriseId: orgNodeData.enterpriseId,
+    parentId: orgDetailData.parentId,
+    name: orgDetailData.name,
+    shortName: orgDetailData.shortName,
+    code: orgDetailData.code,
+    email: orgDetailData.email,
+    phone: orgDetailData.phone,
+    leader: orgDetailData.leader,
+    nature: orgDetailData.nature,
+    type: orgDetailData.type,
+    remark: orgDetailData.remark,
+    sort: orgDetailData.sort,
+    status: orgDetailData.status,
+    enterpriseId: orgDetailData.enterpriseId,
   };
 }
 
@@ -102,7 +102,7 @@ export function buildOrgWriteDataFn(orgNodeData: OrganizationNodeDef): Organizat
  * @returns 供 HrsSelect 消费的父节点选项数组
  */
 export function buildOrgParentOptionDataFn(
-  orgRootNodesData: OrganizationNodeDef[],
+  orgRootNodesData: OrganizationTreeItemDef[],
   editingOrgId: number | null,
   enterpriseId: number | null,
 ): OrgParentOptionDef[] {
@@ -111,10 +111,10 @@ export function buildOrgParentOptionDataFn(
   /**
    * 遍历当前层，将可选节点及其完整层级路径加入候选列表。
    *
-   * @param orgNodesData - 当前层待遍历的组织节点
+   * @param orgNodesData - 当前层待遍历的组织树节点
    * @param orgParentNames - 从根组织到当前层父节点的名称路径
    */
-  function collectOrgParentOptions(orgNodesData: OrganizationNodeDef[], orgParentNames: string[]): void {
+  function collectOrgParentOptions(orgNodesData: OrganizationTreeItemDef[], orgParentNames: string[]): void {
     for (const orgNodeData of orgNodesData) {
       if (orgNodeData.organizationId === editingOrgId) continue;
       const orgPathNames = [...orgParentNames, orgNodeData.name];

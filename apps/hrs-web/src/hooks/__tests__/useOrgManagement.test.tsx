@@ -2,21 +2,27 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useOrgManagement } from '../useOrgManagement';
 import { organizationApi } from '@/api/system/organization';
-import { createEmptyOrgWriteDataFn } from '@/pages/SystemMode/orgManagementPage/utils/organizationTree';
-import type { OrganizationNodeDef, OrganizationPageDef } from '@/types/systemOrganization';
+import { createEmptyOrgFormDataFn } from '@/pages/SystemMode/orgManagementPage/utils/organizationTree';
+import type { OrganizationDetailDef, OrganizationPageDef, OrganizationTreeItemDef } from '@/types/systemOrganization';
 
 vi.mock('@/api/system/organization', () => ({ organizationApi: { queryOrganizations: vi.fn(), getParentCandidates: vi.fn(), getOrganization: vi.fn(),
   createOrganization: vi.fn(), editOrganization: vi.fn(), deleteOrganization: vi.fn() }, OrganizationApiError: class extends Error {} }));
-const organizationFixture = (): OrganizationNodeDef => ({ ...createEmptyOrgWriteDataFn(), organizationId: 7, name: '总部', ancestors: '',
+const organizationFixture = (): OrganizationTreeItemDef => ({ ...createEmptyOrgFormDataFn(), organizationId: 7, name: '总部', ancestors: '',
   createBy: 'manager', updateBy: 'manager', createTime: '2026-11-24 00:00:00', updateTime: '2026-11-24 00:00:00', children: [] });
+/** 详情接口只返回完整记录，不含 children。 */
+const organizationDetailFixture = (): OrganizationDetailDef => {
+  const organizationDetailData: Record<string, unknown> = { ...organizationFixture() };
+  delete organizationDetailData.children;
+  return organizationDetailData as unknown as OrganizationDetailDef;
+};
 const orgTableData = (): OrganizationPageDef => ({ list: [organizationFixture()], total: 1, pages: 1, pageNum: 1, pageSize: 10 });
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(fulfill => { resolve = fulfill; }); return { promise, resolve }; }
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(organizationApi.queryOrganizations).mockResolvedValue(orgTableData());
   vi.mocked(organizationApi.getParentCandidates).mockResolvedValue([organizationFixture()]);
-  vi.mocked(organizationApi.getOrganization).mockResolvedValue(organizationFixture());
-  vi.mocked(organizationApi.createOrganization).mockResolvedValue(organizationFixture());
+  vi.mocked(organizationApi.getOrganization).mockResolvedValue(organizationDetailFixture());
+  vi.mocked(organizationApi.createOrganization).mockResolvedValue(organizationDetailFixture());
 });
 
 describe('organization page lifecycle', () => {
@@ -40,7 +46,7 @@ describe('organization page lifecycle', () => {
   });
 
   it('loads editor details while parent candidates are still pending', async () => {
-    const parentCandidates = deferred<OrganizationNodeDef[]>();
+    const parentCandidates = deferred<OrganizationTreeItemDef[]>();
     const organization = organizationFixture();
     vi.mocked(organizationApi.getParentCandidates).mockReturnValueOnce(parentCandidates.promise);
     const { result } = renderHook(useOrgManagement);
@@ -56,7 +62,7 @@ describe('organization page lifecycle', () => {
   });
 
   it('uses full candidate/detail data for edits and keeps drafts after a write failure', async () => {
-    const existingOrganization = { ...organizationFixture(), nature: 'existing-nature', type: 'existing-type', remark: '不能丢失' };
+    const existingOrganization = { ...organizationDetailFixture(), nature: 'existing-nature', type: 'existing-type', remark: '不能丢失' };
     vi.mocked(organizationApi.getOrganization).mockResolvedValue(existingOrganization);
     const { result } = renderHook(useOrgManagement);
     await waitFor(() => expect(result.current.orgTableData.total).toBe(1));
@@ -70,12 +76,12 @@ describe('organization page lifecycle', () => {
   });
 
   it('locks duplicate saves and distinguishes a successful write from failed refresh', async () => {
-    const pendingSave = deferred<OrganizationNodeDef>();
+    const pendingSave = deferred<OrganizationDetailDef>();
     vi.mocked(organizationApi.createOrganization).mockReturnValue(pendingSave.promise);
     const { result } = renderHook(useOrgManagement);
     await waitFor(() => expect(result.current.orgTableData.total).toBe(1));
     await act(async () => result.current.openOrgEditorDialogFn());
-    act(() => { void result.current.submitOrgFormFn({ ...createEmptyOrgWriteDataFn(), name: '新组织' }); void result.current.submitOrgFormFn({ ...createEmptyOrgWriteDataFn(), name: '新组织' }); });
+    act(() => { void result.current.submitOrgFormFn({ ...createEmptyOrgFormDataFn(), name: '新组织' }); void result.current.submitOrgFormFn({ ...createEmptyOrgFormDataFn(), name: '新组织' }); });
     expect(organizationApi.createOrganization).toHaveBeenCalledTimes(1);
     vi.mocked(organizationApi.queryOrganizations).mockRejectedValue(new Error('refresh failed'));
     await act(async () => pendingSave.resolve(organizationFixture()));

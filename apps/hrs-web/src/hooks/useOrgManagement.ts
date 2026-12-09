@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { organizationApi, OrganizationApiError } from '../api/system/organization';
-import type { OrganizationEditorDef, OrganizationFilterDef, OrganizationNodeDef, OrganizationPageDef, OrganizationQueryDef, OrganizationWriteDef } from '../types/systemOrganization';
-import { createEmptyOrgWriteDataFn, findOrgNodeFn, buildOrgWriteDataFn } from '../pages/SystemMode/orgManagementPage/utils/organizationTree';
+import type {
+  OrganizationEditorDef,
+  OrganizationFilterDef,
+  OrganizationFormDef,
+  OrganizationPageDef,
+  OrganizationQueryDef,
+  OrganizationTreeItemDef,
+} from '../types/systemOrganization';
+import { createEmptyOrgFormDataFn, findOrgNodeFn, buildOrgFormDataFn } from '../pages/SystemMode/orgManagementPage/utils/organizationTree';
 
 /** 写操作后的页面提示：三种成功态，以及写成功但列表刷新失败的两态。 */
 type OrganizationFeedback = 'created' | 'updated' | 'deleted' | 'savedRefreshFailed' | 'deletedRefreshFailed' | null;
@@ -35,7 +42,7 @@ export function useOrgManagement() {
   /** 编辑弹窗入参；null 表示未打开。 */
   const [orgEditorDialogData, setOrganizationEditor] = useState<OrganizationEditorDef | null>(null);
   /** 删除确认框的目标组织；null 表示未打开。 */
-  const [orgDeleteDialogData, setOrganizationToDelete] = useState<OrganizationNodeDef | null>(null);
+  const [orgDeleteDialogData, setOrganizationToDelete] = useState<OrganizationTreeItemDef | null>(null);
   /** 弹窗准备阶段（拉取父候选树与详情）的加载态。 */
   const [isOrgPreparingEditorState, setIsPreparingOrganizationEditor] = useState(false);
   /** 保存中的加载态，用于禁用提交按钮。 */
@@ -119,7 +126,7 @@ export function useOrgManagement() {
   /**
    * 编辑时并行读取父组织候选和最新详情；新建子组织从完整树继承父级 enterpriseId。
    */
-  async function openOrgEditorDialogFn(organizationTarget?: OrganizationNodeDef, isChildCreation = false) {
+  async function openOrgEditorDialogFn(organizationTarget?: OrganizationTreeItemDef, isChildCreation = false) {
     const editorGeneration = ++editorGenerationRef.current;
     setIsPreparingOrganizationEditor(true);
     setOrganizationActionError(null);
@@ -133,7 +140,7 @@ export function useOrgManagement() {
       ]);
       // 弹窗已关闭或又被重新打开：丢弃本次结果。
       if (!isPageMountedRef.current || editorGeneration !== editorGenerationRef.current) return;
-      const initialFields = latestOrganization ? buildOrgWriteDataFn(latestOrganization) : createEmptyOrgWriteDataFn();
+      const initialFields = latestOrganization ? buildOrgFormDataFn(latestOrganization) : createEmptyOrgFormDataFn();
       if (organizationTarget && isChildCreation) {
         const currentParent = findOrgNodeFn(parentCandidates, organizationTarget.organizationId);
         if (!currentParent) throw new OrganizationApiError('ORGANIZATION_NOT_FOUND', 'Parent unavailable');
@@ -161,7 +168,7 @@ export function useOrgManagement() {
    * 提交新增/编辑。写失败时保留弹窗和草稿供用户直接重试；
    * 写成功后清空筛选、刷新第一页，并区分「写入成功」与「刷新失败」。
    */
-  async function submitOrgFormFn(organizationFields: OrganizationWriteDef) {
+  async function submitOrgFormFn(organizationFields: OrganizationFormDef) {
     if (!orgEditorDialogData || mutationInFlightRef.current) return;
     mutationInFlightRef.current = true;
     setIsSavingOrganization(true);
@@ -191,7 +198,7 @@ export function useOrgManagement() {
   }
 
   /** 打开删除确认框。 */
-  function openOrgDeletionFn(organization: OrganizationNodeDef) {
+  function openOrgDeletionFn(organization: OrganizationTreeItemDef) {
     setOrganizationActionError(null);
     setOrganizationToDelete(organization);
   }

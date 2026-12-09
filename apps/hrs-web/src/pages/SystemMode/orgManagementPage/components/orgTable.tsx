@@ -11,7 +11,7 @@ import { Chip } from '@components/basic/Chip';
 import { HrsButton } from '@components/basic/HrsButton';
 import { Tooltip } from '@components/basic/Tooltip';
 import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
-import type { OrganizationNodeDef, OrganizationPageDef } from '../../../../types/systemOrganization';
+import type { OrganizationTreeItemDef, OrganizationPageDef } from '../../../../types/systemOrganization';
 import { countOrgNodesFn } from '../utils/organizationTree';
 
 interface OrgTableProps {
@@ -20,11 +20,11 @@ interface OrgTableProps {
   /** 分页页码变化回调 */
   onPageChange: (organizationPageNum: number) => void;
   /** 新增子组织 */
-  onAddChild: (organization: OrganizationNodeDef) => void;
+  onAddChild: (organization: OrganizationTreeItemDef) => void;
   /** 编辑组织 */
-  onEditOrganization: (organization: OrganizationNodeDef) => void;
+  onEditOrganization: (organization: OrganizationTreeItemDef) => void;
   /** 删除组织 */
-  onDeleteOrganization: (organization: OrganizationNodeDef) => void;
+  onDeleteOrganization: (organization: OrganizationTreeItemDef) => void;
   /** 查询进行中 */
   isOrgFetchingState: boolean;
   /** 增删改进行中，禁用行内操作按钮 */
@@ -48,7 +48,7 @@ export function OrgTable(props: OrgTableProps) {
     fieldName: 'code' | 'nature' | 'type' | 'leader' | 'phone' | 'email',
     title: string,
     width: number,
-  ): TableColumnDef<OrganizationNodeDef> => ({
+  ): TableColumnDef<OrganizationTreeItemDef> => ({
     key: fieldName,
     title,
     minWidth: width,
@@ -60,7 +60,7 @@ export function OrgTable(props: OrgTableProps) {
     ),
   });
 
-  const columns: TableColumnDef<OrganizationNodeDef>[] = [
+  const columns: TableColumnDef<OrganizationTreeItemDef>[] = [
     {
       key: 'name',
       title: t('orgManagement.field.name'),

@@ -2,14 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AxiosError, AxiosHeaders, type AxiosAdapter } from 'axios';
 import apiClient, { clearAllApiCache } from '@/api';
 import { organizationApi } from '@/api/system/organization';
-import { createEmptyOrgWriteDataFn } from '@/pages/SystemMode/orgManagementPage/utils/organizationTree';
+import { createEmptyOrgFormDataFn } from '@/pages/SystemMode/orgManagementPage/utils/organizationTree';
 
 vi.mock('@/components/basic/Toast/Toast', () => ({ showToast: { danger: vi.fn() } }));
 const originalAdapter = apiClient.defaults.adapter;
 const adapter = vi.fn<AxiosAdapter>();
 const organizationQuery = { pageNum: 1, pageSize: 10, filterList: [] };
-const organizationFixture = () => ({ ...createEmptyOrgWriteDataFn(), organizationId: 7, name: '总部', ancestors: '',
+const organizationFixture = () => ({ ...createEmptyOrgFormDataFn(), organizationId: 7, name: '总部', ancestors: '',
   createBy: 'manager', updateBy: 'manager', createTime: '2026-11-24 00:00:00', updateTime: '2026-11-24 00:00:00', children: [] });
+
 let responseBody: unknown;
 const wrapResult = (resultData: unknown) => ({ resultCode: '200', resultMsg: '操作成功。', resultData });
 
@@ -39,7 +40,7 @@ describe('organization common response contract', () => {
 
   it('keeps edit/delete identifiers in JSON, and validates the delete result', async () => {
     responseBody = wrapResult(organizationFixture());
-    await organizationApi.editOrganization(7, { ...createEmptyOrgWriteDataFn(), name: '总部' });
+    await organizationApi.editOrganization(7, { ...createEmptyOrgFormDataFn(), name: '总部' });
     expect(adapter.mock.calls[0][0].url).toBe('/api/system/organization/edit-organization');
     expect(JSON.parse(adapter.mock.calls[0][0].data).organizationId).toBe(7);
     responseBody = wrapResult(true); await organizationApi.deleteOrganization(7);
@@ -47,6 +48,24 @@ describe('organization common response contract', () => {
     expect(JSON.parse(adapter.mock.calls[1][0].data)).toEqual({ organizationId: 7 });
     responseBody = wrapResult(null);
     await expect(organizationApi.deleteOrganization(7)).rejects.toMatchObject({ resultCode: 'INVALID_RESPONSE' });
+  });
+
+  it('returns detail records without children and ignores their payload', async () => {
+    responseBody = wrapResult(organizationFixture());
+    expect(await organizationApi.getOrganization(7)).not.toHaveProperty('children');
+
+    // 详情只描述一条记录：children 里的脏数据不参与校验，也不影响详情返回。
+    responseBody = wrapResult({ ...organizationFixture(), children: [{ organizationId: 'broken', parentId: null }] });
+    const orgDetailData = await organizationApi.getOrganization(7);
+    expect(orgDetailData.organizationId).toBe(7);
+    expect(orgDetailData).not.toHaveProperty('children');
+  });
+
+  it('still rejects a detail response missing required audit fields', async () => {
+    const orgDetailWithoutCreateTime: Record<string, unknown> = { ...organizationFixture() };
+    delete orgDetailWithoutCreateTime.createTime;
+    responseBody = wrapResult(orgDetailWithoutCreateTime);
+    await expect(organizationApi.getOrganization(7)).rejects.toMatchObject({ resultCode: 'INVALID_RESPONSE' });
   });
 
   it('rejects malformed pagination, duplicate nodes and broken parent links', async () => {
