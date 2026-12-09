@@ -107,6 +107,8 @@ export function DictSearchExample() {
 | `switch` | `HrsSwitch` | `EQUAL` | 自定义值或 `true` / `false` | 可选 `label` / `activeValue` / `inactiveValue` / `value`；未操作不输出 |
 | `countryMarketSelect`，单选 | `CountryMarketSelect` | `EQUAL` | 单个 `countryMarketId` 字符串 | 必填 `option`；`selectionMode` 默认 `single`；可选 `groupBy` |
 | `countryMarketSelect`，多选 | `CountryMarketSelect` | `IN` | `countryMarketId` 字符串数组 | 必填 `option`；`selectionMode: "multiple"`；可选 `groupBy` |
+| `organizationSelectTree`，单选 | `OrgSelectTree` | `EQUAL` | 组织主键，数字 | 无需 `option`；`selectionMode` 默认 `single` |
+| `organizationSelectTree`，多选 | `OrgSelectTree` | `IN` | 组织主键数组 | 无需 `option`；`selectionMode: "multiple"` |
 | `stockSearch` | `StockSearch` | `EQUAL` | 候选股票的显示代码，如 `600519`，或手工输入的字符串 | 无专用配置 |
 
 股票搜索支持按名称或代码找候选。选中候选后，输入框显示股票名称和规范代码，筛选条件使用股票的显示代码。股票框内的回车用于确认候选，点击查询提交整组条件。清空股票框或重置表单后，股票字段从 `filterList` 移除。
@@ -125,6 +127,8 @@ export function DictSearchExample() {
 | 国家/市场 `groupBy` | `"A-Z"` 或 `"flattening"`，底层默认 `"A-Z"` | 按名称拼音首字母分组或平铺 |
 
 普通下拉、国家/市场下拉不提供数量上下限参数。只传类型定义中支持的配置，组件不会将任意 JSON 属性透传为控件 Props。
+
+`organizationSelectTree` 沿用 `OrgSelectTree` 的组织树弹层，**不需要也不接受 `option`**：组织数据由组件通过组织接口自行加载。单选的 `fieldValue` 是数字主键，多选是数字主键数组；控件宽度由筛选器单项容器控制，组件内部按 `fullWidth` 铺满。
 
 ### 3.3 普通选项与国家/市场选项
 
@@ -249,7 +253,7 @@ checkbox/radio 不重复渲染字段标题，选项 `label` 仍显示在选项�
 
 | 项目 | 当前行为 |
 | --- | --- |
-| 默认控件宽度 | text、select、countryMarketSelect、numberField、datetime 均为 `200px`；datetimeRange 建议配置 320px |
+| 默认控件宽度 | text、select、countryMarketSelect、organizationSelectTree、numberField、datetime 均为 `200px`；datetimeRange 建议配置 320px |
 | checkbox/radio | 默认按内容宽度排布；可用 `width` 指定 px 宽度 |
 | 排列方式 | 根据实际容器宽度与控件尺寸换行，不使用固定列数 |
 | 初始状态 | 只展示首行；按钮位于右侧，首行存在标题时向下对齐控件 |
@@ -287,6 +291,6 @@ Demo 地址：[SearchConditions 组件示例](http://localhost:1022/docs/compone
 | `src/pages/DocsPage/Components/Docs_searchConditions.data.ts` | 两个案例的集中配置源，同时驱动控件渲染与输入 JSON 展示 |
 | `src/pages/DocsPage/Components/__tests__/Docs_searchConditions.test.tsx` | 验证示例字段、实时条件与提交条件的联动 |
 
-主案例顺序：股票代码 → 分析评分 → 分析日期（datetime）→ 报告时间（datetime）→ 报告日期范围（datetimeRange，320px）→ 报告状态 → 分析维度 → 主要国家/市场 → 关注国家/市场 → 所属企业（禁用）→ 证券类型（checkbox 多选组）→ 报告来源（radio）。radio 独立案例包含两组条件：报告来源为字符串 value（含全部与禁用项），报告状态为数字 value（含 0）。checkbox 与 radio 放在主案例末尾属于 Demo 的配置顺序，公共组件不会自动重排。
+主案例顺序：股票代码 → 分析评分 → 分析日期（datetime）→ 报告时间（datetime）→ 报告日期范围（datetimeRange，320px）→ 报告状态 → 分析维度 → 主要国家/市场 → 关注国家/市场 → 负责组织（organizationSelectTree 单选）→ 归属部门（organizationSelectTree 多选）→ 证券类型（checkbox 多选组）→ 报告来源（radio）。radio 独立案例包含两组条件：报告来源为字符串 value（含全部与禁用项），报告状态为数字 value（含 0）。checkbox 与 radio 放在主案例末尾属于 Demo 的配置顺序，公共组件不会自动重排。
 
 当前不支持原生 `number`、页面指定 `comparison`、自定义控件渲染或任意控件属性透传。输入字段统一为 `formType`、`fieldLabel`、`disabled`、`option`，不使用旧的 `controlType`、字段 `label` / `isDisabled`、`optionsData` 或 `checkboxGroup`。选项自身的文案字段仍叫 `label`；外层整体禁用属性仍叫 `isDisabledState`，底层控件的原生属性名称保持各自约定。

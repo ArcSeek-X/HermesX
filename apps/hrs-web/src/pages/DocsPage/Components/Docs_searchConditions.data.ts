@@ -31,7 +31,14 @@ export const buildSearchDemoConditions = (countryOptions: CountryMarketOptionDef
     formType: 'countryMarketSelect', selectionMode: 'single', groupBy: 'flattening',
     option: countryOptions.filter(country => WATCHED_COUNTRY_IDS.has(country.countryMarketId)),
   },
-  { fieldName: 'enterpriseId', fieldLabel: '所属企业', placeholder: '由当前登录身份确定', formType: 'text', disabled: true },
+  {
+    fieldName: 'ownerOrgId', fieldLabel: '负责组织', placeholder: '请选择负责组织',
+    formType: 'organizationSelectTree',
+  },
+  {
+    fieldName: 'departmentOrgIds', fieldLabel: '归属部门', placeholder: '请选择归属部门',
+    formType: 'organizationSelectTree', selectionMode: 'multiple',
+  },
   {
     fieldName: 'securityTypes', fieldLabel: '证券类型（最多2项）', formType: 'checkbox', max: 2, option: [
       { value: 'stock', label: '股票' }, { value: 'etf', label: 'ETF' }, { value: 'index', label: '指数' },

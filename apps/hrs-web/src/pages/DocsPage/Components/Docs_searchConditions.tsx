@@ -66,7 +66,7 @@ export default function DocsSearchConditionsPage() {
           </div>
         )}
       />
-      <DocsSection title="分析报告筛选联动案例" description="可按股票、国家/市场、分析评分、报告日期与状态等条件筛选。股票搜索框内按回车确认候选，点击查询提交筛选条件。">
+      <DocsSection title="分析报告筛选联动案例" description="可按股票、国家/市场、分析评分、报告日期与状态、负责组织等条件筛选。组织树控件自行加载组织数据，单选输出主键、多选输出主键数组；股票搜索框内按回车确认候选，点击查询提交筛选条件。">
         {(isFetchingCountries || countriesError || countriesDegraded) && (
           <p role="status" className="mb-2 text-xs text-foreground-dim">
             {isFetchingCountries ? '正在加载国家字典…' : countriesError ?? '国家字典暂不完整，当前展示可用选项。'}

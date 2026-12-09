@@ -33,14 +33,31 @@ vi.mock('@/hooks/useStockIndex', () => {
   return { useStockIndex: () => ({ index, loading: false }) };
 });
 
-it('uses business-oriented fields and keeps live filters separate from submitted requests', async () => {
+// 组织树控件内部自行请求组织数据，demo 里固定一棵小树，避免访问真实接口。
+vi.mock('@/api/system/organization', () => ({
+  organizationApi: {
+    getParentCandidates: async () => [{
+      organizationId: 101, parentId: 0, name: '总部', shortName: null, code: null, email: null, phone: null,
+      leader: null, nature: null, type: null, remark: null, sort: 0, status: 1, enterpriseId: null,
+      ancestors: '', createBy: 'm', updateBy: 'm', createTime: '', updateTime: '',
+      children: [{
+        organizationId: 202, parentId: 101, name: '研发中心', shortName: null, code: null, email: null, phone: null,
+        leader: null, nature: null, type: null, remark: null, sort: 0, status: 1, enterpriseId: null,
+        ancestors: '', createBy: 'm', updateBy: 'm', createTime: '', updateTime: '', children: [],
+      }],
+    }],
+  },
+}));
+
+// 端到端覆盖全部控件与三种 JSON 预览，交互步骤较多，显式放宽单测超时。
+it('uses business-oriented fields and keeps live filters separate from submitted requests', { timeout: 20000 }, async () => {
   const searchDemoConditionsData = buildSearchDemoConditions(countryOptions);
   expect(searchDemoConditionsData.filter(field => field.formType === 'countryMarketSelect')).toMatchObject([
     { fieldLabel: '主要国家/市场', selectionMode: 'multiple', groupBy: 'A-Z', option: countryOptions },
     { fieldLabel: '关注国家/市场', selectionMode: 'single', groupBy: 'flattening', option: countryOptions.slice(0, 4) },
   ]);
   expect(new Set(searchDemoConditionsData.map(searchFieldData => searchFieldData.formType))).toEqual(new Set([
-    'text', 'textarea', 'stockSearch', 'numberField', 'datetime', 'datetimeRange', 'select', 'checkbox', 'radio', 'countryMarketSelect', 'switch',
+    'text', 'textarea', 'stockSearch', 'numberField', 'datetime', 'datetimeRange', 'select', 'checkbox', 'radio', 'countryMarketSelect', 'switch', 'organizationSelectTree',
   ]));
   expect(searchDemoConditionsData[0]).toMatchObject({ fieldName: 'keyword', fieldLabel: '关键字', formType: 'text' });
   expect(searchDemoConditionsData.some(searchFieldData => searchFieldData.fieldName === 'count')).toBe(false);
@@ -85,16 +102,27 @@ it('uses business-oriented fields and keeps live filters separate from submitted
   expect(searchSubmittedRegionData).toHaveTextContent(/"fieldName":\s*"reportRemark",\s*"comparison":\s*"LIKE",\s*"fieldValue":\s*"盈利预期"/);
 
   fireEvent.change(stockCodeInput, { target: { value: '茅台' } });
-  fireEvent.click(await screen.findByRole('option', { name: /贵州茅台/ }));
+  fireEvent.click(await screen.findByRole('option', { name: /贵州茅台/ }, { timeout: 5000 }));
   expect(stockCodeInput).toHaveValue('贵州茅台（600519.SH）');
   expect(searchDraftRegionData).toHaveTextContent(/"fieldValue":\s*"600519"/);
   expect(searchSubmittedRegionData).toHaveTextContent(/"fieldValue":\s*"AAPL"/);
   fireEvent.click(within(searchFilterRegionData).getByRole('button', { name: '查询' }));
   expect(searchSubmittedRegionData).toHaveTextContent(/"fieldValue":\s*"600519"/);
 
-  expect(screen.getByRole('textbox', { name: '所属企业' })).toBeDisabled();
+  // 「所属企业」已从 demo 配置中移除，不再渲染该控件。
+  expect(screen.queryByText('所属企业')).toBeNull();
+
   fireEvent.click(within(searchFilterRegionData).getByRole('button', { name: '重置' }));
   expect(stockCodeInput).toHaveValue('');
   expect(searchSubmittedRegionData).not.toHaveTextContent('600519');
   expect(searchDraftRegionData).not.toHaveTextContent('600519');
+
+  // 组织树：单选输出标量主键，多选输出主键数组，均以 comparison 自动推导。
+  fireEvent.click(within(searchFilterRegionData).getByRole('button', { name: '负责组织' }));
+  fireEvent.click(await screen.findByRole('row', { name: '研发中心' }, { timeout: 5000 }));
+  expect(searchDraftRegionData).toHaveTextContent(/"fieldName":\s*"ownerOrgId",\s*"comparison":\s*"EQUAL",\s*"fieldValue":\s*202/);
+
+  fireEvent.click(within(searchFilterRegionData).getByRole('button', { name: '归属部门' }));
+  fireEvent.click((await screen.findByRole('row', { name: '总部' }, { timeout: 5000 })).querySelector('input')!);
+  expect(searchDraftRegionData).toHaveTextContent(/"fieldName":\s*"departmentOrgIds",\s*"comparison":\s*"IN",\s*"fieldValue":\s*\[\s*101\s*\]/);
 });
