@@ -152,6 +152,8 @@ export const navZhHant = {
   'layout.nav.development.docsNumberField.description': 'NumberField 數字輸入組件演示與用法', // 數字輸入框導航項描述
   'layout.nav.development.docsCountryMarketSelect.title': '國家/市場選擇', // 國家/市場選擇組件文檔導航項
   'layout.nav.development.docsCountryMarketSelect.description': 'CountryMarketSelect 國家/市場單選與多選下拉組件演示與用法', // 國家市場選擇導航項描述
+  'layout.nav.development.docsOrgSelectTree.title': '組織樹多選', // 組織樹下拉多選組件文檔導航項
+  'layout.nav.development.docsOrgSelectTree.description': 'OrgSelectTree 組織樹下拉多選組件演示與用法', // 組織樹下拉多選導航項描述
   'layout.nav.development.docsChip.title': '標籤芯片', // 標籤芯片組件文檔導航項
   'layout.nav.development.docsChip.description': 'Chip 圓角膠囊標籤組件演示與用法', // 標籤芯片導航項描述
   'layout.nav.development.docsEmptyState.title': '空狀態', // 空狀態組件文檔導航項
