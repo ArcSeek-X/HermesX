@@ -24,6 +24,8 @@ function pinyinInitialOf(name: string): string {
 }
 
 export interface CountryMarketSelectProps {
+  /** 控件上方的可见标签，交由 HrsSelect 渲染。 */
+  label?: string;
   /** 控件可访问名称；筛选表单没有可见标签时使用。 */
   'aria-label'?: string;
   /** 可见字段标题的ID，供外部表单关联标题。 */
@@ -53,6 +55,7 @@ export interface CountryMarketSelectProps {
 export const CountryMarketSelect = memo(
   ({
     options,
+    label,
     isDisabled = false,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledBy,
@@ -124,6 +127,7 @@ export const CountryMarketSelect = memo(
 
     return (
       <HrsSelect
+        label={label}
         className={className}
         // ! 为 Tailwind v4 的 important 修饰符，压制 react-aria Popover 注入的 inline max-height
         popoverClassName={popoverClassName}

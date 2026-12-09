@@ -142,6 +142,13 @@ describe('StockSearch', () => {
     });
   });
 
+  it('uses its visible label as the search field name', () => {
+    render(<StockSearch label="证券" value="" onChange={mockOnChange} />);
+
+    expect(screen.getByRole('combobox', { name: '证券' })).toBeInTheDocument();
+    expect(screen.getByText('证券')).toHaveClass('form-field-label');
+  });
+
   it('renders the input element', () => {
     render(
       <StockSearch

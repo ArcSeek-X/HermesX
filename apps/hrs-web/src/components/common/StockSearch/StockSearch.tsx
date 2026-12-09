@@ -5,7 +5,7 @@
 
 import { Component, useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ErrorInfo, ReactNode } from 'react';
-import { SearchField } from '@heroui/react';
+import { Label, SearchField } from '@heroui/react';
 import { createPortal } from 'react-dom';
 import { useStockIndex } from '../../../hooks/useStockIndex';
 import { useStockAutocomplete } from '../../../hooks/useStockAutocomplete';
@@ -23,6 +23,8 @@ import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE } from '../../config
 const SUGGESTION_BLUR_CLOSE_DELAY_MS = 200;
 
 export interface StockSearchProps {
+  /** 搜索框上方的可见标签。 */
+  label?: ReactNode;
   ariaLabel?: string;
   ariaLabelledBy?: string;
   placeholder?: string;
@@ -59,6 +61,7 @@ class StockSearchBoundary extends Component<{ children: ReactNode }, { hasRender
 }
 
 function StockSearchInner({
+  label,
   ariaLabel,
   ariaLabelledBy,
   placeholder,
@@ -271,8 +274,8 @@ function StockSearchInner({
       <SearchField
         name="stock-search"
         value={visibleInputText}
-        aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : stockSearchPlaceholder)}
-        aria-labelledby={ariaLabelledBy}
+        aria-label={label ? undefined : ariaLabel ?? (ariaLabelledBy ? undefined : stockSearchPlaceholder)}
+        aria-labelledby={label ? undefined : ariaLabelledBy}
         // react-aria 的 ClearButton 走 onClear，不能只依赖 onChange('')，否则展示标签可能残留
         onClear={handleStockSearchClear}
         onChange={(raw: string) => {
@@ -286,6 +289,7 @@ function StockSearchInner({
           onChange(raw);
         }}
       >
+        {Boolean(label) && <Label className="mb-1 block form-field-label">{label}</Label>}
         <SearchField.Group
           ref={searchFieldGroupRef}
           className={cn(
@@ -293,6 +297,7 @@ function StockSearchInner({
             FORM_RADIUS_SIZE[size],
             'form-field-surface w-full flex items-center transition-all focus:outline-none',
             'disabled:cursor-not-allowed disabled:opacity-60',
+            Boolean(label) && 'relative',
             className,
           )}
         >
@@ -332,14 +337,13 @@ function StockSearchInner({
           {visibleInputText && isClearable && !isDisabled && (
             <SearchField.ClearButton aria-label={t('common.clear')} />
           )}
+          {isStockIndexLoading && (
+            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+              <div className="w-4 h-4 border-2 border-cyan/20 border-t-cyan rounded-full animate-spin" />
+            </div>
+          )}
         </SearchField.Group>
       </SearchField>
-
-      {isStockIndexLoading && (
-        <div className="absolute right-3 top-1/2 -translate-y-1/2">
-          <div className="w-4 h-4 border-2 border-cyan/20 border-t-cyan rounded-full animate-spin" />
-        </div>
-      )}
 
       {renderSuggestionDropdown()}
     </div>
