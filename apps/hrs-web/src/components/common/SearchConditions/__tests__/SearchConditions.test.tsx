@@ -383,3 +383,35 @@ it('renders optional field labels above controls without turning them into place
   expect(screen.getByRole('group', { name: '证券类型' })).toBeInTheDocument();
   expect(screen.getByRole('radiogroup', { name: '报告来源' })).toBeInTheDocument();
 });
+
+it('renders OrgSelectTree and emits organization ids for single and multiple modes', async () => {
+  const organizationApiModule = await import('@/api/system/organization');
+  const organizationNodeFixtureFn = (organizationId: number, name: string) => ({
+    organizationId, parentId: 0, name, shortName: null, code: null, email: null, phone: null,
+    leader: null, nature: null, type: null, remark: null, sort: 0, status: 1, enterpriseId: null,
+    ancestors: '', createBy: 'm', updateBy: 'm', createTime: '', updateTime: '', children: [],
+  });
+  vi.spyOn(organizationApiModule.organizationApi, 'getParentCandidates')
+    .mockResolvedValue([organizationNodeFixtureFn(101, '总部'), organizationNodeFixtureFn(202, '研发中心')] as never);
+
+  const onQueryFn = vi.fn();
+  const onChangeFn = vi.fn();
+  render(<SearchConditions onQueryFn={onQueryFn} onChangeFn={onChangeFn} conditionsData={[
+    { fieldName: 'ownerOrgId', fieldLabel: '负责组织', formType: 'organizationSelectTree' },
+    { fieldName: 'ownerOrgIds', fieldLabel: '归属组织', formType: 'organizationSelectTree', selectionMode: 'multiple' },
+  ]} />);
+
+  // 单选：选中后弹层自动收起，输出标量主键，comparison 为 EQUAL。
+  fireEvent.click(screen.getByRole('button', { name: '负责组织' }));
+  fireEvent.click(await screen.findByRole('row', { name: '研发中心' }));
+  expect(onChangeFn).toHaveBeenLastCalledWith([{ fieldName: 'ownerOrgId', comparison: 'EQUAL', fieldValue: 202 }]);
+
+  // 多选：勾选后主键数组以 IN 输出，且与单选项互不影响。
+  // 模态弹层打开时页面其余部分会被设为 aria-hidden，因此按变化回调断言而不是点查询按钮。
+  fireEvent.click(screen.getByRole('button', { name: '归属组织' }));
+  fireEvent.click((await screen.findByRole('row', { name: '总部' })).querySelector('input')!);
+  expect(onChangeFn).toHaveBeenLastCalledWith([
+    { fieldName: 'ownerOrgId', comparison: 'EQUAL', fieldValue: 202 },
+    { fieldName: 'ownerOrgIds', comparison: 'IN', fieldValue: [101] },
+  ]);
+});

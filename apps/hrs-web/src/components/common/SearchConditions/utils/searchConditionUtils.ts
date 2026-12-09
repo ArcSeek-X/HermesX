@@ -4,13 +4,15 @@
 import type { SearchConditionDef, SearchFilterDef, SearchValueDef, SearchOptionDef } from '../types';
 
 /**
- * 是否多选语义：复选组、多选下拉、多选国家/市场均为 IN。
+ * 是否多选语义：复选组、多选下拉、多选国家/市场、多选组织树均为 IN。
  * @param conditionData - 单个筛选项配置
  * @returns 属于多选语义时返回 true
  */
 function isMultipleSearchConditionFn(conditionData: SearchConditionDef): boolean {
   return (conditionData.formType === 'checkbox' && conditionData.option !== undefined)
-    || ((conditionData.formType === 'select' || conditionData.formType === 'countryMarketSelect')
+    || ((conditionData.formType === 'select'
+      || conditionData.formType === 'countryMarketSelect'
+      || conditionData.formType === 'organizationSelectTree')
       && conditionData.selectionMode === 'multiple');
 }
 
