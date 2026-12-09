@@ -13,6 +13,7 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 import { fileURLToPath } from 'node:url'
 import { createSystemDevProxy } from './scripts/systemDevProxy'
+import { createDevHmrErrorFilterPlugin } from './scripts/devHmrErrorFilter'
 
 const frontendDir = __dirname
 const repoRoot = path.resolve(frontendDir, '../..')
@@ -273,6 +274,8 @@ export default defineConfig(({ mode, command }) => {
   },
   plugins: [
     ...(systemDevProxy ? [systemDevProxy.plugin] : []),
+    // 仅开发期：过滤沙箱/工具链基础设施错误，避免它们以整页 overlay 的形式盖住页面。
+    createDevHmrErrorFilterPlugin(),
     staticPassthroughPlugin(),
     buildMetadataPlugin(),
     tailwindcss(),
