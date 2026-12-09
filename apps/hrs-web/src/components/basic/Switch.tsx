@@ -44,7 +44,7 @@ export const Switch: React.FC<SwitchProps> = ({
         className,
       )}
     >
-      {label && <span className="text-sm text-muted-text">{label}</span>}
+      {label && <span className="form-field-label">{label}</span>}
       {/* 开关本体：role=switch 供辅助技术识别，aria-checked 同步受控值 */}
       <button
         type="button"

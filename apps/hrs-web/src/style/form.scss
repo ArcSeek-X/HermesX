@@ -1,9 +1,10 @@
 /*
- * 表单字段共用外观，由 index.css 加载。规则只作用于挂载 form-field-surface 的元素及指定的子元素。
+ * 表单字段共用外观，由 index.css 加载。
  * 样式放在 Tailwind 的 utilities 层，:where() 将基础选择器的优先级降为零，便于各组件覆盖。
  */
 @layer utilities {
-  :where(.form-field-surface) {
+  /* 应用于输入框本身或组合控件的外层，统一样式。 */
+  :where(.form-field-surface, .form-field-trigger-surface) {
     /* 这些变量在当前字段内覆盖 HeroUI 默认值，子元素可继承。项目颜色取自 palette.css，随主题切换。 */
 
     /* HeroUI 用此变量设置字段外框宽度，统一为 1px。 */
@@ -84,6 +85,43 @@
     & input::placeholder {
       color: var(--field-placeholder);
       opacity: 1;
+    }
+  }
+
+  /* 应用于表单字段标签 */
+  :where(.form-field-label) {
+    @apply text-xs font-medium text-primary;
+  }
+
+  /* 用于控件下方的辅助说明，统一字号与次要文字颜色。 */
+  :where(.form-field-description) {
+    @apply text-xs text-primary;
+  }
+
+  /* 用于字段校验错误，统一字号与错误文字颜色。 */
+  :where(.form-field-error-message) {
+    @apply text-xs text-danger;
+  }
+
+  /*
+   * 用于下拉弹层表面：边框、背景、内边距与阴影。
+   * 这里不加 :where()：弹层需要压过 HeroUI 自带的弹层底色与描边，保持单类选择器的优先级。
+   */
+  .form-popover-surface {
+    @apply border border-border bg-popover p-1 shadow-lg;
+  }
+
+  /*
+   * 用于下拉类控件的触发器，复用 .form-field-surface 的边框、阴影与状态反馈。
+   * 触发器不是原生 input，禁用态只能用 data-disabled 表达；布局与过渡在此统一。
+   */
+  :where(.form-field-trigger-surface) {
+    @apply flex min-h-0 w-full items-center;
+    transition-property: background-color, border-color, box-shadow;
+
+    &:where([data-disabled="true"]) {
+      cursor: not-allowed;
+      opacity: 0.5;
     }
   }
 }

@@ -142,7 +142,7 @@ export const HrsRadio: React.FC<HrsRadioProps> = ({
     onChange={onChange}
     className={cn('hrs-radio-group !flex-col !gap-2', className)}
   >
-    {label ? <Label className={cn(FORM_OPTION_LABEL_SIZE[size], 'text-foreground')}>{label}</Label> : null}
+    {label ? <Label className="form-field-label">{label}</Label> : null}
     {description ? <Description className={DESCRIPTION_STYLES}>{description}</Description> : null}
 
     <div

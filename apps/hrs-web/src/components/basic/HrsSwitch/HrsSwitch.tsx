@@ -14,7 +14,7 @@ import {
   type SwitchRootProps,
 } from '@heroui/react';
 import { cn } from '../../../utils/cn';
-import { FORM_OPTION_LABEL_SIZE, type FormSize } from '../../config/formSize';
+import type { FormSize } from '../../config/formSize';
 
 /** 开关尺寸档位，复用表单控件共用尺寸；xs 为项目扩展档位。 */
 export type HrsSwitchSize = FormSize;
@@ -128,7 +128,7 @@ export const HrsSwitch = <TValue extends HrsSwitchValue = boolean,>({
   labelClassName,
   ...switchProps
 }: HrsSwitchProps<TValue>) => {
-  // 当前尺寸对应的 HeroUI 档位与滑轨 / 滑块 / 字号类名。
+  // 当前尺寸对应的 HeroUI 档位与滑轨、滑块样式。
   const sizeStyles = SWITCH_SIZE_STYLES[size];
   // 说明与错误提示与标签文字左对齐；无可见标签时贴近滑轨左侧。
   const messagePadding = label ? sizeStyles.messagePadding : 'ps-0';
@@ -172,16 +172,9 @@ export const HrsSwitch = <TValue extends HrsSwitchValue = boolean,>({
           {thumbIconNode ? <Switch.Icon>{thumbIconNode}</Switch.Icon> : null}
         </Switch.Thumb>
       </Switch.Control>
-      {label ? (
-        <Label
-          className={cn(
-            'hrs-switch-label cursor-[inherit] text-foreground select-none',
-            FORM_OPTION_LABEL_SIZE[size],
-            labelClassName,
-          )}>
-          {label}
-        </Label>
-      ) : null}
+      {Boolean(label) && (
+        <Label className={cn('form-field-label', 'hrs-switch-label cursor-[inherit] select-none', labelClassName)}>{label}</Label>
+      )}
     </Switch.Content>
     {errorMessage ? (
       <FieldError className={cn('hrs-switch-errorMessage text-xs text-danger', messagePadding)}>{errorMessage}</FieldError>

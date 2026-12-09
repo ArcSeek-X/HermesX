@@ -154,7 +154,7 @@ export function HrsDateRangePicker<Format extends string | undefined = undefined
             <>
               {props.startName && <input type="hidden" name={props.startName} disabled={isDisabled} value={serializeFormValueFn(rangeFormValueData?.start)} />}
               {props.endName && <input type="hidden" name={props.endName} disabled={isDisabled} value={serializeFormValueFn(rangeFormValueData?.end)} />}
-              {label && <Label className="mb-1 block text-xs text-secondary-text">{label}</Label>}
+              {label && <Label className="mb-1 block form-field-label">{label}</Label>}
               <DateField.Group className={cn(DATE_FIELD_SURFACE_CLASSES, FORM_HEIGHT_SIZE[size], FORM_RADIUS_SIZE[size])}>
                 <DateField.InputContainer className="min-w-0">
                   {/* format 存在时用自定义文本输入；否则用 HeroUI 按语言排版的年月日分段输入。 */}
@@ -261,7 +261,7 @@ export function HrsDateRangePicker<Format extends string | undefined = undefined
                         isDisabled={isDisabled}
                         isReadOnly={isReadOnly}
                         onChange={rangeTimeData => rangePickerStateData.setTime(rangePartCode, rangeTimeData)}>
-                        <Label className="text-xs text-secondary-text">
+                        <Label className="form-field-label">
                           {rangePartCode === 'start' ? startTimeLabel ?? rangeLocaleData.startTime : endTimeLabel ?? rangeLocaleData.endTime}
                         </Label>
                         <TimeField.Group variant="secondary">

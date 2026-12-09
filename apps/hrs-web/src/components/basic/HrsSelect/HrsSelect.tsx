@@ -54,7 +54,7 @@ import {
     type Key,
 } from '@heroui/react';
 import { cn } from '../../../utils/cn';
-import { FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE, type FormSize } from '../../config/formSize';
+import { FORM_FIELD_TRIGGER_PADDING_SIZE, FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE, type FormSize } from '../../config/formSize';
 import { Chip } from '../Chip';
 import { Separator } from '../Separator';
 
@@ -183,21 +183,6 @@ export interface HrsSelectProps {
     autoComplete?: string;
 }
 
-const TRIGGER_PADDING_CLASSES: Record<HrsSelectSize, string> = {
-    xs: 'px-2.5 py-1',
-    sm: 'px-2.5 py-1.5',
-    md: 'px-3',
-    lg: 'px-3.5',
-};
-
-/** min-h-0 解除 HeroUI 的默认最小高度，由表单高度档位决定触发器高度。 */
-const TRIGGER_BASE_STYLES =
-    'form-field-surface flex min-h-0 w-full items-center transition-[background-color,border-color,box-shadow] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50';
-
-/** 下拉弹层基础样式：边框 / 背景 / 阴影 */
-const POPOVER_STYLES =
-    'border border-border bg-popover p-1 shadow-lg';
-
 /**
  * 选项基础样式：圆角 / 悬浮高亮 / 选中主色 / 禁用降透明度。
  * 注：react-aria hover 仅打 data-hovered=true 而非 data-focused=true，
@@ -214,15 +199,6 @@ const ITEM_INDICATOR_STYLES =
 /** 分组标题样式 */
 const SECTION_HEADER_STYLES =
     'px-2 py-1.5 text-xs font-medium text-muted-text';
-
-/** 标签样式（触发器上方） */
-const LABEL_STYLES = 'text-xs font-medium text-muted-text';
-
-/** 辅助说明样式（触发器下方） */
-const DESCRIPTION_STYLES = 'text-xs text-muted-text';
-
-/** 错误提示样式（触发器下方） */
-const ERROR_MESSAGE_STYLES = 'text-xs text-danger';
 
 /**
  * 将单个扁平选项渲染为 HeroUI ListBox.Item。
@@ -403,10 +379,10 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
             className={cn('hrs-select w-50', className)}
         >
             {/* 标签 */}
-            {label && <Label className={LABEL_STYLES}>{label}</Label>}
+            {label && <Label className="form-field-label">{label}</Label>}
 
             {/* 触发器 */}
-            <HeroSelect.Trigger className={cn('hrs-select-trigger', TRIGGER_BASE_STYLES, FORM_HEIGHT_SIZE[size], FORM_RADIUS_SIZE[size], TRIGGER_PADDING_CLASSES[size], FORM_TEXT_SIZE[size])}>
+            <HeroSelect.Trigger className={cn('hrs-select-trigger form-field-trigger-surface', FORM_HEIGHT_SIZE[size], FORM_RADIUS_SIZE[size], FORM_FIELD_TRIGGER_PADDING_SIZE[size], FORM_TEXT_SIZE[size])}>
                 {/* 多选折叠标签：文字 + 内嵌 × */}
                 {selectionMode === 'multiple' && collapseTags
                     ? renderCollapsedValue()
@@ -416,7 +392,7 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
             </HeroSelect.Trigger>
 
             {/* 下拉弹层 */}
-            <HeroSelect.Popover className={cn('hrs-select-popover', FORM_RADIUS_SIZE[size], POPOVER_STYLES, popoverClassName)}>
+            <HeroSelect.Popover className={cn('hrs-select-popover form-popover-surface', FORM_RADIUS_SIZE[size], popoverClassName)}>
                 <ListBox selectionMode={selectionMode}>
                     {isEmpty ? (
                         /* 空态：以禁用项形式展示提示文案 */
@@ -438,9 +414,9 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
 
             {/* 辅助说明（可选）；存在错误提示时优先展示错误提示 */}
             {description && !errorMessage && (
-                <p className={DESCRIPTION_STYLES}>{description}</p>
+                <p className="form-field-description">{description}</p>
             )}
-            {errorMessage && <p className={ERROR_MESSAGE_STYLES}>{errorMessage}</p>}
+            {errorMessage && <p className="form-field-error-message">{errorMessage}</p>}
         </HeroSelect>
     );
 };

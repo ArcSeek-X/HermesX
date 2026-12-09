@@ -77,7 +77,7 @@ export const Select: React.FC<SelectProps> = ({
     <div className={className}>
       {/* 标签 */}
       {label && (
-        <label htmlFor={controlId} className="mb-1.5 block text-xs font-medium text-muted-text">
+        <label htmlFor={controlId} className="mb-1.5 block form-field-label">
           {label}
         </label>
       )}

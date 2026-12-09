@@ -190,7 +190,7 @@ export function HrsDatePicker<Format extends string | undefined = undefined>({
           {({ state }) => (
             <>
               {name && <input type="hidden" name={name} disabled={isDisabled} value={serializeFormValueFn(formValueData)} />}
-              {label ? <Label className="mb-1 block text-xs text-secondary-text">{label}</Label> : null}
+              {label ? <Label className="mb-1 block form-field-label">{label}</Label> : null}
               <DateField.Group className={cn(DATE_FIELD_SURFACE_CLASSES, FORM_HEIGHT_SIZE[size], FORM_RADIUS_SIZE[size])}>
                 {format ? (
                   <>
@@ -256,7 +256,7 @@ export function HrsDatePicker<Format extends string | undefined = undefined>({
                 {/* 粒度含时间时，弹层底部展示 TimeField，与 Calendar 共享同一 state。 */}
                 {dateGranularityCode !== 'day' ? (
                   <div className="flex items-center justify-between gap-2">
-                    <Label className="text-xs text-secondary-text">{timeLabel}</Label>
+                    <Label className="form-field-label">{timeLabel}</Label>
                     <TimeField
                       aria-label={timeLabel}
                       granularity={dateGranularityCode}

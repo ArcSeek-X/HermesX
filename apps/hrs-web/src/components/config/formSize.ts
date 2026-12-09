@@ -26,17 +26,6 @@ export const FORM_TEXT_SIZE = {
 } as const satisfies Record<FormSize, string>;
 
 /**
- * 表单控件的标签字号，按 size 档位映射。
- * 供 HrsRadio、HrsCheckbox、HrsSwitch 等带可见标签的控件复用，使同档标签字号一致。
- */
-export const FORM_OPTION_LABEL_SIZE = {
-  xs: 'text-xs',
-  sm: 'text-xs',
-  md: 'text-sm',
-  lg: 'text-sm',
-} as const satisfies Record<FormSize, string>;
-
-/**
  * 表单控件的主输入区高度，用于对齐同一尺寸的控件。
  * HrsInput 用于输入框和带插槽的组合容器；HrsNumberField、HrsDatePicker、HrsDateRangePicker 用于输入区容器。
  * HrsSelect 用于下拉触发器，StockSearch 用于搜索框容器。
@@ -59,4 +48,22 @@ export const FORM_RADIUS_SIZE = {
   sm: 'rounded-sm',
   md: 'rounded-md',
   lg: 'rounded-md',
+} as const satisfies Record<FormSize, string>;
+
+/** 下拉触发器的内边距，按尺寸档位与 HrsInput 对齐。 */
+export const FORM_FIELD_TRIGGER_PADDING_SIZE = {
+  xs: 'px-2.5 py-1',
+  sm: 'px-2.5 py-1.5',
+  md: 'px-3',
+  lg: 'px-3.5',
+} as const satisfies Record<FormSize, string>;
+
+/**
+ * 单选项和复选项的文字字号，按 size 档位映射。
+ */
+export const FORM_OPTION_LABEL_SIZE = {
+  xs: 'text-xs',
+  sm: 'text-xs',
+  md: 'text-sm',
+  lg: 'text-sm',
 } as const satisfies Record<FormSize, string>;
