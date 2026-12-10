@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 字典分组树删除失败改用 `InlineToast` 展示并新增删除专用文案；后端拆分 `DICT_CATEGORY_HAS_CHILDREN`（仍有下级节点）与 `DICT_CATEGORY_IN_USE`（仍有关联分类），前端分别提示对应原因。
+- [文档] 新增 `hrs-system-service/runtime.env.example` 作为 Java system 服务的环境变量模板；根 `.env.example` 移除 `HRS_SYSTEM_*` / `HRS_NACOS_*`，只保留 Python 应用与 Vite 开发代理配置（`HRS_WEB_SYSTEM_*`），避免把 Java 凭据写进不会被 Java 读取的文件。
+- [文档] `.env.example` 显式补充 StockSDK Bridge 配置段并默认启用，注明需本机 `node` 可执行；不需要时把 `STOCKSDK_ENABLED` 改回 `false`。
+- [新功能] 字典分组/分类编码改为按名称自动生成：名称失焦调用 `POST /api/system/dict-code/get-translation-code`，服务端优先调百度翻译开放平台、失败用本地 TinyPinyin 兜底；接口返回不带业务前缀的编码主体，前端提交时拼接 `dc_`/`dt_`，服务端写入前再补齐缺失前缀；输入框前缀只读展示，编辑态编码只读。
+- [新功能] `hrs-common` 新增 `hermesx.common.utils.ZhToEnTranslation`，只负责中文名转英文驼峰；system 服务的 `DictCodeServiceImpl` 再转下划线并返回不带业务前缀的编码主体，前缀由前端提交和服务端写入层补齐。百度密钥走 `HRS_SYSTEM_BAIDU_TRANSLATE_APPID` / `HRS_SYSTEM_BAIDU_TRANSLATE_SECRET`，未配置自动降级为拼音。
+- [改进] 字典分组/分类编辑弹窗等待详情就绪后打开，详情加载期间禁用树交互，移除独立「正在加载」弹窗与空表单骨架中间态。
+- [修复] 字典分组/分类编辑弹窗修复编辑已有节点时空表单/空弹窗一闪而过、看不到原节点信息的问题。
+- [改进] 字典编辑放弃草稿确认复用通用 `ConfirmDialog`，补充危险色确认按钮和未保存内容说明文案。
+- [修复] 修复字典编辑表单修改后关闭时确认弹窗被 Modal 遮罩遮挡、看不到也点不到的问题；确认期间退出编辑器 Modal，通用确认框层级对齐 HeroUI overlay。
+- [文档] `documents/product/系统设置/system_dict_management.md` 补充 `dc_`/`dt_` 编码规则、编码草稿接口与 common 翻译能力说明。
+- [新功能] 组织树支持按组织性质、组织类型、启用状态筛选：新增 `POST /api/system/organization/query-organization-tree`，入参与列表查询的 `filterList` 同构并复用同一套谓词校验，命中节点保留完整祖先路径；用户管理页左侧筛选弹层接入该接口，性质与类型选项取自数据字典 `dt_organization_profile_nature` / `dt_organization_profile_type`。
+- [改进] 用户管理页「包含下级」只影响右侧用户列表，不参与组织树请求；树筛选后若原选中组织已被排除，自动回落到「全部组织」，避免右侧继续按左侧不可见的组织过滤。
+- [改进] 用户管理页组织树筛选生效时，在树上方用 `InlineToast`（`variant="accent"`）提示「组织树已筛选 / 仅显示匹配筛选条件的组织」，替代原标题旁的「已筛选」徽标，避免使用者把裁剪后的树当成组织全集。
 - [新功能] `HrsInput` 和 `HrsTextArea` 支持 `description`，统一渲染并关联输入框下方的辅助说明。
 - [新功能] `HrsInput`、`HrsTextArea`、`CountryMarketSelect` 和 `StockSearch` 支持可见 `label`，与 `OrgSelectTree` 共用表单标签样式。
 - [改进] `HrsSwitch`、单选组、日期与日期范围选择器、数字框及旧版开关和下拉框统一复用 `HrsSelect` 的表单标签样式。
