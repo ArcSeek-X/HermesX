@@ -2,12 +2,17 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useOrgManagement } from '../useOrgManagement';
 import { organizationApi } from '@/api/system/organization';
-import { createEmptyOrgFormDataFn } from '@/pages/SystemMode/orgManagementPage/utils/organizationTree';
 import type { OrganizationDetailDef, OrganizationPageDef, OrganizationTreeItemDef } from '@/types/systemOrganization';
+
+/** 组织写入字段的完整默认值，与 OrganizationFormDef 保持一致。 */
+const emptyOrgFields = {
+  parentId: 0, name: '', shortName: null, code: null, email: null, phone: null, leader: null,
+  nature: null, type: null, remark: null, sort: 0, status: 1 as const, enterpriseId: null,
+};
 
 vi.mock('@/api/system/organization', () => ({ organizationApi: { queryOrganizations: vi.fn(), getParentCandidates: vi.fn(), getOrganization: vi.fn(),
   createOrganization: vi.fn(), editOrganization: vi.fn(), deleteOrganization: vi.fn() }, OrganizationApiError: class extends Error {} }));
-const organizationFixture = (): OrganizationTreeItemDef => ({ ...createEmptyOrgFormDataFn(), organizationId: 7, name: '总部', ancestors: '',
+const organizationFixture = (): OrganizationTreeItemDef => ({ ...emptyOrgFields, organizationId: 7, name: '总部', ancestors: '',
   createBy: 'manager', updateBy: 'manager', createTime: '2026-11-24 00:00:00', updateTime: '2026-11-24 00:00:00', children: [] });
 /** 详情接口只返回完整记录，不含 children。 */
 const organizationDetailFixture = (): OrganizationDetailDef => {
@@ -45,10 +50,10 @@ describe('organization page lifecycle', () => {
     ] });
   });
 
-  it('loads editor details while parent candidates are still pending', async () => {
-    const parentCandidates = deferred<OrganizationTreeItemDef[]>();
+  it('waits for the editor details without prefetching parent candidates', async () => {
+    const editorDetail = deferred<OrganizationDetailDef>();
     const organization = organizationFixture();
-    vi.mocked(organizationApi.getParentCandidates).mockReturnValueOnce(parentCandidates.promise);
+    vi.mocked(organizationApi.getOrganization).mockReturnValueOnce(editorDetail.promise);
     const { result } = renderHook(useOrgManagement);
 
     act(() => { void result.current.openOrgEditorDialogFn(organization); });
@@ -56,12 +61,14 @@ describe('organization page lifecycle', () => {
     expect(result.current.orgEditorDialogData).toBeNull();
     expect(result.current.isOrgPreparingEditorState).toBe(true);
 
-    await act(async () => parentCandidates.resolve([organization]));
+    await act(async () => editorDetail.resolve(organizationDetailFixture()));
     expect(result.current.orgEditorDialogData?.organizationId).toBe(organization.organizationId);
     expect(result.current.isOrgPreparingEditorState).toBe(false);
+    // 上级组织候选由弹窗内的 OrgSelectTree 自行请求，页面不再预取同一份组织树。
+    expect(organizationApi.getParentCandidates).not.toHaveBeenCalled();
   });
 
-  it('uses full candidate/detail data for edits and keeps drafts after a write failure', async () => {
+  it('uses detail data for edits and keeps drafts after a write failure', async () => {
     const existingOrganization = { ...organizationDetailFixture(), nature: 'existing-nature', type: 'existing-type', remark: '不能丢失' };
     vi.mocked(organizationApi.getOrganization).mockResolvedValue(existingOrganization);
     const { result } = renderHook(useOrgManagement);
@@ -81,7 +88,7 @@ describe('organization page lifecycle', () => {
     const { result } = renderHook(useOrgManagement);
     await waitFor(() => expect(result.current.orgTableData.total).toBe(1));
     await act(async () => result.current.openOrgEditorDialogFn());
-    act(() => { void result.current.submitOrgFormFn({ ...createEmptyOrgFormDataFn(), name: '新组织' }); void result.current.submitOrgFormFn({ ...createEmptyOrgFormDataFn(), name: '新组织' }); });
+    act(() => { void result.current.submitOrgFormFn({ ...emptyOrgFields, name: '新组织' }); void result.current.submitOrgFormFn({ ...emptyOrgFields, name: '新组织' }); });
     expect(organizationApi.createOrganization).toHaveBeenCalledTimes(1);
     vi.mocked(organizationApi.queryOrganizations).mockRejectedValue(new Error('refresh failed'));
     await act(async () => pendingSave.resolve(organizationFixture()));

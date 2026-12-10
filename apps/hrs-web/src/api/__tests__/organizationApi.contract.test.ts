@@ -2,13 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AxiosError, AxiosHeaders, type AxiosAdapter } from 'axios';
 import apiClient, { clearAllApiCache } from '@/api';
 import { organizationApi } from '@/api/system/organization';
-import { createEmptyOrgFormDataFn } from '@/pages/SystemMode/orgManagementPage/utils/organizationTree';
+import type { OrganizationFormDef } from '@/types/systemOrganization';
 
 vi.mock('@/components/basic/Toast/Toast', () => ({ showToast: { danger: vi.fn() } }));
 const originalAdapter = apiClient.defaults.adapter;
 const adapter = vi.fn<AxiosAdapter>();
 const organizationQuery = { pageNum: 1, pageSize: 10, filterList: [] };
-const organizationFixture = () => ({ ...createEmptyOrgFormDataFn(), organizationId: 7, name: '总部', ancestors: '',
+/** 组织写入字段的完整默认值，与 OrganizationFormDef 保持一致。 */
+const emptyOrgFields: OrganizationFormDef = {
+  parentId: 0, name: '', shortName: null, code: null, email: null, phone: null, leader: null,
+  nature: null, type: null, remark: null, sort: 0, status: 1, enterpriseId: null,
+};
+const organizationFixture = () => ({ ...emptyOrgFields, organizationId: 7, name: '总部', ancestors: '',
   createBy: 'manager', updateBy: 'manager', createTime: '2026-11-24 00:00:00', updateTime: '2026-11-24 00:00:00', children: [] });
 
 let responseBody: unknown;
@@ -40,7 +45,7 @@ describe('organization common response contract', () => {
 
   it('keeps edit/delete identifiers in JSON, and validates the delete result', async () => {
     responseBody = wrapResult(organizationFixture());
-    await organizationApi.editOrganization(7, { ...createEmptyOrgFormDataFn(), name: '总部' });
+    await organizationApi.editOrganization(7, { ...emptyOrgFields, name: '总部' });
     expect(adapter.mock.calls[0][0].url).toBe('/api/system/organization/edit-organization');
     expect(JSON.parse(adapter.mock.calls[0][0].data).organizationId).toBe(7);
     responseBody = wrapResult(true); await organizationApi.deleteOrganization(7);

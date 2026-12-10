@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { organizationApi, OrganizationApiError } from '../api/system/organization';
+import { organizationApi } from '../api/system/organization';
 import type {
+  OrganizationDetailDef,
   OrganizationEditorDef,
   OrganizationFilterDef,
   OrganizationFormDef,
@@ -8,13 +9,52 @@ import type {
   OrganizationQueryDef,
   OrganizationTreeItemDef,
 } from '../types/systemOrganization';
-import { createEmptyOrgFormDataFn, findOrgNodeFn, buildOrgFormDataFn } from '../pages/SystemMode/orgManagementPage/utils/organizationTree';
 
 /** 写操作后的页面提示：三种成功态，以及写成功但列表刷新失败的两态。 */
 type OrganizationFeedback = 'created' | 'updated' | 'deleted' | 'savedRefreshFailed' | 'deletedRefreshFailed' | null;
 
 /** 每次调用返回新的查询对象，避免调用方复用同一对象时被后续修改污染。 */
 const createInitOrgQuery = (): OrganizationQueryDef => ({ pageNum: 1, pageSize: 10, filterList: [] });
+
+/** 新增组织的表单初始字段：默认创建启用的根组织，可空文本字段为 null。 */
+const createEmptyOrgFormDataFn = (): OrganizationFormDef => ({
+  parentId: 0,
+  name: '',
+  shortName: null,
+  code: null,
+  email: null,
+  phone: null,
+  leader: null,
+  nature: null,
+  type: null,
+  remark: null,
+  sort: 0,
+  status: 1,
+  enterpriseId: null,
+});
+
+/**
+ * 从完整记录提取表单字段，只保留 OrganizationFormDef 声明的字段。
+ * organizationId、审计字段属于只读数据，不能回填到保存请求体。
+ *
+ * @param orgDetailData - 详情接口返回的完整组织记录
+ * @returns 可直接提交的新增/编辑表单字段
+ */
+const buildOrgFormDataFn = (orgDetailData: OrganizationDetailDef): OrganizationFormDef => ({
+  parentId: orgDetailData.parentId,
+  name: orgDetailData.name,
+  shortName: orgDetailData.shortName,
+  code: orgDetailData.code,
+  email: orgDetailData.email,
+  phone: orgDetailData.phone,
+  leader: orgDetailData.leader,
+  nature: orgDetailData.nature,
+  type: orgDetailData.type,
+  remark: orgDetailData.remark,
+  sort: orgDetailData.sort,
+  status: orgDetailData.status,
+  enterpriseId: orgDetailData.enterpriseId,
+});
 
 /**
  * 组织管理页面的全部状态与操作：单页树查询、展开、筛选、增删改弹窗与操作反馈。
@@ -124,7 +164,11 @@ export function useOrgManagement() {
   }
 
   /**
-   * 编辑时并行读取父组织候选和最新详情；新建子组织从完整树继承父级 enterpriseId。
+   * 打开新增/编辑弹窗。编辑时读取最新详情；新建下级时直接从目标节点继承 parentId 与 enterpriseId。
+   * 上级组织候选由弹窗内的 OrgSelectTree 自行请求完整树，页面不再预取同一份数据。
+   *
+   * @param organizationTarget - 目标组织：编辑对应节点，新建下级时为上级节点
+   * @param isChildCreation - 是否为「新增下级」
    */
   async function openOrgEditorDialogFn(organizationTarget?: OrganizationTreeItemDef, isChildCreation = false) {
     const editorGeneration = ++editorGenerationRef.current;
@@ -132,22 +176,17 @@ export function useOrgManagement() {
     setOrganizationActionError(null);
     setOrganizationFeedback(null);
     try {
-      const [parentCandidates, latestOrganization] = await Promise.all([
-        organizationApi.getParentCandidates(),
-        organizationTarget && !isChildCreation
-          ? organizationApi.getOrganization(organizationTarget.organizationId)
-          : undefined,
-      ]);
+      const latestOrganization = organizationTarget && !isChildCreation
+        ? await organizationApi.getOrganization(organizationTarget.organizationId)
+        : undefined;
       // 弹窗已关闭或又被重新打开：丢弃本次结果。
       if (!isPageMountedRef.current || editorGeneration !== editorGenerationRef.current) return;
       const initialFields = latestOrganization ? buildOrgFormDataFn(latestOrganization) : createEmptyOrgFormDataFn();
       if (organizationTarget && isChildCreation) {
-        const currentParent = findOrgNodeFn(parentCandidates, organizationTarget.organizationId);
-        if (!currentParent) throw new OrganizationApiError('ORGANIZATION_NOT_FOUND', 'Parent unavailable');
-        initialFields.parentId = currentParent.organizationId;
-        initialFields.enterpriseId = currentParent.enterpriseId;
+        initialFields.parentId = organizationTarget.organizationId;
+        initialFields.enterpriseId = organizationTarget.enterpriseId;
       }
-      setOrganizationEditor({ organizationId: latestOrganization?.organizationId ?? null, initialFields, parentCandidates, auditDetails: latestOrganization });
+      setOrganizationEditor({ organizationId: latestOrganization?.organizationId ?? null, initialFields, auditDetails: latestOrganization });
     } catch (editorError) {
       if (isPageMountedRef.current && editorGeneration === editorGenerationRef.current) setOrganizationActionError(editorError);
     } finally {

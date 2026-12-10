@@ -3,7 +3,7 @@
  * 表单使用本地草稿态，保存成功后由页面 hook 关闭弹窗；撤销修改时弹确认框。
  */
 
-import { useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Modal } from '@components/basic/Modal';
 import { HrsInput } from '@components/basic/HrsInput';
 import { HrsSelect } from '@components/basic/HrsSelect';
@@ -11,14 +11,35 @@ import { HrsButton } from '@components/basic/HrsButton';
 import { HrsNumberField } from '@components/basic/NumberField';
 import { HrsTextArea } from '@components/basic/HrsTextArea';
 import { Switch } from '@components/basic/Switch';
+import { OrgSelectTree } from '@components/common/OrgSelectTree';
 import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
 import type { UiTextKey } from '../../../../i18n/uiText-zh';
-import type { OrganizationEditorDef, OrganizationFormDef } from '../../../../types/systemOrganization';
-import { findOrgNodeFn, buildOrgParentOptionDataFn } from '../utils/organizationTree';
+import type { OrganizationEditorDef, OrganizationFormDef, OrganizationTreeItemDef } from '../../../../types/systemOrganization';
 import { formatDateTime } from '../../../../utils/format';
 import { organizationErrorMessage } from '../config/orgMsgMapper';
 
 const MAX_ORGANIZATION_SORT = 2147483647;
+
+/**
+ * 上级组织不可选规则。
+ *
+ * - 编辑时禁用自身节点，Tree 会连带禁用其全部后代，避免把组织挂到自己的后代形成环；
+ * - 编辑时只允许同企业节点，后端按同一口径校验；
+ * - 新增时不按企业过滤，企业归属由用户选定上级后继承。
+ *
+ * @param orgNodeData - 待判断的组织树节点
+ * @param editingOrgId - 正在编辑的组织主键；null 表示新增
+ * @param enterpriseId - 编辑组织所属企业主键；新增时不参与过滤
+ * @returns 不可选时为 true（供 OrgSelectTree 的 isNodeDisabledFn）
+ */
+function isOrgParentDisabledFn(
+  orgNodeData: OrganizationTreeItemDef,
+  editingOrgId: number | null,
+  enterpriseId: number | null,
+): boolean {
+  if (orgNodeData.organizationId === editingOrgId) return true;
+  return editingOrgId !== null && orgNodeData.enterpriseId !== enterpriseId;
+}
 
 interface OrgEditorDialogProps {
   /** 输入：编辑上下文，organizationId 为 null 表示新增，含初始字段、父节点候选与审计详情 */
@@ -42,13 +63,14 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
   // 草稿与初始字段完全一致才允许直接关闭；用 JSON 比较覆盖所有字段。
   const organizationHasChanges = JSON.stringify(organizationDraft) !== JSON.stringify(props.orgEditorDialogData.initialFields);
 
-  // 根节点作为固定选项；其余候选由工具函数排除自身及后代，避免形成环。
-  const { parentCandidates, organizationId } = props.orgEditorDialogData;
+  // 上级组织候选由 OrgSelectTree 自行请求完整树；这里只给出不可选规则，避免形成环或跨企业挂载。
+  const { organizationId } = props.orgEditorDialogData;
   const orgCandidateEnterpriseId = organizationId === null ? null : organizationDraft.enterpriseId;
-  const parentOptions = useMemo(() => [
-    { value: '0', label: t('orgManagement.root') },
-    ...buildOrgParentOptionDataFn(parentCandidates, organizationId, orgCandidateEnterpriseId),
-  ], [t, parentCandidates, organizationId, orgCandidateEnterpriseId]);
+  const orgParentDisabledFn = useCallback(
+    (orgNodeData: OrganizationTreeItemDef) =>
+      isOrgParentDisabledFn(orgNodeData, organizationId, orgCandidateEnterpriseId),
+    [organizationId, orgCandidateEnterpriseId],
+  );
 
   /** 关闭前判断是否有未保存修改：保存中不允许关闭，有改动则弹确认框。 */
   function closeEditorDialog() {
@@ -119,16 +141,20 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
             )}
 
             <fieldset disabled={props.isOrgSavingState} className="grid min-w-0 gap-4 sm:grid-cols-2">
-              <HrsSelect
-                className="w-full sm:col-span-2"
+              <OrgSelectTree
+                className="sm:col-span-2"
+                fullWidth
+                selectionMode="single"
                 label={t('orgManagement.field.parent')}
-                value={String(organizationDraft.parentId)}
-                options={parentOptions}
+                // parentId 为 0 表示根组织，映射为「未选择」；未选择时显示根组织占位文案。
+                value={organizationDraft.parentId === 0 ? null : organizationDraft.parentId}
+                placeholder={t('orgManagement.root')}
+                isNodeDisabledFn={orgParentDisabledFn}
                 isDisabled={props.isOrgSavingState}
-                onChange={parentOption => {
-                  const parentId = Number(parentOption);
-                  // 切换父组织时继承其 enterpriseId，保证子组织与父组织属于同一企业范围。
-                  const selectedParent = findOrgNodeFn(parentCandidates, parentId);
+                onChange={(organizationIdsData, organizationNodesData) => {
+                  const parentId = organizationIdsData[0] ?? 0;
+                  // 切换上级时继承其 enterpriseId，保证子组织与上级属于同一企业范围。
+                  const selectedParent = organizationNodesData[0];
                   setOrganizationDraft(previousDraft => ({
                     ...previousDraft,
                     parentId,

@@ -12,7 +12,20 @@ import { HrsButton } from '@components/basic/HrsButton';
 import { Tooltip } from '@components/basic/Tooltip';
 import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
 import type { OrganizationTreeItemDef, OrganizationPageDef } from '../../../../types/systemOrganization';
-import { countOrgNodesFn } from '../utils/organizationTree';
+
+/**
+ * 递归统计传入节点及其所有后代的数量，用于「本页组织 N 个」计数。
+ *
+ * @param orgNodesData - 要统计的组织树或子树的节点列表
+ * @returns 节点总数，空列表返回 0
+ */
+function countOrgNodesFn(orgNodesData: OrganizationTreeItemDef[]): number {
+  let orgNodeCount = orgNodesData.length;
+  for (const orgNodeData of orgNodesData) {
+    orgNodeCount += countOrgNodesFn(orgNodeData.children);
+  }
+  return orgNodeCount;
+}
 
 interface OrgTableProps {
   /** 当前页数据：list 为组织树根节点，total/pages 为分页统计 */

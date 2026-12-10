@@ -1,16 +1,22 @@
 /**
  * 组织管理页集成测试：查询/操作失败只通过 Toast 提示，不在页面内重复展示横幅。
- * 覆盖 Toast 重试、StrictMode 下不重复、候选树加载失败不打开编辑弹窗。
+ * 覆盖 Toast 重试、StrictMode 下不重复、组织树加载失败时弹窗仍可打开。
  */
 
 import { StrictMode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { createEmptyOrgFormDataFn } from '../utils/organizationTree';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Toast, dismissAllToasts } from '@components/basic/Toast';
 import { organizationApi, OrganizationApiError } from '@/api/system/organization';
+import type { OrganizationFormDef } from '@/types/systemOrganization';
 import OrgManagementPage from '../orgManagementPage';
+
+/** 组织写入字段的完整默认值，与 OrganizationFormDef 保持一致。 */
+const emptyOrgFields: OrganizationFormDef = {
+  parentId: 0, name: '', shortName: null, code: null, email: null, phone: null, leader: null,
+  nature: null, type: null, remark: null, sort: 0, status: 1, enterpriseId: null,
+};
 
 const connectionMessage = '无法读取 system 组织接口，请检查服务及路由转发。写入超时时请先重新查询核对结果，勿重复提交。';
 const emptyPage = { list: [], total: 0, pages: 0, pageNum: 1, pageSize: 10 };
@@ -63,7 +69,7 @@ it('clears the shared filter draft and refreshes the first page after creating a
   const queryOrganizations = vi.spyOn(organizationApi, 'queryOrganizations').mockResolvedValue(emptyPage);
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue([]);
   vi.spyOn(organizationApi, 'createOrganization').mockResolvedValue({
-    ...createEmptyOrgFormDataFn(),
+    ...emptyOrgFields,
     name: '新组织',
     organizationId: 7,
     ancestors: '',
@@ -116,20 +122,41 @@ it('shows a single floating error without a page banner and allows retry from th
   expect(document.querySelectorAll('.hrs-toast')).toHaveLength(0);
 });
 
-it('also uses a Toast when parent candidates cannot be loaded before opening the editor', async () => {
+it('opens the editor even when the organization tree cannot be loaded', async () => {
   vi.spyOn(organizationApi, 'queryOrganizations').mockResolvedValue(emptyPage);
+  // 上级组织候选改由弹窗内的 OrgSelectTree 自行请求；失败时在弹层内提示重试，不应阻断弹窗打开。
   vi.spyOn(organizationApi, 'getParentCandidates')
     .mockRejectedValue(new OrganizationApiError('SERVICE_UNAVAILABLE', 'unavailable'));
-  const { container, unmount } = render(organizationView());
+  render(organizationView());
   await screen.findByText('暂无数据');
 
-  // 候选树加载失败时只提示，不打开编辑弹窗
   fireEvent.click(screen.getByRole('button', { name: '新增组织' }));
-  const errorDescription = await screen.findByText(connectionMessage);
-  expect(errorDescription.closest('.hrs-toast')).not.toBeNull();
-  expect(container.querySelector('main')).not.toContainElement(errorDescription);
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  const editor = within(await screen.findByRole('dialog'));
+  expect(editor.getByRole('button', { name: /上级组织/ })).toBeInTheDocument();
+  expect(document.querySelectorAll('.hrs-toast')).toHaveLength(0);
+});
 
-  unmount();
-  await waitFor(() => expect(document.querySelectorAll('.hrs-toast')).toHaveLength(0));
+it('disables the edited organization and other enterprises as parent candidates', async () => {
+  const rootOrg = { ...emptyOrgFields, organizationId: 1, name: '总部', enterpriseId: 100,
+    ancestors: '', createBy: '', updateBy: '', createTime: '', updateTime: '', children: [] };
+  const editedOrg = { ...emptyOrgFields, organizationId: 2, name: '研发中心', enterpriseId: 100,
+    ancestors: '1', createBy: '', updateBy: '', createTime: '', updateTime: '', children: [] };
+  const otherEnterpriseOrg = { ...emptyOrgFields, organizationId: 4, name: '外部集团', enterpriseId: 200,
+    ancestors: '', createBy: '', updateBy: '', createTime: '', updateTime: '', children: [] };
+  vi.spyOn(organizationApi, 'queryOrganizations')
+    .mockResolvedValue({ list: [rootOrg, editedOrg, otherEnterpriseOrg], total: 3, pages: 1, pageNum: 1, pageSize: 10 });
+  vi.spyOn(organizationApi, 'getOrganization').mockResolvedValue({ ...editedOrg, parentId: 1 });
+  vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue([rootOrg, editedOrg, otherEnterpriseOrg]);
+  render(organizationView());
+
+  // 三个根节点各有一个编辑入口，第二个是要编辑的「研发中心」。
+  const editButtons = await screen.findAllByRole('button', { name: '编辑组织' });
+  fireEvent.click(editButtons[1]);
+  const editor = within(await screen.findByRole('dialog'));
+  fireEvent.click(editor.getByRole('button', { name: /上级组织/ }));
+
+  // 同企业的其它节点可选；自身与非同企业节点标记为不可选。
+  expect(await screen.findByRole('row', { name: '总部' })).not.toHaveAttribute('aria-disabled', 'true');
+  expect(screen.getByRole('row', { name: '研发中心' })).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.getByRole('row', { name: '外部集团' })).toHaveAttribute('aria-disabled', 'true');
 });

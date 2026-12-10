@@ -79,8 +79,6 @@ export interface OrganizationEditorDef {
   organizationId: number | null;
   /** 表单初始草稿，只含可写字段 */
   initialFields: OrganizationFormDef;
-  /** 父节点候选完整树，用于上级组织下拉 */
-  parentCandidates: OrganizationTreeItemDef[];
   /** 详情接口返回的完整记录，用于展示审计信息；新增时为 undefined */
   auditDetails?: OrganizationDetailDef;
 }
