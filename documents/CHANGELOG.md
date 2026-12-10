@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - [改进] `OrgSelectTree` 的数据与状态下沉到组件内 `hooks/useOrgSelectTree`，组件只保留视图交互；搜索与展开下放到弹层内部，打字不再重渲染触发器，并新增 `isNodeDisabledFn` 支持按节点禁用（如停用组织不可选）。
 - [修复] `OrgSelectTree` 的触发器与弹层按钮显式使用 `type="button"`，嵌在表单内时展开弹层或点击重试不再提交表单；并发加载与连点重试复用同一在途请求，避免重复拉取组织树。
 - [改进] 用户管理页解除组织树与 `useUserManagement` 的数据耦合：左侧组织树只发布选择通知，资料弹窗的「所属组织」改用单选 `OrgSelectTree` 自请求数据，不再依赖页面回传的组织快照。
+- [改进] 组织管理的新增/编辑弹窗「上级组织」改用单选 `OrgSelectTree`，可按组织名称搜索选择；留空即根组织。编辑时自身及其后代、非同企业节点不可选，由组件内 `isNodeDisabledFn` 在完整组织树上计算；页面打开弹窗不再预取候选树。
+- [chore] 移除组织管理页的 `utils/organizationTree.ts`：其中四个纯函数均为单一调用方，已内联回 `useOrgManagement`、`OrgTable` 与 `OrgEditorDialog`，同步删除对应单测并把防环规则覆盖移到页面集成测试。
 - [改进] 信号扫描页左栏配置区改为随视口自适应（360–600px）并让卡片内容撑满容器，标签栏、TopN 档位与信号模板按钮（改用 HrsButton）宽度自适应、间距统一为 16px，点击区域更大。
 - [chore] 整理信号扫描页代码：抽出共享配置、按业务语义重命名、精简派生状态，并统一 JSX 属性顺序。
 - [改进] 用户管理页减少无谓重渲染：表格列定义与分页按依赖缓存，开关确认框等无关状态不再重建整表；取详情期间只冻结当前行并显示加载提示，其余行仍可操作；组织树搜索改为延迟过滤，避免大树在输入时阻塞。
