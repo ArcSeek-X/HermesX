@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 用户管理左侧组织树的性质和类型筛选改用 `HrsDictSelect`，支持字典空态提示和失败重试。
+- [改进] 字典选项单查和批查改为返回字符串 `state`，前端直接使用 `ready`、`empty`、`missing` 或 `disabled`。
+- [改进] 字典选择器文档新增请求失败示例，首次模拟失败，点击重试后请求真实选项。
+- [改进] `JsonViewer` 支持通过 `inlineArrays` 单行展示数组，超出宽度时横向滚动。字典选择器多选示例已启用。
+
+- [改进] 开发调试侧边栏「表单」分组菜单顺序调整为：输入框、文本域、选择器、复选框、单选框、数字输入框、日期选择器、日期范围选择器、开关、国家市场选择、字典选择器、组织选择器、公共筛选器。
+- [改进] 开发调试侧边栏菜单名称统一为「选择器」体系：下拉选择改为选择器、字典下拉改为字典选择器、组织树多选改为组织选择器、国家/市场选择改为国家市场选择，三语文案同步更新。
+- [改进] 加宽字典值抽屉表格的名称列，名称和键值优先使用可用空间。
+- [改进] `dt_gender` 字典键值调整为 `0` 男、`1` 女（默认项随之为男），同一事务内交换用户表已有 `user_sex` 值以保持每人性别语义不变；用户列表展示、搜索筛选、Java 集成测试与相关文档同步更新。
+- [改进] `dt_organizational_nature` 字典键值由 `01`–`11`/`99` 改为语义化英文键（如 `state_owned`、`private`、`other`），显示名称、排序与标签不变。
+- [新功能] 新增批量字典选项接口和 `HrsDictSelect`，组织新增、编辑、列表及筛选接入组织性质与类型字典，服务端校验新增或变更的键值并保护已引用的选项。
+
+- [改进] 字典分组树独立维护 Hook、表单和三语文案，延后搜索结果渲染，减少初次加载和编辑时的重复计算。
+
+- [改进] 数据字典分组树迁移到公共组件目录，分组新增与编辑由树内专用弹窗处理，分类与字典值表单由管理页维护。
+
 - [改进] 字典分组树删除失败改用 `InlineToast` 展示并新增删除专用文案；后端拆分 `DICT_CATEGORY_HAS_CHILDREN`（仍有下级节点）与 `DICT_CATEGORY_IN_USE`（仍有关联分类），前端分别提示对应原因。
 - [文档] 新增 `hrs-system-service/runtime.env.example` 作为 Java system 服务的环境变量模板；根 `.env.example` 移除 `HRS_SYSTEM_*` / `HRS_NACOS_*`，只保留 Python 应用与 Vite 开发代理配置（`HRS_WEB_SYSTEM_*`），避免把 Java 凭据写进不会被 Java 读取的文件。
 - [文档] `.env.example` 显式补充 StockSDK Bridge 配置段并默认启用，注明需本机 `node` 可执行；不需要时把 `STOCKSDK_ENABLED` 改回 `false`。
