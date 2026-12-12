@@ -202,7 +202,8 @@ it('displays organization labels and clears one dictionary field while retaining
   expect(orgRow.getByText('legacy-nature')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '编辑组织' }));
   const editor = within(await screen.findByRole('dialog'));
-  expect(await editor.findByText(/legacy-nature/)).toBeInTheDocument();
+  // 字典请求完成会替换历史值节点；在同一次重试中查询并断言，避免持有旧 DOM。
+  await waitFor(() => expect(editor.getByText(/legacy-nature/)).toBeInTheDocument());
   fireEvent.click(editor.getByRole('button', { name: '组织类型 · 清除' }));
   fireEvent.click(editor.getByRole('button', { name: '保存组织' }));
   await waitFor(() => expect(editOrganization).toHaveBeenCalledWith(9,
