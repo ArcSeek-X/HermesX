@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { organizationApi } from '../api/system/organization';
+import { organizationApi } from '../../../api/system/organization';
 import type {
   OrganizationDetailDef,
   OrganizationEditorDef,
@@ -8,7 +8,7 @@ import type {
   OrganizationPageDef,
   OrganizationQueryDef,
   OrganizationTreeItemDef,
-} from '../types/systemOrganization';
+} from '../../../types/systemOrganization';
 
 /** 写操作后的页面提示：三种成功态，以及写成功但列表刷新失败的两态。 */
 type OrganizationFeedback = 'created' | 'updated' | 'deleted' | 'savedRefreshFailed' | 'deletedRefreshFailed' | null;

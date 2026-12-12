@@ -12,7 +12,7 @@ import { PageHeader } from '@components/layout/PageLayout/PageHeader';
 import { HrsButton } from '@components/basic/HrsButton';
 import { dismissToast, showToast } from '@components/basic/Toast';
 import { useUiLanguage } from '@/contexts/UiLanguageContext';
-import { useUserManagement } from '@/hooks/useUserManagement';
+import { useUserManagement } from '@/hooks/pages/System/useUserManagement';
 import type { UserFilterDef, UserRowDef } from '@/types/systemUser';
 import { OrgTree } from '@components/common/OrgTree';
 import { UserTable } from './components/UserTable';

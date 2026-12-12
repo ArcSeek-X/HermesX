@@ -8,8 +8,9 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { userApi } from '../api/system/userManagement';
+import { userApi } from '../../../api/system/userManagement';
 import type {
+  UserDetailDef,
   UserEditorDef,
   UserFilterDef,
   UserOrganizationSelectionDef,
@@ -17,11 +18,7 @@ import type {
   UserQueryDef,
   UserRowDef,
   UserWriteDef,
-} from '../types/systemUser';
-import {
-  buildUserWriteDataFn,
-  createEmptyUserWriteDataFn,
-} from '../pages/SystemMode/userManagementPage/utils/userOrganizationTree';
+} from '../../../types/systemUser';
 
 /** 写操作后的页面提示：成功态与「写成功但列表刷新失败」两态。 */
 export type UserActionFeedbackCode = 'created' | 'updated' | 'statusChanged' | 'deleted'
@@ -31,6 +28,50 @@ const DEFAULT_USER_PAGE_SIZE = 20;
 
 /** 每次调用返回新的查询对象，避免调用方复用同一对象时被后续修改污染。 */
 const createInitUserQuery = (): UserQueryDef => ({ pageNum: 1, pageSize: DEFAULT_USER_PAGE_SIZE, filterList: [] });
+
+/** 新增用户的初始表单字段：在职、启用，排序 0，可空字段为 null。 */
+const createEmptyUserWriteData = (): UserWriteDef => ({
+  userAccount: '',
+  userName: '',
+  userNickname: null,
+  userPhone: null,
+  userEmail: null,
+  userAvatar: null,
+  userSex: null,
+  userAge: null,
+  organizationId: null,
+  userPosition: null,
+  userJob: null,
+  userEmploymentState: 1,
+  userStatus: 1,
+  userOrder: 0,
+  userRemark: null,
+});
+
+/**
+ * 从详情提取可编辑字段，只保留 UserWriteDef 声明的字段。
+ * organizationName、enterpriseId、证件字段与审计字段属于只读数据，不能回填到保存请求体。
+ *
+ * @param userDetailData - 详情接口返回的用户记录
+ * @returns 可直接提交的新增/编辑字段
+ */
+const buildUserWriteData = (userDetailData: UserDetailDef): UserWriteDef => ({
+  userAccount: userDetailData.userAccount,
+  userName: userDetailData.userName,
+  userNickname: userDetailData.userNickname,
+  userPhone: userDetailData.userPhone,
+  userEmail: userDetailData.userEmail,
+  userAvatar: userDetailData.userAvatar,
+  userSex: userDetailData.userSex,
+  userAge: userDetailData.userAge,
+  organizationId: userDetailData.organizationId,
+  userPosition: userDetailData.userPosition,
+  userJob: userDetailData.userJob,
+  userEmploymentState: userDetailData.userEmploymentState,
+  userStatus: userDetailData.userStatus,
+  userOrder: userDetailData.userOrder,
+  userRemark: userDetailData.userRemark,
+});
 
 /**
  * 把组织树选择合并进筛选条件：组织与「包含下级」始终成对出现。
@@ -221,7 +262,7 @@ export function useUserManagement() {
         || userEditorGenerationCode !== userEditorGenerationRefData.current) return;
       setUserEditorDialogFn({
         userId: latestUserData?.userId ?? null,
-        initialFields: latestUserData ? buildUserWriteDataFn(latestUserData) : createEmptyUserWriteDataFn(),
+        initialFields: latestUserData ? buildUserWriteData(latestUserData) : createEmptyUserWriteData(),
         auditDetails: latestUserData,
         // 详情视图只读；新增与编辑共用同一份表单。
         isReadOnlyState,

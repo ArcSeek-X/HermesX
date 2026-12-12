@@ -21,7 +21,7 @@
  * - sessionStorage: 'hrs-state-'（页面状态）
  *
  * 使用场景：
- * - usePreference: 使用 localStorage 存储用户偏好
+ * - usePreferenceStorage: 使用 localStorage 存储用户偏好
  * - useCachedState: 使用 sessionStorage/localStorage 持久化页面状态
  * - PageStateStore: 使用 sessionStorage 同步全局状态
  */

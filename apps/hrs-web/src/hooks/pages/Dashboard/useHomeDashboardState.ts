@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useStockPoolStore } from '../stores';
+import { useStockPoolStore } from '../../../stores';
 
 /**
  * useHomeDashboardState —— 首页（HomePage）仪表盘状态选择器。

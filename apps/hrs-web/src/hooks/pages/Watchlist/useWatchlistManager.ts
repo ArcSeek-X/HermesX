@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { stocksApi, type BatchTimelineItem } from '@/api/market/stocks';
 import { normalizeStockCode } from '@utils/stock/stockCode';
-import { useStockIndex } from './useStockIndex';
+import { useStockIndex } from '../../useStockIndex';
 import {
   getWatchlistGroups,
   createWatchlistGroup as apiCreateGroup,

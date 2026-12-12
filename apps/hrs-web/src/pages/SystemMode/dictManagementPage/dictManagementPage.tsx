@@ -19,7 +19,7 @@ import {
 import { Tooltip } from "@components/basic/Tooltip";
 import { Table, type TableColumnDef } from "@components/basic/Table";
 import { useUiLanguage } from "@/contexts/UiLanguageContext";
-import { useDictManagement } from "@/hooks/useDictManagement";
+import { useDictManagement } from "@/hooks/pages/System/useDictManagement";
 import type { DictTypeDef, DictDataDef } from "@/types/systemDictionary";
 import { SearchConditions, type SearchConditionDef } from "@components/common/SearchConditions";
 import { DictEditorDialog } from "./components/dictEditorDialog";
@@ -313,8 +313,8 @@ export default function DictManagementPage() {
     <AppPage fill className="flex flex-col gap-4">
       {/** 页头：标题、说明与“新增分类”入口。 */}
       <PageHeader
-        title={t("dictManagement.title")}
-        description={t("dictManagement.description")}
+        title={t("layout.nav.dictManagement.title")}
+        description={t("layout.nav.dictManagement.description")}
         rightSlot={
           <div className="flex gap-2">
             <HrsButton

@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AxiosAdapter } from 'axios';
 import apiClient, { clearAllApiCache } from '@/api';
 import { UserApiError, userApi } from '@/api/system/userManagement';
-import { createEmptyUserWriteDataFn } from '@/pages/SystemMode/userManagementPage/utils/userOrganizationTree';
-import type { UserDetailDef, UserQueryDef, UserRowDef } from '@/types/systemUser';
+import type { UserDetailDef, UserQueryDef, UserRowDef, UserWriteDef } from '@/types/systemUser';
 
 vi.mock('@/components/basic/Toast/Toast', () => ({ showToast: { danger: vi.fn() } }));
 const originalAdapter = apiClient.defaults.adapter;
@@ -43,6 +42,25 @@ const userDetailFixture = (): UserDetailDef => ({
 });
 
 const wrapResult = (resultData: unknown) => ({ resultCode: '200', resultMsg: '操作成功。', resultData });
+
+/** 新增/编辑请求体的完整可写字段，测试只需要最小的合法取值。 */
+const userWriteFixture = (): UserWriteDef => ({
+  userAccount: 'learner',
+  userName: '学习用户',
+  userNickname: null,
+  userPhone: null,
+  userEmail: null,
+  userAvatar: null,
+  userSex: null,
+  userAge: null,
+  organizationId: null,
+  userPosition: null,
+  userJob: null,
+  userEmploymentState: 1,
+  userStatus: 1,
+  userOrder: 0,
+  userRemark: null,
+});
 
 let responseBody: unknown;
 beforeEach(() => {
@@ -88,7 +106,7 @@ describe('user management API contract', () => {
 
   it('sends create payload with the initial password and no enterprise id', async () => {
     responseBody = wrapResult(userDetailFixture());
-    await userApi.createUser({ ...createEmptyUserWriteDataFn(), userAccount: 'learner', userName: '学习用户', userPassword: 'learning-secret' });
+    await userApi.createUser({ ...userWriteFixture(), userPassword: 'learning-secret' });
     expect(adapter.mock.calls[0][0].url).toBe('/api/system/user/add-user');
     const createPayloadData = JSON.parse(String(adapter.mock.calls[0][0].data));
     expect(createPayloadData.userPassword).toBe('learning-secret');
@@ -98,7 +116,7 @@ describe('user management API contract', () => {
 
   it('keeps the edit identifier in the JSON body and validates the delete result', async () => {
     responseBody = wrapResult(userDetailFixture());
-    await userApi.editUser(7, { ...createEmptyUserWriteDataFn(), userAccount: 'learner', userName: '学习用户' });
+    await userApi.editUser(7, userWriteFixture());
     expect(adapter.mock.calls[0][0].url).toBe('/api/system/user/edit-user');
     expect(JSON.parse(String(adapter.mock.calls[0][0].data)).userId).toBe(7);
 
@@ -142,7 +160,7 @@ describe('user management API contract', () => {
       config,
     }));
     await expect(userApi.createUser({
-      ...createEmptyUserWriteDataFn(), userAccount: 'learner', userName: '学习用户', userPassword: 'learning-secret',
+      ...userWriteFixture(), userPassword: 'learning-secret',
     })).rejects.toMatchObject({ resultCode: 'USERNAME_EXISTS' });
     expect(UserApiError).toBeDefined();
 

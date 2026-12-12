@@ -11,7 +11,7 @@ import { HrsButton } from '@components/basic/HrsButton/HrsButton';
 import { useUiLanguage } from '@/contexts/UiLanguageContext';
 import type { StockSearchSelection } from '@/components/common/StockSearch/types';
 import type { StockMetricViewSupportedMarket } from '@/types/stockMetricView';
-import type { UseStockMetricViewResult } from '@/hooks/useStockMetricView';
+import type { UseStockMetricViewResult } from '@/hooks/pages/Stock/useStockMetricView';
 import { StockMetricViewConditionEditor } from './StockMetricViewConditionEditor';
 
 /** 组件入参：透传整个度量视图模型，状态与回调由 Hook 持有 */

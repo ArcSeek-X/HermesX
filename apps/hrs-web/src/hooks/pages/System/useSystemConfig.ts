@@ -7,7 +7,7 @@ import type {
   SystemConfigCategorySchema,
   SystemConfigItem,
   SystemConfigUpdateItem,
-} from '../types/systemConfig';
+} from '../../../types/systemConfig';
 
 /** Toast 提示状态：成功提示、错误提示（携带解析后的错误信息），或空。 */
 type ToastState = {

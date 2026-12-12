@@ -17,7 +17,7 @@ import { InlineToast, Card, Badge, Pagination, StatusDot, Tooltip } from '@compo
 import { EmptyState } from '@components/basic/EmptyState';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
 import { formatUiText } from '../../i18n/uiText';
-import { usePreference } from '../../hooks/usePreference';
+import { usePreferenceStorage } from '@/hooks/common/usePreferenceStorage';
 import {
   BACKTEST_DIRECTION_EXPECTED_LABELS,
   BACKTEST_MOVEMENT_LABELS,
@@ -372,11 +372,11 @@ const BacktestPage: React.FC = () => {
   // 股票代码筛选输入（非持久化，每次进入页面为空）
   const [codeFilter, setCodeFilter] = useState('');
   // L4 缓存：回测参数偏好（localStorage 永久保存）
-  const [analysisDateFrom, setAnalysisDateFrom] = usePreference<string>('backtest-date-from', '');
-  const [analysisDateTo, setAnalysisDateTo] = usePreference<string>('backtest-date-to', '');
-  const [phaseFilter, setPhaseFilter] = usePreference<BacktestPhaseFilter>('backtest-phase-filter', 'all');
-  const [evalDays, setEvalDays] = usePreference<string>('backtest-eval-days', '');
-  const [forceRerun, setForceRerun] = usePreference<boolean>('backtest-force-rerun', false);
+  const [analysisDateFrom, setAnalysisDateFrom] = usePreferenceStorage<string>('backtest-date-from', '');
+  const [analysisDateTo, setAnalysisDateTo] = usePreferenceStorage<string>('backtest-date-to', '');
+  const [phaseFilter, setPhaseFilter] = usePreferenceStorage<BacktestPhaseFilter>('backtest-phase-filter', 'all');
+  const [evalDays, setEvalDays] = usePreferenceStorage<string>('backtest-eval-days', '');
+  const [forceRerun, setForceRerun] = usePreferenceStorage<boolean>('backtest-force-rerun', false);
   const [isRunning, setIsRunning] = useState(false);
   const [runResult, setRunResult] = useState<BacktestRunResponse | null>(null);
   const [runError, setRunError] = useState<ParsedApiError | null>(null);

@@ -1,5 +1,5 @@
 /**
- * @file hooks/useStockMetricView.ts
+ * @file hooks/pages/Stock/useStockMetricView.ts
  * @description 股票度量视图领域状态机：持有筛选 / 排序 / 分页状态，负责请求编排
  * （竞态守卫、卸载防写入）、筛选条件持久化与 CSV 导出；仅返回领域命名的结果对象，不依赖页面组件。
  */

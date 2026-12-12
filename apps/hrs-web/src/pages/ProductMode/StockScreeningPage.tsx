@@ -20,7 +20,7 @@ import { useNavigate } from 'react-router-dom';
 import { formatParsedApiError, getParsedApiError, toApiErrorMessage, type ParsedApiError } from '@/api/error/error';
 import { Button, InlineAlert } from '@components';
 import { AppPage } from '@components/layout/AppPage';
-import { usePreference } from '../../hooks/usePreference';
+import { usePreferenceStorage } from '@/hooks/common/usePreferenceStorage';
 import {
   Activity,
   Bookmark,
@@ -615,11 +615,11 @@ const StockScreeningPage: React.FC = () => {
   // AlphaSift 适配层是否可用（依赖已安装且服务正常）
   const [available, setAvailable] = useState(false);
   // L4 缓存：市场/策略/数量偏好（localStorage 永久保存）
-  const [market, setMarket] = usePreference<string>('screening-market', restoredTask?.market || 'cn');
-  const [strategy, setStrategy] = usePreference<string>('screening-strategy', restoredTask?.strategy || 'dual_low');
+  const [market, setMarket] = usePreferenceStorage<string>('screening-market', restoredTask?.market || 'cn');
+  const [strategy, setStrategy] = usePreferenceStorage<string>('screening-strategy', restoredTask?.strategy || 'dual_low');
   // 从后端加载的可用策略列表
   const [strategies, setStrategies] = useState<AlphaSiftStrategy[]>([]);
-  const [maxResults, setMaxResults] = usePreference<number>('screening-max-results', restoredTask?.maxResults || 3);
+  const [maxResults, setMaxResults] = usePreferenceStorage<number>('screening-max-results', restoredTask?.maxResults || 3);
   // 选股候选结果列表
   const [candidates, setCandidates] = useState<AlphaSiftCandidate[]>([]);
   // 热点题材列表

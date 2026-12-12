@@ -15,7 +15,7 @@ import { SectorTreemap } from '@components/sector/SectorTreemap';
 import { SectorStockTable } from '@components/sector/SectorStockTable';
 import { SectorFundFlowChart } from '@components/sector/SectorFundFlowChart';
 import { SectorBoardCards, type BoardType } from '@components/sector/SectorBoardCards';
-import { useCachedState } from '../../../../hooks/useCachedState';
+import { useCachedState } from '@/hooks/common/useCachedState';
 import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
 import {
   fetchIndustryTree,

@@ -9,7 +9,7 @@
  *
  * 依赖 mock：
  *  - echarts：避免真实 canvas 依赖，捕获 init/setOption/resize/dispose 调用
- *  - ../../hooks/useWindowWidth：固定宽度，保证确定性
+ *  - @/hooks/common/useWindowWidth：固定宽度，保证确定性
  *
  * 运行：cd apps/hrs-web && npx vitest run src/components/kline/__tests__/KLineChart.test.tsx
  *
@@ -61,7 +61,7 @@ vi.mock('echarts', () => {
 // ============================================================
 // mock 窗口宽度：固定为桌面宽度，避免响应式分支不确定
 // ============================================================
-vi.mock('../../hooks/useWindowWidth', () => ({
+vi.mock('@/hooks/common/useWindowWidth', () => ({
   useWindowWidth: () => 1280,
 }));
 

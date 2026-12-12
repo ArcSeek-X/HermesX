@@ -219,7 +219,7 @@
 | 新增 | `pages/SystemMode/userManagementPage/components/UserDeleteDialog.tsx` | 删除确认，展示待删账号并内联展示失败原因 |
 | 新增 | `pages/SystemMode/userManagementPage/components/UserStatusDialog.tsx` | 启停确认，展示目标账号与当前状态到目标状态的切换 |
 | 新增 | `pages/SystemMode/userManagementPage/config/userSearchConditionsData.ts` | 定义筛选字段、选项、文案键 |
-| 新增 | `hooks/useUserManagement.ts` | 查询、组织联动、分页、写入与刷新 |
+| 新增 | `hooks/pages/System/useUserManagement.ts` | 查询、组织联动、分页、写入与刷新 |
 | 移动 | `components/common/OrgTree/hooks/useOrgTree.ts` | 组织树的请求与选择通知 |
 | 新增 | `api/system/userManagement.ts` | 调用六个用户业务接口，校验响应并保留业务码 |
 | 新增 | `types/systemUser.ts` | 用户列表、详情、写入和查询类型 |

@@ -24,7 +24,7 @@ import { PageHeader } from '@components/layout/PageLayout/PageHeader';
 import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
 import { formatUiText } from '../../../../i18n/uiText';
 import { PORTFOLIO_TEXT } from '../../../../locales/featureText';
-import { usePreference } from '../../../../hooks/usePreference';
+import { usePreferenceStorage } from '@/hooks/common/usePreferenceStorage';
 
 import type {
   PortfolioCostMethod,
@@ -99,7 +99,7 @@ const PortfolioPage: React.FC = () => {
   /** 当前打开的录入弹窗，null 表示全部关闭 */
   const [entryModalTarget, setEntryModalTarget] = useState<EntryModalTarget | null>(null);
   /** 成本口径：FIFO / 加权平均（持久化） */
-  const [costMethod, setCostMethod] = usePreference<PortfolioCostMethod>('portfolio-cost-method', 'fifo');
+  const [costMethod, setCostMethod] = usePreferenceStorage<PortfolioCostMethod>('portfolio-cost-method', 'fifo');
 
   // —— 快照与风险 ——
   const [snapshot, setSnapshot] = useState<PortfolioSnapshotResponse | null>(null);

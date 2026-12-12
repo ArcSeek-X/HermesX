@@ -8,7 +8,7 @@ import type React from 'react';
 import { TabNav } from '@components';
 import { AppPage } from '@components/layout/AppPage';
 import { PageHeader } from '@components/layout/PageLayout/PageHeader';
-import { useCachedState } from '../../../../hooks/useCachedState';
+import { useCachedState } from '@/hooks/common/useCachedState';
 import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
 import { LimitUpBoardPanel } from './components/LimitUpBoardPanel';
 import { LimitDownBoardPanel } from './components/LimitDownBoardPanel';

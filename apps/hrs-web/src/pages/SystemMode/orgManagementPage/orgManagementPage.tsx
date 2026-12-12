@@ -7,7 +7,7 @@ import { useEffect, useMemo } from 'react';
 import { AnimCard } from '@components';
 import { SearchConditions } from '@components/common/SearchConditions';
 import { ORG_NATURE_DICT_CODE, ORG_TYPE_DICT_CODE } from '@components/common/OrgTree/config/orgTreeFilterConfig';
-import { useDictOptions } from '@/hooks/useDictOptions';
+import { useDictOptions } from '@/hooks/common/useDictOptions';
 import type { DictOptionDef } from '@/types/systemDictionary';
 import type { OrganizationFilterDef } from '@/types/systemOrganization';
 import { AppPage } from '@components/layout/AppPage';
@@ -16,7 +16,7 @@ import { HrsButton } from '@components/basic/HrsButton';
 import { Plus } from 'lucide-react';
 import { dismissToast, showToast } from '@components/basic/Toast';
 import { useUiLanguage } from '../../../contexts/UiLanguageContext';
-import { useOrgManagement } from '../../../hooks/useOrgManagement';
+import { useOrgManagement } from '../../../hooks/pages/System/useOrgManagement';
 
 import { OrgTable } from './components/orgTable';
 import { OrgEditorDialog } from './components/orgEditorDialog';

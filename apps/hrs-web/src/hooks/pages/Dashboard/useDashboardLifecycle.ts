@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import type { TaskInfo } from '../types/analysis';
-import { useTaskStream } from './useTaskStream';
+import type { TaskInfo } from '../../../types/analysis';
+import { useTaskStream } from '../../useTaskStream';
 
 /**
  * useDashboardLifecycle —— 仪表盘（首页）数据生命周期编排 hook。

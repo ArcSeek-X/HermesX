@@ -207,9 +207,9 @@ CREATE INDEX ix_sys_dict_countries_active ON sys_dict_countries (is_active);
 ## <a id="七前端组件-option-来源的影响"></a>七、前端组件 option 来源的影响
 
 - `CountryMarketSelect` 组件本身**仍不解耦数据源**：只消费 `options: CountryMarketOptionDef[]` 入参，因此组件**无需改动**。
-- **但其数据来源 hook 必须改**：原 `useLiveCalendarCountries`（`hooks/useLiveCalendar.ts`）+ `getLiveCalendarCountries`（`api/liveCalendar.ts`）指向旧 `/live-calendar/countries`，现需**重指向新独立接口** `GET /api/v1/system/countries`：
+- **但其数据来源 hook 必须改**：原 `useLiveCalendarCountries`（`hooks/pages/News/useLiveCalendar.ts`）+ `getLiveCalendarCountries`（`api/liveCalendar.ts`）指向旧 `/live-calendar/countries`，现需**重指向新独立接口** `GET /api/v1/system/countries`：
   - 新增 `apps/hrs-web/src/api/systemCountries.ts`：`getSystemCountries()`（归一 camelCase 同前）；
-  - 新增/改造 hook（如 `hooks/useSystemCountries.ts` 或复用并改名 `useLiveCalendarCountries` → `useCountryDictionary`），返回 `CountryMarketOptionDef[]`；
+  - 新增/改造 hook（如 `hooks/common/useDictCountries.ts` 或复用并改名 `useLiveCalendarCountries` → `useCountryDictionary`），返回 `CountryMarketOptionDef[]`；
   - 所有调用方（`StockMetricViewFilterBar`、`LiveCalendarFilter`、任何用 `CountryMarketSelect` 的地方）改用新 hook。
 - 控件输出 `countryMarketId` / `currency` 恒为大写，与全项目大写规范一致，调用方无需再转大小写。
 
@@ -228,7 +228,7 @@ CREATE INDEX ix_sys_dict_countries_active ON sys_dict_countries (is_active);
 | `api/v1/endpoints/intelligence.py` | **删除** `GET /live-calendar/countries` 端点 |
 | `src/application/intelligence/intelligence_service.py` | **移除** `list_calendar_countries` 与内存缓存；内部如需国家列表改调 `SystemDictService` |
 | `apps/hrs-web/src/api/systemCountries.ts` | **新增** `getSystemCountries()` |
-| `apps/hrs-web/src/hooks/useSystemCountries.ts` | **新增/改造** 国家字典 hook |
+| `apps/hrs-web/src/hooks/common/useDictCountries.ts` | **新增/改造** 国家字典 hook |
 | `apps/hrs-web/src/pages/ProductMode/Stock/StockMetricViewPage/components/StockMetricViewFilterBar.tsx` | 改用新 hook |
 | `apps/hrs-web/src/components/common/LiveCalendar/LiveCalendarFilter.tsx` | 改用新 hook |
 | `documents/product/行情资讯/Live-calendar.md` | 同步 §2/§7：国家字典来源改为 system 字典，旧端点移除 |

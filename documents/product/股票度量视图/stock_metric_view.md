@@ -105,7 +105,7 @@
 | 前端 API 模块 | `apps/hrs-web/src/api/stockMetricView.ts` | 新增 | **定名 `stockMetricView.ts`**，导出 `stockMetricViewApi.query / exportCsv`（**无 `getColumns`**） |
 | 前端类型真源 | `apps/hrs-web/src/types/stock.ts` | 修改 | **只新增** `StockMetricViewSupportedMarket = Extract<MarketLocale, 'cn' \| 'hk' \| 'us'>`（与 `AlertSupportedMarket` 同款），不新增第二套市场枚举、不改动既有类型 |
 | 前端视图类型 | `apps/hrs-web/src/types/stockMetricView.ts` | 新增 | 行 / 筛选 / 分页类型；`import type` 引用 `stock.ts`，标准字段 `Pick<StockQuoteCore, ...>` 精确组合，**不重定义任何股票字段或市场类型**（[§5.4](#sec-5-4)） |
-| 前端 Hook | `apps/hrs-web/src/hooks/useStockMetricView.ts` | 新增 | 领域状态与请求编排 |
+| 前端 Hook | `apps/hrs-web/src/hooks/pages/Stock/useStockMetricView.ts` | 新增 | 领域状态与请求编排 |
 | 前端列定义 | `pages/ProductMode/Stock/StockMetricViewPage/components/stockMetricViewColumns.tsx` | 新增 | 静态 `TableColumnDef<StockMetricViewRow>[]` |
 | API 前缀 | `/api/v1/stock-metric` | 新增 | 端点文件 `api/v1/endpoints/stock_metric.py`，仅 2 个端点 |
 | 表 | `stock_metric_period`、`stock_metric_daily`、`stock_metric_calc_run` | 新增 | 存指标事实 / 派生值，避免与 `stock_daily` 语义重叠 |
@@ -210,7 +210,7 @@
 | 卡片容器 | `apps/hrs-web/src/components/common/Card/AnimCard/AnimCard.tsx` | 默认导出 `AnimCard`，经 `Card/index.ts` 聚合进 `@components` 裸桶；`AnimCardProps` 含 `ordinal` / `variant` / `gradientBackground` / `onClick` / `tooltip` / `className` / `style` / `id` |
 | 裸桶导出 | `apps/hrs-web/src/components/index.ts` | 只聚合 `basic/` 与 `common/`；**`Table`、`EmptyState` 未进裸桶**，须按 `@components/basic/Table`、`@components/basic/EmptyState` 引入 |
 | 查询条件范式 | `pages/ProductMode/Discover/EodPickerPage/EodPickerPage.tsx:170-297` | `FilterCard` 为页面内联组件；筛选条件 `localStorage` 持久化见 `:315-334` |
-| Hook 范式 | `hooks/usePortfolioSignals.ts`、`hooks/useWatchlist.ts` | `requestId` 竞态守卫、`mountedRef` 防卸载写入、领域命名返回值 |
+| Hook 范式 | `hooks/pages/Portfolio/usePortfolioSignals.ts`、`hooks/useWatchlist.ts` | `requestId` 竞态守卫、`mountedRef` 防卸载写入、领域命名返回值 |
 | API 范式 | `api/stocks.ts`、`api/scanner.ts`、`api/eodPicker.ts` | `export const xxxApi = { async fn }` 直调 `apiClient`；响应 `toCamelCase` 幂等归一化 |
 | 表格组合参照 | `pages/ProductMode/Trading/PortfolioPage/components/PortfolioTablePanel.tsx` | `AnimCard` 包表格、排序状态在面板 / hook、列定义抽离 |
 | i18n | `i18n/uiText-zh.ts`（唯一键真源） | 三语同改同序，键前缀 `stockMetricView.` |
@@ -870,7 +870,7 @@ types/stock.ts ─────────────────────�
 pages/ProductMode/Stock/StockMetricViewPage/StockMetricViewPage.tsx   (page：组装与布局)
    ├── pages/.../components/*                       (components：纯展示 + 受控交互)
    │      └── stockMetricViewColumns.tsx              (静态 TableColumnDef[] + 列元数据)
-   └── hooks/useStockMetricView.ts                    (useXXXXX：状态、请求、竞态、持久化)
+   └── hooks/pages/Stock/useStockMetricView.ts                    (useXXXXX：状态、请求、竞态、持久化)
               └── api/stockMetricView.ts              (api：query / exportCsv 两个方法)
                          └── /api/v1/stock-metric/*
 ```
@@ -879,13 +879,13 @@ pages/ProductMode/Stock/StockMetricViewPage/StockMetricViewPage.tsx   (page：�
 |---|---|---|---|---|
 | `page` | `pages/ProductMode/Stock/StockMetricViewPage/StockMetricViewPage.tsx` | 页面骨架、区域编排、把 hook 返回值分发给子组件 | `components` + `useStockMetricView` | 【强制】不写请求逻辑、不内联列定义 |
 | `components` | `pages/ProductMode/Stock/StockMetricViewPage/components/` | 查询条件区、指标表格、导出按钮、口径提示；静态列定义 | 仅 `props` + 列常量 + 类型真源 | 【强制】不直接调用 `apiClient`，不持有业务请求状态 |
-| `useXXXXX` | `src/hooks/useStockMetricView.ts` | `filterList` / 排序 / 分页状态、请求编排、`requestId` 竞态守卫、`localStorage` 持久化 | `api/stockMetricView.ts` + 类型真源 | 【强制】不返回 JSX；不反向依赖页面 / 列定义；返回值用领域命名 + `UseStockMetricViewResult` |
+| `useXXXXX` | `src/hooks/pages/Stock/useStockMetricView.ts` | `filterList` / 排序 / 分页状态、请求编排、`requestId` 竞态守卫、`localStorage` 持久化 | `api/stockMetricView.ts` + 类型真源 | 【强制】不返回 JSX；不反向依赖页面 / 列定义；返回值用领域命名 + `UseStockMetricViewResult` |
 | `api` | `src/api/stockMetricView.ts` | `stockMetricViewApi.query / exportCsv`；camelCase 响应原样透传（**禁止二次 `toCamelCase`**，会破坏 `peRatioTTM` 等连续大写字段）；仅做 `id` 拼接与 `industry: null` 归一 | `apiClient` + 类型真源 | 【强制】不含 UI 状态、不返回列定义、不缓存业务结果 |
 
 ✅ **值得做**
 
 - 列定义与列元数据（单位、来源、口径、市场可用性）放同一文件，切换市场时一次重算 `columns`。
-- `requestId` 递增守卫过期响应（参照 `hooks/usePortfolioSignals.ts:201-212`），`mountedRef` 防卸载写入（参照 `hooks/useWatchlist.ts:23-32`）。
+- `requestId` 递增守卫过期响应（参照 `hooks/pages/Portfolio/usePortfolioSignals.ts:201-212`），`mountedRef` 防卸载写入（参照 `hooks/useWatchlist.ts:23-32`）。
 - `filterList` 持久化到 `localStorage`（参照 `EodPickerPage.tsx:315-334`），刷新后自动恢复并触发一次查询。
 - 后端 `STOCK_METRIC_FIELDS` 与前端 `StockMetricViewFilterField` 用同一套 key，PR 检查两侧一致。
 
@@ -906,7 +906,7 @@ pages/ProductMode/Stock/StockMetricViewPage/StockMetricViewPage.tsx   (page：�
 | `src/types/stock.ts` | 修改 | **只在此处定义** `StockMetricViewSupportedMarket = Extract<MarketLocale, 'cn' \| 'hk' \| 'us'>`；不改既有类型 |
 | `src/types/stockMetricView.ts` | 新增 | `StockMetricViewRow` / `StockMetricViewFilterItem` / `StockMetricViewQueryDef` / `StockMetricViewResultDef`；`import type` 引用真源，不重定义股票字段（见 [§7.3](#sec-7-3)、[§5.4](#sec-5-4)） |
 | `src/api/stockMetricView.ts` | 新增 | `stockMetricViewApi.query / exportCsv`；`filterList` 请求体；响应字段名已与类型真源一致 |
-| `src/hooks/useStockMetricView.ts` | 新增 | 领域状态、请求编排、竞态守卫、持久化、`UseStockMetricViewResult`（分页字段与 `PaginationDef` 同名） |
+| `src/hooks/pages/Stock/useStockMetricView.ts` | 新增 | 领域状态、请求编排、竞态守卫、持久化、`UseStockMetricViewResult`（分页字段与 `PaginationDef` 同名） |
 | `src/hooks/index.ts` | 修改 | 【推荐】登记 `useStockMetricView` 及其类型导出 |
 | `src/pages/ProductMode/Stock/StockMetricViewPage/StockMetricViewPage.tsx` | 修改 | 填充空壳，组装布局 |
 | `src/pages/ProductMode/Stock/StockMetricViewPage/components/StockMetricViewFilterBar.tsx` | 新增 | 查询条件区（市场条件 + 常用条件 + 已启用 Chip + 添加 / 重置 / 查询），统一输出 `filterList` |

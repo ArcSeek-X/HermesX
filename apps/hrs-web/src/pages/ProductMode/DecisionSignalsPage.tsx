@@ -18,7 +18,7 @@
  * - historyApi：历史记录接口（用于生成股票候选）
  * - useStockIndex：股票索引 Hook（用于热门候选）
  * - useUiLanguage：UI 语言上下文（国际化）
- * - usePreference：用户偏好持久化 Hook（localStorage 缓存策略偏好）
+ * - usePreferenceStorage：用户偏好持久化 Hook（localStorage 缓存策略偏好）
  * @module pages
  */
 import type React from 'react';
@@ -42,7 +42,7 @@ import { StockSearch } from '@components/common/StockSearch/StockSearch';
 
 import { useUiLanguage } from '../../contexts/UiLanguageContext'; // UI 语言上下文
 import { useStockIndex } from '../../hooks/useStockIndex'; // 股票索引 Hook
-import { usePreference } from '../../hooks/usePreference'; // 用户偏好持久化 Hook
+import { usePreferenceStorage } from '@/hooks/common/usePreferenceStorage'; // 用户偏好持久化 Hook
 import type { UiTextKey } from '../../i18n/uiText'; // UI 文本键类型
 import type { DecisionAction, MarketPhaseValue, StockBarItem } from '../../types/analysis'; // 分析相关类型
 import type {
@@ -567,7 +567,7 @@ const DecisionSignalsPage: React.FC = () => {
 
   // ===== 重评估（reassess）状态 =====
   // L4 缓存：reassess 配置偏好（localStorage 永久保存）
-  const [reassessProfile, setReassessProfile] = usePreference<DecisionProfile>('decision-signals-reassess-profile', 'balanced');
+  const [reassessProfile, setReassessProfile] = usePreferenceStorage<DecisionProfile>('decision-signals-reassess-profile', 'balanced');
   const [reassessResponse, setReassessResponse] = useState<DecisionSignalReassessResponse | null>(null); // 重评估响应（预览或持久化结果）
   const [reassessLoading, setReassessLoading] = useState(false); // 重评估预览是否正在加载
   const [reassessPersisting, setReassessPersisting] = useState(false); // 重评估持久化是否进行中

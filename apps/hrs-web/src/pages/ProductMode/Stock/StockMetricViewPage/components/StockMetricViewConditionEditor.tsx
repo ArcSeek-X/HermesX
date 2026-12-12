@@ -21,7 +21,7 @@ import type {
 import {
   STOCK_METRIC_FILTERABLE_FIELDS,
   STOCK_METRIC_FILTER_OPS,
-} from '@/hooks/useStockMetricView';
+} from '@/hooks/pages/Stock/useStockMetricView';
 
 /** 筛选字段 → i18n 键（含未在下拉中出现的字段，保证映射完整） */
 const FIELD_LABEL_KEY: Record<StockMetricViewFilterField, UiTextKey> = {

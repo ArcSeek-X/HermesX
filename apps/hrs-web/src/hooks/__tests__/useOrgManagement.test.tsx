@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useOrgManagement } from '../useOrgManagement';
+import { useOrgManagement } from '../pages/System/useOrgManagement';
 import { organizationApi } from '@/api/system/organization';
 import type { OrganizationDetailDef, OrganizationPageDef, OrganizationTreeItemDef } from '@/types/systemOrganization';
 

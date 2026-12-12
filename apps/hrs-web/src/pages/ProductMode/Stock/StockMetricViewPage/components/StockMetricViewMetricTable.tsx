@@ -11,7 +11,7 @@ import type { SortDescriptor, TableColumnDef, PaginationDef } from '@components/
 import { EmptyState } from '@components/basic/EmptyState';
 import { useUiLanguage } from '@/contexts/UiLanguageContext';
 import type { StockMetricViewRow } from '@/types/stockMetricView';
-import type { UseStockMetricViewResult } from '@/hooks/useStockMetricView';
+import type { UseStockMetricViewResult } from '@/hooks/pages/Stock/useStockMetricView';
 import { createStockMetricViewRowNumberColumn } from './stockMetricViewColumns';
 
 /** 组件入参：列定义由页面组装，其余模型状态与回调取自 metricViewModel */

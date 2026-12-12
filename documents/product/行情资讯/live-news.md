@@ -46,7 +46,7 @@
   - [7.1 页面布局（对齐华尔街见闻）](#71-页面布局对齐华尔街见闻)
   - [7.2 控件选型（全部复用已有组件）](#72-控件选型全部复用已有组件)
   - [7.3 前端 API 层：`apps/hrs-web/src/api/liveNews.ts`](#73-前端-api-层appshrs-websrcapilivenewsts)
-  - [7.4 前端 Hook 层：`apps/hrs-web/src/hooks/useLiveNews.ts`](#74-前端-hook-层appshrs-websrchooksuselivenewsts)
+  - [7.4 前端 Hook 层：`apps/hrs-web/src/hooks/pages/News/useLiveNews.ts`](#74-前端-hook-层appshrs-websrchooksuselivenewsts)
   - [7.5 路由与入口注册](#75-路由与入口注册)
 - [8. 接口 / 前端 API / Hook 三方对照表](#8-接口-前端-api-hook-三方对照表)
 - [9. 时间维度查询能力](#9-时间维度查询能力)
@@ -244,7 +244,7 @@ GET https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=<频道ID>&limit=
 | **API 层**        | `api/v1/endpoints/intelligence.py`           | HTTP 暴露                                                 | **扩展**，新增 4 个路由（**不新建 endpoint 文件**）    |
 | **刷新策略**        | `src/application/intelligence/intelligence_service.py`       | 按需惰性刷新与节流                                             | **新增** `ensure_live_news_fresh()`，见 §4.4 |
 | **前端 API 层**     | `apps/hrs-web/src/api/liveNews.ts` 🆕        | 封装 HTTP 调用                                              | **全部新增**                                |
-| **前端 Hook 层**    | `apps/hrs-web/src/hooks/useLiveNews.ts` 🆕   | 轮询、分页、按日分组                                              | **全部新增**                                |
+| **前端 Hook 层**    | `apps/hrs-web/src/hooks/pages/News/useLiveNews.ts` 🆕   | 轮询、分页、按日分组                                              | **全部新增**                                |
 | **前端页面层**        | `apps/hrs-web/src/pages/LiveNewsPage.tsx` 🆕 | 布局渲染                                                    | **全部新增**                                |
 
 ### <a id="42-数据流"></a>4.2 数据流
@@ -759,7 +759,7 @@ export interface RefreshLiveNewsResponse {
 }
 ```
 
-### <a id="74-前端-hook-层appshrs-websrchooksuselivenewsts"></a>7.4 前端 Hook 层：`apps/hrs-web/src/hooks/useLiveNews.ts`
+### <a id="74-前端-hook-层appshrs-websrchooksuselivenewsts"></a>7.4 前端 Hook 层：`apps/hrs-web/src/hooks/pages/News/useLiveNews.ts`
 
 | Hook 名                          | 入参                                           | 返回                                               | 职责                   |
 | ------------------------------- | -------------------------------------------- | ------------------------------------------------ | -------------------- |
@@ -963,7 +963,7 @@ NewsNow wallstreetcn-quick（项目已内置，0 改造成本）
 | **⑥ API**           | 4 个新路由                                          | `api/v1/endpoints/intelligence.py`                            | ✅ 已完成  |
 | **⑦ 刷新策略**          | 按需惰性刷新 + 双闸节流（改为不挂 `runtime_scheduler`，见 §4.4） | `src/application/intelligence/intelligence_service.py`                        | ✅ 已完成  |
 | **⑧ 前端类型 & API**    | 类型定义 + 4 个 API 方法                               | `src/types/liveNews.ts` 🆕、`src/api/liveNews.ts` 🆕           | ✅ 已完成  |
-| **⑨ 前端 Hook**       | 2 个 Hook（轮询、分页、防抖、分组）                           | `src/hooks/useLiveNews.ts` 🆕                                 | ✅ 已完成  |
+| **⑨ 前端 Hook**       | 2 个 Hook（轮询、分页、防抖、分组）                           | `src/hooks/pages/News/useLiveNews.ts` 🆕                                 | ✅ 已完成  |
 | **⑩ 前端页面**          | 页面 + 路由 + 侧边栏入口 + i18n（中/繁/英）                   | `src/pages/LiveNewsPage.tsx` 🆕、`App.tsx`、`SidebarNav.tsx`    | ✅ 已完成  |
 | **⑪ 测试**            | 后端单测 26 例（Fetcher / Service / 降级 / 边界）          | `tests/integration/intelligence/test_live_news.py` 🆕                                  | ✅ 已完成  |
 | **⑫ 文档**            | 本文档按实施结果校准 + `documents/CHANGELOG.md` 追加一行            | 见 §14.4                                                       | ⏳ 待合入时 |

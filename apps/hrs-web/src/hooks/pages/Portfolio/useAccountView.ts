@@ -11,13 +11,13 @@ import type React from 'react';
 
 import { getParsedApiError } from '@/api/error/error';
 import { portfolioApi } from '@/api/trading/portfolio';
-import { usePreference } from './usePreference';
+import { usePreferenceStorage } from '../../common/usePreferenceStorage';
 import type {
   AccountOption,
   PortfolioAccountItem,
   PortfolioAccountMarket,
   PortfolioSnapshotResponse,
-} from '../types/portfolio';
+} from '../../../types/portfolio';
 
 /** 账户表单（新建 / 编辑共用） */
 export interface AccountDraft {
@@ -57,7 +57,7 @@ interface UseAccountViewOptions {
 
 export function useAccountView({ snapshot, onError }: UseAccountViewOptions) {
   const [accounts, setAccounts] = useState<PortfolioAccountItem[]>([]);
-  const [selectedAccount, setSelectedAccount] = usePreference<AccountOption>('portfolio-selected-account', 'all');
+  const [selectedAccount, setSelectedAccount] = usePreferenceStorage<AccountOption>('portfolio-selected-account', 'all');
   const [pendingAccountRemoval, setPendingAccountRemoval] = useState<PendingAccountRemoval | null>(null);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 

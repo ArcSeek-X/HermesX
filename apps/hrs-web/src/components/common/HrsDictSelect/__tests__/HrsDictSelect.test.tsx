@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
-import { useDictOptions } from '@/hooks/useDictOptions';
+import { useDictOptions } from '@/hooks/common/useDictOptions';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { dictionaryApi } from '@/api/system/dictionary';
 import type { DictBatchOptionsDef, DictOptionsDef } from '@/types/systemDictionary';

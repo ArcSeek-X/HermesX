@@ -11,7 +11,7 @@ import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
 import { useKeepAliveContext } from 'keepalive-for-react';
 import { MarketBreadthCard, LimitUpDownCard, TotalAmountCard, NorthboundCard, MainFlowCard, StrongestSectorCard } from '@components/indexCard/MarketStatCards';
 import IndexCard from '@components/indexCard/IndexCard';
-import { useCachedState } from '../../../../hooks/useCachedState';
+import { useCachedState } from '@/hooks/common/useCachedState';
 
 import {
   fetchMarketCards,

@@ -26,7 +26,7 @@ import { DictCategoryTree } from '@/components/common/DictCategoryTree';
 | [dictCategoryMessages.ts](./dictCategoryMessages.ts) | 分组业务错误码与组件文案键的映射 |
 | [dictTreeSearch.ts](./dictTreeSearch.ts) | 名称、编码和拼音搜索及结果展开 |
 | [__tests__/dictCategoryTree.test.tsx](./__tests__/dictCategoryTree.test.tsx) | 使用真实组件/Hook验证请求唯一性、默认展开、独立选择、写入和异步边界 |
-| [hooks/useDictManagement.ts](../../../hooks/useDictManagement.ts) | 只负责分类/字典值业务及分组快照的消费，不请求或写入分组 |
+| [hooks/pages/System/useDictManagement.ts](../../../hooks/pages/System/useDictManagement.ts) | 只负责分类/字典值业务及分组快照的消费，不请求或写入分组 |
 
 ## 对外参数
 

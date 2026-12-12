@@ -14,7 +14,7 @@ import { DataRefreshBar } from '@components';
 import { showToast } from '@components';
 import { HrsButton } from '@components';
 import { useUiLanguage } from '@/contexts/UiLanguageContext';
-import { useStockMetricView } from '@/hooks/useStockMetricView';
+import { useStockMetricView } from '@/hooks/pages/Stock/useStockMetricView';
 import type { StockMetricViewRow } from '@/types/stockMetricView';
 import { StockMetricViewFilterBar } from './components/StockMetricViewFilterBar';
 import { StockMetricViewMetricTable } from './components/StockMetricViewMetricTable';

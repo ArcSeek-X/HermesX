@@ -21,7 +21,7 @@
 >
 > 核对日期：2026-10-25（已按当前代码实现核对）。代码依据：
 > `src/infrastructure/persistence/models/watchlist.py`（ORM 模型）、`api/v1/endpoints/watchlist.py`（路由/传输层）、`src/application/watchlist/service.py`（用例：入参校验、分页与业务错误）、`src/infrastructure/persistence/repositories/watchlist_repo.py`（SQL 与事务）、`api/v1/schemas/watchlist.py`（Schema）、
-> `apps/hrs-web/src/api/watchlist.ts`（前端 API）、`apps/hrs-web/src/hooks/useWatchlistManager.ts`（前端 Hook）。
+> `apps/hrs-web/src/api/watchlist.ts`（前端 API）、`apps/hrs-web/src/hooks/pages/Watchlist/useWatchlistManager.ts`（前端 Hook）。
 
 ***
 

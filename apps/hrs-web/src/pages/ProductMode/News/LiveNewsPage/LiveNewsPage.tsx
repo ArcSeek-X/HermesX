@@ -22,7 +22,7 @@ import { Checkbox, HrsButton, HrsSelect, HrsInput, Loading, TabNav, type HrsSele
 import { PageHeader } from '@components/layout/PageLayout/PageHeader';
 import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
 import { useKeepAliveContext } from 'keepalive-for-react';
-import { useLiveNews, useLiveNewsChannels } from '../../../../hooks/useLiveNews';
+import { useLiveNews, useLiveNewsChannels } from '../../../../hooks/pages/News/useLiveNews';
 // 组件统一从 components 桶文件引入，避免逐层深引用 basic/ 内部路径
 
 const LiveNewsPage: React.FC = () => {

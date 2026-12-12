@@ -6,7 +6,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { userApi } from '@/api/system/userManagement';
-import { useUserManagement } from '../useUserManagement';
+import { useUserManagement } from '../pages/System/useUserManagement';
 import type { UserPageDef, UserRowDef, UserDetailDef } from '@/types/systemUser';
 
 vi.mock('@/api/system/userManagement', () => ({

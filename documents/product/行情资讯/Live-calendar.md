@@ -84,7 +84,7 @@
   - [18.4 仓储查询 `src/infrastructure/persistence/repositories/intelligence_repo.py`](#184-仓储查询-srcrepositoriesintelligencerepopy)
   - [18.5 API 端点与 Schema `api/v1/endpoints/intelligence.py` + `schemas/intelligence.py`](#185-api-端点与-schema-apiv1endpointsintelligencepy-schemasintelligencepy)
   - [18.6 前端类型与 API 层 `apps/hrs-web/src`](#186-前端类型与-api-层-appshrs-websrc)
-  - [18.7 Hook 核心 `hooks/useLiveCalendar.ts`](#187-hook-核心-hooksuselivecalendarts)
+  - [18.7 Hook 核心 `hooks/pages/News/useLiveCalendar.ts`](#187-hook-核心-hooksuselivecalendarts)
   - [18.8 页面与视图 `pages/LiveCalendarPage.tsx` + `components/common/LiveCalendar/LiveCalendar.tsx`](#188-页面与视图-pageslivecalendarpagetsx-componentscommonlivecalendarlivecalendartsx)
 
 
@@ -177,7 +177,7 @@
 | 前端路由     | `apps/hrs-web/src/router/manifest.ts`     | ✅ `live-calendar` 菜单项 + 懒加载页面     |
 | 前端页面     | `apps/hrs-web/src/pages/LiveCalendarPage.tsx` | ✅ 已实现                    |
 | 前端组件     | `apps/hrs-web/src/components/common/LiveCalendar/` | ✅ 已实现（基于 FullCalendar v6 封装）   |
-| 前端 Hook  | `apps/hrs-web/src/hooks/useLiveCalendar.ts` | ✅ 已实现                    |
+| 前端 Hook  | `apps/hrs-web/src/hooks/pages/News/useLiveCalendar.ts` | ✅ 已实现                    |
 
 > **结论**：后端采集、落库、聚合、API 与前端页面 / 控件均已落地。方案重点在**接口契约、分类打标、重要度量纲、落库结构与降级策略**的固化，作为后续维护的权威依据。
 
@@ -276,7 +276,7 @@
 ```text
                   ┌─────────────────────────────────────────────┐
                   │  apps/hrs-web  (LiveCalendarPage + 组件树)    │
-                  │  hooks/useLiveCalendar.ts  → api/liveCalendar.ts │
+                  │  hooks/pages/News/useLiveCalendar.ts  → api/liveCalendar.ts │
                   └───────────────┬─────────────────────────────┘
                                   │  /api/v1/intelligence/live-calendar/*
                   ┌───────────────┴─────────────────────────────┐
@@ -1276,7 +1276,7 @@ export async function getLiveCalendarMonth(params: LiveCalendarQueryDef, signal?
 }
 ```
 
-### <a id="187-hook-核心-hooksuselivecalendarts"></a>18.7 Hook 核心 `hooks/useLiveCalendar.ts`
+### <a id="187-hook-核心-hooksuselivecalendarts"></a>18.7 Hook 核心 `hooks/pages/News/useLiveCalendar.ts`
 
 覆盖月份推导（兼容跨月周次与任意时区偏移，两端外扩 1 天）：
 

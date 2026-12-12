@@ -12,7 +12,7 @@
  * 2. **展开动画**：用 motion.div 对 `height: 0 ↔ auto` + opacity 做缓动过渡
  *    （easeOutExpo，比 CSS grid-rows 0fr→1fr 更顺滑），日历在文档流中被自然下推。
  * 3. **纯客户端过滤**：四个条件都不触发网络请求，过滤逻辑在
- *    `hooks/useLiveCalendar.ts` 的 `useLiveCalendarMonths` 内完成，
+ *    `hooks/pages/News/useLiveCalendar.ts` 的 `useLiveCalendarMonths` 内完成，
  *    故月 / 周 / 日 / List 四视图同时生效。
  *
  * @author Lensgcx (GaoCangxiong)
@@ -52,7 +52,7 @@ export interface LiveCalendarFilterPanelProps {
     open: boolean;
     /** 已生效的筛选条件（草稿的同步源） */
     value: LiveCalendarFilterValue;
-    /** 国家字典（来自 `useSystemCountries`） */
+    /** 国家字典（来自 `useDictCountries`） */
     countries: CountryMarketOptionDef[];
     /** 点「确认」：提交草稿 */
     onApply: (next: LiveCalendarFilterValue) => void;

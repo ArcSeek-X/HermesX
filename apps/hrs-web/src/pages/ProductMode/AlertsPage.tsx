@@ -18,7 +18,7 @@ import { AlertRuleForm } from '@components/alerts/AlertRuleForm';
 import { AlertTriggerHistory } from '@components/alerts/AlertTriggerHistory';
 import { AlertRuleList, type AlertRuleBusyState, type AlertRuleEnabledFilter, type AlertTypeFilter } from '@components/alerts/AlertRuleList';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
-import { usePreference } from '../../hooks/usePreference';
+import { usePreferenceStorage } from '@/hooks/common/usePreferenceStorage';
 
 import type {
   AlertNotificationItem,
@@ -153,8 +153,8 @@ const AlertsPage: React.FC = () => {
   const [rulesTotal, setRulesTotal] = useState(0); // 告警规则总数（用于分页）
   const [rulesPage, setRulesPage] = useState(1); // 当前规则列表页码
   // L4 缓存：筛选偏好（localStorage 永久保存）
-  const [enabledFilter, setEnabledFilter] = usePreference<AlertRuleEnabledFilter>('alerts-enabled-filter', 'all'); // 启用状态筛选
-  const [alertTypeFilter, setAlertTypeFilter] = usePreference<AlertTypeFilter>('alerts-type-filter', 'all'); // 告警类型筛选
+  const [enabledFilter, setEnabledFilter] = usePreferenceStorage<AlertRuleEnabledFilter>('alerts-enabled-filter', 'all'); // 启用状态筛选
+  const [alertTypeFilter, setAlertTypeFilter] = usePreferenceStorage<AlertTypeFilter>('alerts-type-filter', 'all'); // 告警类型筛选
   const [rulesLoading, setRulesLoading] = useState(false); // 规则列表加载状态
   const [rulesError, setRulesError] = useState<ParsedApiError | null>(null); // 规则列表错误信息
   const [rulesLoaded, setRulesLoaded] = useState(false); // 规则列表是否已首次加载完成

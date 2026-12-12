@@ -284,8 +284,8 @@ HermesX/
 | `api/v1/endpoints/`、`api/v1/router.py` 改 URL、方法、查询参数、请求体或分页/排序语义 | `apps/hrs-web/src/api/<对应业务>.ts`；必要时 `src/utils/constants.ts`、`vite.config.ts` | 核对 Web 开发代理、部署反代与桌面端加载的同源 `/api` 路径；请求契约测试 |
 | `api/v1/schemas/` 改字段、必填/可空、枚举、数值单位、时间格式或 snake_case/camelCase 映射 | `src/types/`、`src/api/utils.ts` 及对应业务 API；消费这些字段的 `src/hooks/`、`src/stores/`、`src/pages/` | 不能只让 TypeScript 编译通过；要用真实样例验证 UI 展示、过滤、排序和空态 |
 | `src/services/`、应用用例或数据库改分析任务的 `200/202/409`、任务状态/轮询、运行流或 SSE 事件名/负载/重连语义 | `src/api/analysis.ts`、`src/types/analysis.ts`、`src/types/runFlow.ts`、`src/hooks/useTaskStream.ts`、`src/hooks/useRunFlowSnapshot.ts`、`src/stores/stockPoolStore.ts`；Agent 流另核对 `src/api/agent.ts` | 验证创建→进行中→完成/失败、重复提交、断线恢复及页面状态；不能只测单个事件解析函数 |
-| 认证、Cookie、CORS、HTTP 状态码或错误体结构改变 | `src/api/index.ts`、`src/api/error.ts`、`src/api/auth.ts`、`src/stores/AuthStore.ts`、`src/hooks/useAuth.ts`、登录页 | 验证未登录、登录/登出、401 跳转、跨域/桌面同源请求；不以一律 Toast 代替业务错误处理 |
-| 配置拆分导致配置字段、默认值、校验、脱敏、版本冲突或热更新语义改变 | `src/api/systemConfig.ts`、`src/types/systemConfig.ts`、`src/hooks/useSystemConfig.ts` 及设置页面；新增键同时检查 `.env.example` | 验证读取→编辑→校验→保存→刷新、400/409 冲突及秘密值不回显；更新专题文档 |
+| 认证、Cookie、CORS、HTTP 状态码或错误体结构改变 | `src/api/index.ts`、`src/api/error.ts`、`src/api/auth.ts`、`src/stores/AuthStore.ts`、`src/hooks/common/useAuth.ts`、登录页 | 验证未登录、登录/登出、401 跳转、跨域/桌面同源请求；不以一律 Toast 代替业务错误处理 |
+| 配置拆分导致配置字段、默认值、校验、脱敏、版本冲突或热更新语义改变 | `src/api/systemConfig.ts`、`src/types/systemConfig.ts`、`src/hooks/pages/System/useSystemConfig.ts` 及设置页面；新增键同时检查 `.env.example` | 验证读取→编辑→校验→保存→刷新、400/409 冲突及秘密值不回显；更新专题文档 |
 | 行情/K 线、持仓、决策信号、告警、报告载荷或展示语义改变 | 分别核对 `src/api/kline.ts`、`sectorData.ts`、`portfolio.ts`、`decisionSignals.ts`、`alerts.ts`、`history.ts`，以及对应 `src/types/`、hooks、store、页面和图表；路径缓存规则核对 `src/constants/cacheConfig.ts` | 验证金额/比例/日期、空数据和失败降级；报告/页面可见变化按仓库规则附可视证据 |
 | 服务启动、静态资源挂载、健康检查、后端可执行文件及运行时数据路径改变 | `src/utils/constants.ts`、`vite.config.ts`、构建输出与 `/api` 请求；页面代码仅在真实行为变化时改 | `apps/hrs-desktop/main.js`、`package.json`、`tests/main.test.js`，以及后端打包脚本和 Docker；核对启动参数、`/api/health`、本地数据库/日志、Web 资源加载 |
 

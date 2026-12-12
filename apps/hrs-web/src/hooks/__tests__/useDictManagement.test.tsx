@@ -6,7 +6,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { dictionaryApi } from '@/api/system/dictionary';
-import { useDictManagement } from '../useDictManagement';
+import { useDictManagement } from '../pages/System/useDictManagement';
 import type { DictPageDef, DictRowDef, DictTypeDef } from '@/types/systemDictionary';
 vi.mock('@/api/system/dictionary', () => ({dictionaryApi:{queryCategoriesFn:vi.fn(),queryPageFn:vi.fn(),submitFormFn:vi.fn(),queryDetailFn:vi.fn(),deleteRowFn:vi.fn()}}));
 /** 独立分页响应，total用于识别响应来源。 */

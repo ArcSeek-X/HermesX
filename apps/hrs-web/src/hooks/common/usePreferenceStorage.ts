@@ -1,12 +1,7 @@
 /**
- * usePreference —— 用户偏好 Hook（L4：localStorage 永久缓存层）
- *
- * 用于存储用户偏好设置，如默认周期、默认排序、主题等。
- * 数据永久保存在 localStorage 中，除非用户手动清除。
- *
- * 与 useCachedState 的区别：
- * - usePreference：仅使用 localStorage，适合简单偏好设置，无额外内存缓存层（直接基于 useState 驱动渲染）。
- * - useCachedState：使用 PageStateStore + sessionStorage/localStorage，适合复杂页面状态共享。
+ * 浏览器本地用户偏好存储 Hook。
+ * 目前用于告警管理、回测、决策信号、选股和投资组合 5 个业务页面，共保存 13 项偏好。
+ * 用户的选择写入当前浏览器的 localStorage，页面重新打开时恢复上次的值。
  */
 
 import { getStorageItem, setStorageItem } from '@utils/storage';
@@ -22,16 +17,16 @@ import { useCallback, useState } from 'react';
  * @example
  * ```typescript
  * // K 线默认周期
- * const [defaultPeriod, setDefaultPeriod] = usePreference<KLinePeriod>('kline-default-period', 'daily');
+ * const [defaultPeriod, setDefaultPeriod] = usePreferenceStorage<KLinePeriod>('kline-default-period', 'daily');
  *
  * // 侧边栏折叠状态
- * const [sidebarCollapsed, setSidebarCollapsed] = usePreference('sidebar-collapsed', false);
+ * const [sidebarCollapsed, setSidebarCollapsed] = usePreferenceStorage('sidebar-collapsed', false);
  *
  * // 回测参数
- * const [evalDays, setEvalDays] = usePreference<string>('backtest-eval-days', '');
+ * const [evalDays, setEvalDays] = usePreferenceStorage<string>('backtest-eval-days', '');
  * ```
  */
-export function usePreference<T>(
+export function usePreferenceStorage<T>(
   key: string,
   defaultValue: T
 ): [T, (value: T | ((prev: T) => T)) => void] {

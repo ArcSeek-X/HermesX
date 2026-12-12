@@ -35,7 +35,7 @@ import { useEffect, useRef, useCallback } from 'react';
 import * as echarts from 'echarts';
 import type { KLinePoint, KLinePeriod } from '@/api/market/kline';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
-import { useWindowWidth } from '../../hooks/useWindowWidth';
+import { useWindowWidth } from '@/hooks/common/useWindowWidth';
 import { STOCK_UP_COLOR, STOCK_DOWN_COLOR, getThemeColors } from '../../constants/stockColor';
 
 /** 各周期初始可见柱子数量（一屏显示） */

@@ -7,7 +7,7 @@
  * 提供三个 Hook：
  * - `useLiveCalendarTabs`：拉分类 Tab 列表（后端驱动）
  * - `useLiveCalendarMonths`：按月缓存、补缺拉取、合并、按天归格与客户端过滤
- * - `useSystemCountries`：国家字典见 `@/hooks/useSystemCountries`（已迁移至 system 字典服务）
+ * - `useDictCountries`：国家字典见 `@/hooks/common/useDictCountries`（已迁移至 system 字典服务）
  *
  * 设计要点：
  * 1. 日历为低频数据，**不轮询**，仅提供手动 refresh；
@@ -20,7 +20,7 @@
 import { toDateKeyFromSeconds } from '@utils/format';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LiveCalendarRange } from '@components';
-import { ALL_IMPORTANCE_LEVELS, type ImportanceLevel } from '../constants/newsImportance';
+import { ALL_IMPORTANCE_LEVELS, type ImportanceLevel } from '../../../constants/newsImportance';
 import {
   getLiveCalendarMonth,
   getLiveCalendarTabs,
@@ -29,7 +29,7 @@ import {
 import type {
   CalendarTabDef,
   LiveCalendarEventDef,
-} from '../types/liveCalendar';
+} from '../../../types/liveCalendar';
 
 /** 月份对象（1~12） */
 export interface MonthCursor {
