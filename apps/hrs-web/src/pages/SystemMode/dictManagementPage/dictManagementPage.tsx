@@ -30,9 +30,9 @@ export default function DictManagementPage() {
   const { t } = useUiLanguage();
   /** 页面声明字段及控件，组件自动推导操作符并输出filterList。 */
   const dictSearchConditionsData = useMemo<SearchConditionDef[]>(() => [
-    { fieldName: 'dictTypeName', fieldLabel: t('dictManagement.name'), placeholder: t('dictManagement.name'), formType: 'text', maxLength: 100 },
-    { fieldName: 'dictTypeCode', fieldLabel: t('dictManagement.code'), placeholder: t('dictManagement.code'), formType: 'text', maxLength: 100 },
-    { fieldName: 'status', fieldLabel: t('dictManagement.status'), placeholder: t('dictManagement.any'), formType: 'select', option: [
+    { fieldName: 'dictTypeName', fieldLabel: t('dictManagement.column.name'), placeholder: t('dictManagement.column.name'), formType: 'text', maxLength: 100 },
+    { fieldName: 'dictTypeCode', fieldLabel: t('dictManagement.column.code'), placeholder: t('dictManagement.column.code'), formType: 'text', maxLength: 100 },
+    { fieldName: 'status', fieldLabel: t('dictManagement.column.status'), placeholder: t('dictManagement.any'), formType: 'select', option: [
       { value: '', label: t('dictManagement.any') },
       { value: 1, label: t('dictManagement.enabled') },
       { value: 0, label: t('dictManagement.disabled') },
@@ -72,7 +72,7 @@ export default function DictManagementPage() {
   const dictTypeColumnsData: TableColumnDef<DictTypeDef>[] = [
     {
       key: "dictTypeName",
-      title: t("dictManagement.name"),
+      title: t("dictManagement.column.name"),
       minWidth: 180,
       defaultWidth: "18%",
       fixed: "left",
@@ -90,7 +90,7 @@ export default function DictManagementPage() {
     },
     {
       key: "dictTypeCode",
-      title: t("dictManagement.code"),
+      title: t("dictManagement.column.code"),
       minWidth: 220,
       defaultWidth: "22%",
       align: "center",
@@ -102,7 +102,7 @@ export default function DictManagementPage() {
     },
     {
       key: "status",
-      title: t("dictManagement.status"),
+      title: t("dictManagement.column.status"),
       minWidth: 100,
       defaultWidth: "7%",
       align: "center",
@@ -122,7 +122,7 @@ export default function DictManagementPage() {
     },
     {
       key: "dictTypeRemark",
-      title: t("dictManagement.remark"),
+      title: t("dictManagement.column.remark"),
       minWidth: 280,
       defaultWidth: "24%",
       align: "center",
@@ -139,7 +139,7 @@ export default function DictManagementPage() {
     },
     {
       key: "createTime",
-      title: t("dictManagement.createdAt"),
+      title: t("dictManagement.column.createdAt"),
       minWidth: 168,
       defaultWidth: "15%",
       align: "center",
@@ -148,7 +148,7 @@ export default function DictManagementPage() {
     },
     {
       key: "actions",
-      title: t("dictManagement.actions"),
+      title: t("dictManagement.column.actions"),
       fixed: "right",
       minWidth: 112,
       defaultWidth: "10%",
@@ -198,7 +198,7 @@ export default function DictManagementPage() {
   const dictValueColumnsData: TableColumnDef<DictDataDef>[] = [
     {
       key: "dictLabel",
-      title: t("dictManagement.name"),
+      title: t("dictManagement.column.name"),
       minWidth: 220,
       defaultWidth: "5fr",
       fixed: "left",
@@ -223,7 +223,7 @@ export default function DictManagementPage() {
     },
     {
       key: "dictValue",
-      title: t("dictManagement.value"),
+      title: t("dictManagement.column.value"),
       minWidth: 170,
       defaultWidth: "4fr",
       align: "center",
@@ -235,7 +235,7 @@ export default function DictManagementPage() {
     },
     {
       key: "sort",
-      title: t("dictManagement.sort"),
+      title: t("dictManagement.column.sort"),
       minWidth: 64,
       defaultWidth: 64,
       align: "center",
@@ -243,7 +243,7 @@ export default function DictManagementPage() {
     },
     {
       key: "isDefault",
-      title: t("dictManagement.default"),
+      title: t("dictManagement.column.default"),
       minWidth: 76,
       defaultWidth: 76,
       align: "center",
@@ -252,7 +252,7 @@ export default function DictManagementPage() {
     },
     {
       key: "status",
-      title: t("dictManagement.status"),
+      title: t("dictManagement.column.status"),
       minWidth: 92,
       defaultWidth: 92,
       align: "center",
@@ -272,7 +272,7 @@ export default function DictManagementPage() {
     },
     {
       key: "actions",
-      title: t("dictManagement.actions"),
+      title: t("dictManagement.column.actions"),
       fixed: "right",
       minWidth: 88,
       defaultWidth: 88,

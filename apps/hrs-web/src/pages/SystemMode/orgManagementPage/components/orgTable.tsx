@@ -83,7 +83,7 @@ export function OrgTable(props: OrgTableProps) {
   const columns: TableColumnDef<OrganizationTreeItemDef>[] = [
     {
       key: 'name',
-      title: t('orgManagement.field.name'),
+      title: t('orgManagement.column.name'),
       minWidth: 230,
       defaultWidth: 260,
       isRowHeader: true,
@@ -99,7 +99,7 @@ export function OrgTable(props: OrgTableProps) {
     },
     {
       key: 'status',
-      title: t('orgManagement.field.status'),
+      title: t('orgManagement.column.status'),
       minWidth: 90,
       defaultWidth: 90,
       render: organization => (
@@ -109,12 +109,12 @@ export function OrgTable(props: OrgTableProps) {
       ),
     },
 
-    buildTextColumn('nature', t('orgManagement.field.nature'), 110),
-    buildTextColumn('type', t('orgManagement.field.type'), 110),
-    buildTextColumn('leader', t('orgManagement.field.leader'), 110),
-    buildTextColumn('phone', t('orgManagement.field.phone'), 150),
-    buildTextColumn('email', t('orgManagement.field.email'), 190),
-    buildTextColumn('code', t('orgManagement.field.code'), 170),
+    buildTextColumn('nature', t('orgManagement.column.nature'), 110),
+    buildTextColumn('type', t('orgManagement.column.type'), 110),
+    buildTextColumn('leader', t('orgManagement.column.leader'), 110),
+    buildTextColumn('phone', t('orgManagement.column.phone'), 150),
+    buildTextColumn('email', t('orgManagement.column.email'), 190),
+    buildTextColumn('code', t('orgManagement.column.code'), 170),
     {
       key: 'organizationActions',
       title: t('orgManagement.actions'),

@@ -10,15 +10,15 @@ export function createOrgSearchConditionsFn(
   return [
     {
       fieldName: 'name',
-      fieldLabel: t('orgManagement.field.name'),
+      fieldLabel: t('orgManagement.column.name'),
       placeholder: t('orgManagement.search.name'),
       formType: 'text',
       maxLength: 100,
     },
     {
       fieldName: 'nature',
-      fieldLabel: t('orgManagement.field.nature'),
-      placeholder: t(natureOptions.length ? 'orgManagement.field.nature' : 'orgManagement.dictionaryPending'),
+      fieldLabel: t('orgManagement.column.nature'),
+      placeholder: t(natureOptions.length ? 'orgManagement.column.nature' : 'orgManagement.dictionaryPending'),
       formType: 'select',
       disabled: natureOptions.length === 0,
       option: [
@@ -28,8 +28,8 @@ export function createOrgSearchConditionsFn(
     },
     {
       fieldName: 'type',
-      fieldLabel: t('orgManagement.field.type'),
-      placeholder: t(typeOptions.length ? 'orgManagement.field.type' : 'orgManagement.dictionaryPending'),
+      fieldLabel: t('orgManagement.column.type'),
+      placeholder: t(typeOptions.length ? 'orgManagement.column.type' : 'orgManagement.dictionaryPending'),
       formType: 'select',
       selectionMode: 'multiple',
       disabled: typeOptions.length === 0,
@@ -37,7 +37,7 @@ export function createOrgSearchConditionsFn(
     },
     {
       fieldName: 'status',
-      fieldLabel: t('orgManagement.field.status'),
+      fieldLabel: t('orgManagement.column.status'),
       placeholder: t('orgManagement.allStatuses'),
       formType: 'select',
       option: [

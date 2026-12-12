@@ -158,4 +158,6 @@ export const navZhHant = {
   'layout.nav.development.docsChip.description': 'Chip 圓角膠囊標籤組件演示與用法', // 標籤芯片導航項描述
   'layout.nav.development.docsEmptyState.title': '空狀態', // 空狀態組件文檔導航項
   'layout.nav.development.docsEmptyState.description': 'EmptyState 空狀態組件演示與用法', // 空狀態導航項描述
+  'layout.nav.dictManagement.title': '資料字典', // 系統管理-資料字典導航項
+  'layout.nav.dictManagement.description': '維護分組、分類與字典值', // 資料字典導航項描述
 } as const;

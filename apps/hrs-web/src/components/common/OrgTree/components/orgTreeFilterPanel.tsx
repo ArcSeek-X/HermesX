@@ -51,7 +51,7 @@ function OrgTreeFilterFields({
         <HrsDictSelect
           dictCode={ORG_NATURE_DICT_CODE}
           size="sm"
-          label={t('orgManagement.field.nature')}
+          label={t('orgManagement.column.nature')}
           placeholder={t('userManagement.allNatures')}
           popoverClassName="z-[120]"
           value={orgFilterDraftData.nature || null}
@@ -77,7 +77,7 @@ function OrgTreeFilterFields({
         dictCode={ORG_TYPE_DICT_CODE}
         size="sm"
         selectionMode="multiple"
-        label={t('orgManagement.field.type')}
+        label={t('orgManagement.column.type')}
         placeholder={t('userManagement.allTypes')}
         popoverClassName="z-[120]"
         value={orgFilterDraftData.typeCodes}
@@ -90,7 +90,7 @@ function OrgTreeFilterFields({
       <HrsRadio
         size="sm"
         orientation="horizontal"
-        label={t('orgManagement.field.status')}
+        label={t('orgManagement.column.status')}
         options={[
           { value: ALL_OPTION_VALUE, label: t('userManagement.allOrganizationStatuses') },
           { value: '1', label: t('userManagement.enabled') },

@@ -44,7 +44,7 @@ export function UserStatusDialog(props: UserStatusDialogProps) {
         </p>
         {/* 当前状态与目标状态同处一行：文字、两个 Chip 与箭头都按垂直居中排布，Chip 不参与压缩。 */}
         <div className="mt-3 flex flex-nowrap items-center gap-2 text-xs text-muted-text">
-          <span className="shrink-0 leading-none">{t('userManagement.field.userStatus')}</span>
+          <span className="shrink-0 leading-none">{t('userManagement.column.userStatus')}</span>
           <Chip className="shrink-0" size="xs" color={isUserDisablingState ? 'success' : 'danger'} variant="soft">
             {t(isUserDisablingState ? 'userManagement.enabled' : 'userManagement.disabled')}
           </Chip>

@@ -36,16 +36,16 @@ interface DictEditorProps {
 /** 表单字段到固定三语键的映射。 */
 const DICT_LABEL_KEYS: Record<string, UiTextKey> = {
   categoryId: "dictManagement.category",
-  dictTypeName: "dictManagement.name",
-  dictLabel: "dictManagement.name",
-  dictTypeCode: "dictManagement.code",
-  dictValue: "dictManagement.value",
-  sort: "dictManagement.sort",
-  status: "dictManagement.status",
-  isDefault: "dictManagement.default",
+  dictTypeName: "dictManagement.column.name",
+  dictLabel: "dictManagement.column.name",
+  dictTypeCode: "dictManagement.column.code",
+  dictValue: "dictManagement.column.value",
+  sort: "dictManagement.column.sort",
+  status: "dictManagement.column.status",
+  isDefault: "dictManagement.column.default",
   dictTag: "dictManagement.tag",
-  dictTypeRemark: "dictManagement.remark",
-  dictRemark: "dictManagement.remark",
+  dictTypeRemark: "dictManagement.column.remark",
+  dictRemark: "dictManagement.column.remark",
 };
 /** 稳定编码缺少业务前缀时补齐，已带前缀时保持原值。 */
 function withCodePrefixFn(prefix: string, value: string): string {

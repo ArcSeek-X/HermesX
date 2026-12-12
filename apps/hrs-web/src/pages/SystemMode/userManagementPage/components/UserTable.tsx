@@ -220,7 +220,7 @@ export const UserTable = memo(function UserTable(props: UserTableProps) {
     return [
       {
         key: 'userAccount',
-        title: t('userManagement.field.userNameAndAccount'),
+        title: t('userManagement.column.userNameAndAccount'),
         minWidth: 200,
         defaultWidth: 220,
         isRowHeader: true,
@@ -236,11 +236,11 @@ export const UserTable = memo(function UserTable(props: UserTableProps) {
           </div>
         ),
       },
-      buildTextColumn('userNickname', t('userManagement.field.userNickname'), 100),
-      buildTextColumn('organizationName', t('userManagement.field.organizationName'), 160),
+      buildTextColumn('userNickname', t('userManagement.column.userNickname'), 100),
+      buildTextColumn('organizationName', t('userManagement.column.organizationName'), 160),
       {
         key: 'userSex',
-        title: t('userManagement.field.userSex'),
+        title: t('userManagement.column.userSex'),
         minWidth: 70,
         defaultWidth: 70,
         render: user => (
@@ -253,20 +253,20 @@ export const UserTable = memo(function UserTable(props: UserTableProps) {
       },
       {
         key: 'userAge',
-        title: t('userManagement.field.userAge'),
+        title: t('userManagement.column.userAge'),
         minWidth: 70,
         defaultWidth: 70,
         render: user => <span className="block truncate">{user.userAge ?? EMPTY_TEXT_PLACEHOLDER}</span>,
       },
-      buildTextColumn('userCertificateType', t('userManagement.field.userCertificateType'), 110),
-      buildTextColumn('userCertificateNumber', t('userManagement.field.userCertificateNumber'), 160),
-      buildTextColumn('userPosition', t('userManagement.field.userPosition'), 130),
-      buildTextColumn('userJob', t('userManagement.field.userJob'), 110),
-      buildTextColumn('userPhone', t('userManagement.field.userPhone'), 130),
-      buildTextColumn('userEmail', t('userManagement.field.userEmail'), 190),
+      buildTextColumn('userCertificateType', t('userManagement.column.userCertificateType'), 110),
+      buildTextColumn('userCertificateNumber', t('userManagement.column.userCertificateNumber'), 160),
+      buildTextColumn('userPosition', t('userManagement.column.userPosition'), 130),
+      buildTextColumn('userJob', t('userManagement.column.userJob'), 110),
+      buildTextColumn('userPhone', t('userManagement.column.userPhone'), 130),
+      buildTextColumn('userEmail', t('userManagement.column.userEmail'), 190),
       {
         key: 'userEmploymentState',
-        title: t('userManagement.field.userEmploymentState'),
+        title: t('userManagement.column.userEmploymentState'),
         minWidth: 90,
         defaultWidth: 90,
         render: user => (
@@ -277,7 +277,7 @@ export const UserTable = memo(function UserTable(props: UserTableProps) {
       },
       {
         key: 'userStatus',
-        title: t('userManagement.field.userStatus'),
+        title: t('userManagement.column.userStatus'),
         minWidth: 90,
         defaultWidth: 90,
         render: user => (
@@ -286,7 +286,7 @@ export const UserTable = memo(function UserTable(props: UserTableProps) {
           </Chip>
         ),
       },
-      buildTextColumn('userRemark', t('userManagement.field.userRemark'), 180),
+      buildTextColumn('userRemark', t('userManagement.column.userRemark'), 180),
       {
         key: 'userActions',
         title: t('userManagement.actions'),

@@ -164,4 +164,6 @@ export const navZh = {
   'layout.nav.development.docsEmptyState.title': '空状态', // 空状态组件文档导航项
   'layout.nav.development.docsEmptyState.description': 'EmptyState 空状态组件演示与用法', // 空状态导航项描述
 
+  'layout.nav.dictManagement.title': '数据字典', // 系统管理-数据字典导航项
+  'layout.nav.dictManagement.description': '维护分组、分类与字典值', // 数据字典导航项描述
 } as const;

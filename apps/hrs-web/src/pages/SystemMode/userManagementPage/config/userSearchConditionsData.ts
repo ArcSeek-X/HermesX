@@ -12,14 +12,14 @@ export function createUserSearchConditionsFn(t: (translationKey: UiTextKey) => s
   return [
     {
       fieldName: 'keyword',
-      fieldLabel: t('userManagement.field.keyword'),
+      fieldLabel: t('userManagement.column.keyword'),
       placeholder: t('userManagement.search.keyword'),
       formType: 'text',
       maxLength: 128,
     },
     {
       fieldName: 'userEmploymentState',
-      fieldLabel: t('userManagement.field.userEmploymentState'),
+      fieldLabel: t('userManagement.column.userEmploymentState'),
       placeholder: t('userManagement.allEmploymentStates'),
       formType: 'select',
       option: [
@@ -30,7 +30,7 @@ export function createUserSearchConditionsFn(t: (translationKey: UiTextKey) => s
     },
     {
       fieldName: 'userStatus',
-      fieldLabel: t('userManagement.field.userStatus'),
+      fieldLabel: t('userManagement.column.userStatus'),
       placeholder: t('userManagement.allStatuses'),
       formType: 'select',
       option: [
@@ -41,21 +41,21 @@ export function createUserSearchConditionsFn(t: (translationKey: UiTextKey) => s
     },
     {
       fieldName: 'userPosition',
-      fieldLabel: t('userManagement.field.userPosition'),
+      fieldLabel: t('userManagement.column.userPosition'),
       placeholder: t('userManagement.search.userPosition'),
       formType: 'text',
       maxLength: 100,
     },
     {
       fieldName: 'userJob',
-      fieldLabel: t('userManagement.field.userJob'),
+      fieldLabel: t('userManagement.column.userJob'),
       placeholder: t('userManagement.search.userJob'),
       formType: 'text',
       maxLength: 100,
     },
     {
       fieldName: 'userSex',
-      fieldLabel: t('userManagement.field.userSex'),
+      fieldLabel: t('userManagement.column.userSex'),
       placeholder: t('userManagement.allSexes'),
       formType: 'select',
       option: [

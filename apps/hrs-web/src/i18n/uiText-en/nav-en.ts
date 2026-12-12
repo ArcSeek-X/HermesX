@@ -158,4 +158,6 @@ export const navEn = {
   'layout.nav.development.docsChip.description': 'Chip rounded capsule tag component demo and usage',
   'layout.nav.development.docsEmptyState.title': 'Empty State',
   'layout.nav.development.docsEmptyState.description': 'EmptyState empty-state component demo and usage',
+  'layout.nav.dictManagement.title': 'Dictionaries',
+  'layout.nav.dictManagement.description': 'Manage groups, categories and values',
 } as const;

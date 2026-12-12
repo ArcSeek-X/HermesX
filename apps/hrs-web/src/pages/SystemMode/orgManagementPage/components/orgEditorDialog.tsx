@@ -107,12 +107,12 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
     labelKey: UiTextKey;
     maximumLength: number;
   }[] = [
-    { property: 'name', labelKey: 'orgManagement.field.name', maximumLength: 100 },
-    { property: 'shortName', labelKey: 'orgManagement.field.shortName', maximumLength: 64 },
-    { property: 'code', labelKey: 'orgManagement.field.code', maximumLength: 64 },
-    { property: 'leader', labelKey: 'orgManagement.field.leader', maximumLength: 64 },
-    { property: 'phone', labelKey: 'orgManagement.field.phone', maximumLength: 32 },
-    { property: 'email', labelKey: 'orgManagement.field.email', maximumLength: 128 },
+    { property: 'name', labelKey: 'orgManagement.column.name', maximumLength: 100 },
+    { property: 'shortName', labelKey: 'orgManagement.column.shortName', maximumLength: 64 },
+    { property: 'code', labelKey: 'orgManagement.column.code', maximumLength: 64 },
+    { property: 'leader', labelKey: 'orgManagement.column.leader', maximumLength: 64 },
+    { property: 'phone', labelKey: 'orgManagement.column.phone', maximumLength: 32 },
+    { property: 'email', labelKey: 'orgManagement.column.email', maximumLength: 128 },
   ];
 
   return (
@@ -146,7 +146,7 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
                 className="sm:col-span-2"
                 fullWidth
                 selectionMode="single"
-                label={t('orgManagement.field.parent')}
+                label={t('orgManagement.column.parent')}
                 // parentId 为 0 表示根组织，映射为「未选择」；未选择时显示根组织占位文案。
                 value={organizationDraft.parentId === 0 ? null : organizationDraft.parentId}
                 placeholder={t('orgManagement.root')}
@@ -190,8 +190,8 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
               ))}
 
               {([
-                { field: 'nature', dictCode: ORG_NATURE_DICT_CODE, label: t('orgManagement.field.nature') },
-                { field: 'type', dictCode: ORG_TYPE_DICT_CODE, label: t('orgManagement.field.type') },
+                { field: 'nature', dictCode: ORG_NATURE_DICT_CODE, label: t('orgManagement.column.nature') },
+                { field: 'type', dictCode: ORG_TYPE_DICT_CODE, label: t('orgManagement.column.type') },
               ] as const).map(({ field, dictCode, label }) => (
                 <div key={field} className="min-w-0">
                   <HrsDictSelect
@@ -222,7 +222,7 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
               ))}
 
               <HrsNumberField
-                label={t('orgManagement.field.sort')}
+                label={t('orgManagement.column.sort')}
                 value={organizationDraft.sort}
                 minValue={0}
                 maxValue={MAX_ORGANIZATION_SORT}
@@ -231,7 +231,7 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
 
               <div className="flex items-end pb-2">
                 <Switch
-                  label={t('orgManagement.field.status')}
+                  label={t('orgManagement.column.status')}
                   checked={organizationDraft.status === 1}
                   disabled={props.isOrgSavingState}
                   onChange={isOrganizationEnabled => setOrganizationDraft({
@@ -242,7 +242,7 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
               </div>
 
               <label className="flex flex-col gap-2 text-sm text-muted-text sm:col-span-2">
-                {t('orgManagement.field.remark')}
+                {t('orgManagement.column.remark')}
                 <HrsTextArea
                   className="w-full"
                   value={organizationDraft.remark ?? ''}
@@ -262,7 +262,7 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
                 </summary>
                 <div className="mt-3">
                   <HrsNumberField
-                    label={t('orgManagement.field.enterprise')}
+                    label={t('orgManagement.column.enterprise')}
                     value={organizationDraft.enterpriseId ?? NaN}
                     minValue={1}
                     maxValue={Number.MAX_SAFE_INTEGER}

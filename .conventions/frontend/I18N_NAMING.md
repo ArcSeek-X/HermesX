@@ -131,7 +131,7 @@ flowchart LR
 
 - 路由名 = 路由 path 段的 camelCase；一级 `<路由名>.<一级>`，二级 `<路由名>.<一级>.<二级>`。
 - 页面专属文案必须挂页面命名空间，不得散落到 `common.`。
-- **表格列头**：key 仍用页面命名空间（如 `orgManagement.field.name`、`stockMetricView.column.code`），但物理上写进 `column-zh.ts`；组件内部列头（如 `component.runFlow.nodeDetails.column.*`）留在 `component-zh.ts`。
+- **表格列头**统一使用 `<路由名>.column.<字段名>`（如 `orgManagement.column.name`、`stockMetricView.column.code`），写入 `column-zh.ts` 及对应的繁体和英文分片。同一文案用于筛选或表单标签时，继续复用该 key。组件内部列头（如 `component.runFlow.nodeDetails.column.*`）留在 `component-zh.ts`。
 - **页面块顺序**按 `MENU_MANIFEST` 的应用与菜单顺序，见 §4.5。
 
 路由 → key 前缀对照（举例）：

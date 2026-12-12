@@ -1,5 +1,5 @@
 /**
- * 用户资料弹窗：新增、编辑、详情共用一个表单。
+ * 用户资料弹窗：新增、编辑、详情共用一个弹窗表单。
  * - 详情：全部字段只读；
  * - 新增：显示初始密码，账号与密码必填；
  * - 编辑：账号只读，密码不进入请求。
@@ -127,12 +127,12 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
     maximumLength: number;
     inputType: 'text' | 'email';
   }[] = [
-    { property: 'userNickname', labelKey: 'userManagement.field.userNickname', maximumLength: 64, inputType: 'text' },
-    { property: 'userPhone', labelKey: 'userManagement.field.userPhone', maximumLength: 32, inputType: 'text' },
-    { property: 'userEmail', labelKey: 'userManagement.field.userEmail', maximumLength: 128, inputType: 'email' },
-    { property: 'userAvatar', labelKey: 'userManagement.field.userAvatar', maximumLength: 500, inputType: 'text' },
-    { property: 'userPosition', labelKey: 'userManagement.field.userPosition', maximumLength: 100, inputType: 'text' },
-    { property: 'userJob', labelKey: 'userManagement.field.userJob', maximumLength: 100, inputType: 'text' },
+    { property: 'userNickname', labelKey: 'userManagement.column.userNickname', maximumLength: 64, inputType: 'text' },
+    { property: 'userPhone', labelKey: 'userManagement.column.userPhone', maximumLength: 32, inputType: 'text' },
+    { property: 'userEmail', labelKey: 'userManagement.column.userEmail', maximumLength: 128, inputType: 'email' },
+    { property: 'userAvatar', labelKey: 'userManagement.column.userAvatar', maximumLength: 500, inputType: 'text' },
+    { property: 'userPosition', labelKey: 'userManagement.column.userPosition', maximumLength: 100, inputType: 'text' },
+    { property: 'userJob', labelKey: 'userManagement.column.userJob', maximumLength: 100, inputType: 'text' },
   ];
 
   return (
@@ -166,7 +166,7 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
             <fieldset disabled={isUserFormDisabledState} className="grid min-w-0 gap-4 sm:grid-cols-2">
               {/* 账号创建后不可改：新增可填，编辑与详情只读。 */}
               <label className="flex min-w-0 flex-col gap-2 text-xs font-medium text-muted-text">
-                {t('userManagement.field.userAccount')}
+                {t('userManagement.column.userAccount')}
                 {isUserCreateState ? ' *' : ''}
                 <HrsInput
                   className="w-full"
@@ -181,7 +181,7 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
               </label>
 
               <label className="flex min-w-0 flex-col gap-2 text-xs font-medium text-muted-text">
-                {t('userManagement.field.userName')} *
+                {t('userManagement.column.userName')} *
                 <HrsInput
                   className="w-full"
                   name="user-name"
@@ -195,7 +195,7 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
               {/* 初始密码只在新增时出现，编辑与详情不展示密码字段。 */}
               {isUserCreateState && (
                 <label className="flex min-w-0 flex-col gap-2 text-xs font-medium text-muted-text">
-                  {t('userManagement.field.userPassword')} *
+                  {t('userManagement.column.userPassword')} *
                   <PasswordInput
                     name="user-password"
                     value={userPasswordDraft}
@@ -231,7 +231,7 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
               <OrgTreeSelect
                 className="w-full"
                 selectionMode="single"
-                label={t('userManagement.field.organization')}
+                label={t('userManagement.column.organization')}
                 value={userDraft.organizationId}
                 isNodeDisabledFn={userOrganizationDisabledFn}
                 isDisabled={isUserFormDisabledState}
@@ -245,14 +245,14 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
               {/* 性别与证件类型依赖数据字典，本期只呈现禁用态，不提供选项。 */}
               <HrsSelect
                 className="w-full"
-                label={t('userManagement.field.userSex')}
+                label={t('userManagement.column.userSex')}
                 value={userDraft.userSex === null ? '' : String(userDraft.userSex)}
                 options={[]}
                 isDisabled
                 placeholder={t('userManagement.dictionaryPending')}
               />
               <label className="flex min-w-0 flex-col gap-2 text-xs font-medium text-muted-text">
-                {t('userManagement.field.userCertificateType')}
+                {t('userManagement.column.userCertificateType')}
                 <HrsInput
                   className="w-full"
                   name="user-certificate-type"
@@ -262,7 +262,7 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
                 />
               </label>
               <label className="flex min-w-0 flex-col gap-2 text-xs font-medium text-muted-text">
-                {t('userManagement.field.userCertificateNumber')}
+                {t('userManagement.column.userCertificateNumber')}
                 <HrsInput
                   className="w-full"
                   name="user-certificate-number"
@@ -273,7 +273,7 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
               </label>
 
               <HrsNumberField
-                label={t('userManagement.field.userAge')}
+                label={t('userManagement.column.userAge')}
                 value={userDraft.userAge ?? Number.NaN}
                 minValue={0}
                 maxValue={MAX_USER_AGE}
@@ -286,7 +286,7 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
 
               <HrsSelect
                 className="w-full"
-                label={t('userManagement.field.userEmploymentState')}
+                label={t('userManagement.column.userEmploymentState')}
                 value={String(userDraft.userEmploymentState)}
                 options={[
                   { value: '1', label: t('userManagement.employed') },
@@ -302,7 +302,7 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
               {/* 账号状态与在职状态解耦：完全由管理员手动维护。 */}
               <HrsSelect
                 className="w-full"
-                label={t('userManagement.field.userStatus')}
+                label={t('userManagement.column.userStatus')}
                 value={String(userDraft.userStatus)}
                 options={[
                   { value: '1', label: t('userManagement.enabled') },
@@ -316,7 +316,7 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
               />
 
               <label className="flex min-w-0 flex-col gap-2 text-xs font-medium text-muted-text sm:col-span-2">
-                {t('userManagement.field.userRemark')}
+                {t('userManagement.column.userRemark')}
                 <HrsTextArea
                   className="w-full"
                   value={userDraft.userRemark ?? ''}
