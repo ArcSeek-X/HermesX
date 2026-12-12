@@ -1,6 +1,6 @@
 -- 数据字典本机测试数据：使用贴近业务的名称、编码和层级，不用于生产初始化。
 -- 先执行正式升级工具；本文件独立手动执行，不随Java启动或升级工具自动执行。
--- 11个分组（3层）、25个分类、120条字典值；编码和值保持字符串，不接入组织业务枚举。
+-- 12个分组（3层）、26个分类、129条字典值；编码和值保持字符串，不接入组织业务枚举。
 -- create_by=seed.dictionary-sample仅标记数据来源，不创建账号。
 -- 同编码/键值（含已删除）已存在则跳过，不覆盖人工修改，不复活记录，不替换已有默认值。
 -- 父记录已删除或非本文件创建时不补子记录；重跑不是重置功能。
@@ -20,6 +20,7 @@ WHERE NOT EXISTS(SELECT 1 FROM hrs_system_dict_category existing WHERE existing.
 WITH seed(code,parent_code,name,sort) AS (VALUES
     ('dc_organization_hr', 'dc_system_management', '组织人事', 10),
     ('dc_user_accounts', 'dc_system_management', '用户与账号', 20),
+    ('dc_user_management', 'dc_system_management', '用户管理', 25),
     ('dc_notification_center', 'dc_system_management', '消息通知', 30),
     ('dc_security_master', 'dc_securities_research', '证券基础', 10),
     ('dc_research_reports', 'dc_securities_research', '研究报告', 20),
@@ -50,6 +51,7 @@ WITH seed(code,parent_code,name,status) AS (VALUES
     ('dt_account_status', 'dc_user_accounts', '用户状态', 1),
     ('dt_account_source', 'dc_user_accounts', '账号来源', 1),
     ('dt_account_notice_preference', 'dc_user_accounts', '通知偏好', 1),
+    ('dt_certificate_type', 'dc_user_management', '证件类型', 1),
     ('dt_notice_channel', 'dc_notification_center', '通知渠道', 1),
     ('dt_notice_priority', 'dc_notification_center', '消息优先级', 1),
     ('dt_notice_delivery_status', 'dc_notification_center', '消息发送状态', 1),
@@ -103,6 +105,15 @@ WITH seed(type_code,label,value,sort,status,tag,is_default,remark) AS (VALUES
     ('dt_account_notice_preference', '邮件提醒', 'email', 10, 1, 'success', 0, NULL),
     ('dt_account_notice_preference', '每日摘要', 'daily_digest', 20, 1, 'warning', 0, NULL),
     ('dt_account_notice_preference', '不接收', 'none', 30, 0, 'danger', 0, NULL),
+    ('dt_certificate_type', '居民身份证', 'id_card', 1, 1, 'primary', 1, '默认取值；中国内地居民办理实名登记的法定身份证件'),
+    ('dt_certificate_type', '护照', 'passport', 2, 1, 'default', 0, '含中国公民因私、因公护照及外国公民普通护照'),
+    ('dt_certificate_type', '港澳居民来往内地通行证', 'hk_macao_permit', 3, 1, 'default', 0, '由公安机关出入境管理部门签发，简称回乡证'),
+    ('dt_certificate_type', '台湾居民来往大陆通行证', 'taiwan_permit', 4, 1, 'default', 0, '由公安机关出入境管理部门签发，简称台胞证'),
+    ('dt_certificate_type', '港澳台居民居住证', 'residence_permit', 5, 1, 'default', 0, '适用于在内地（大陆）居住半年以上的港澳台居民，与回乡证、台胞证并行使用'),
+    ('dt_certificate_type', '外国人永久居留身份证', 'foreigner_permanent_residence', 6, 1, 'default', 0, '由公安机关签发，证件号码为 18 位，通称中国绿卡'),
+    ('dt_certificate_type', '军官证', 'officer_card', 7, 1, 'default', 0, '适用于中国人民解放军现役军官'),
+    ('dt_certificate_type', '士兵证', 'soldier_card', 8, 1, 'default', 0, '适用于中国人民解放军现役士兵'),
+    ('dt_certificate_type', '其他', 'other', 99, 1, 'default', 0, '用于上述类型未涵盖的身份证件，选择后需人工核验'),
     ('dt_notice_channel', '站内信', 'inbox', 0, 1, 'success', 1, NULL),
     ('dt_notice_channel', '电子邮件', 'email', 10, 1, 'warning', 0, NULL),
     ('dt_notice_channel', '企业微信', 'wecom', 20, 1, 'danger', 0, NULL),
