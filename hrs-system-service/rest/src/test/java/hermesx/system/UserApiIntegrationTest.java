@@ -237,7 +237,7 @@ class UserApiIntegrationTest {
                         .contentType("application/json")
                         .content("""
                                 {"userId":%d,"userName":"岗位甲","userEmploymentState":1,"userStatus":1,"userOrder":0,
-                                 "userPosition":"应付会计","userJob":"财务岗","userSex":1}
+                                 "userPosition":"应付会计","userJob":"财务岗","userSex":0}
                                 """.formatted(firstUserId)))
                 .andExpect(status().isOk());
         long secondUserId = createUser("filter-second");
@@ -245,7 +245,7 @@ class UserApiIntegrationTest {
                         .contentType("application/json")
                         .content("""
                                 {"userId":%d,"userName":"岗位乙","userEmploymentState":1,"userStatus":1,"userOrder":0,
-                                 "userPosition":"前端工程师","userJob":"研发岗","userSex":0}
+                                 "userPosition":"前端工程师","userJob":"研发岗","userSex":1}
                                 """.formatted(secondUserId)))
                 .andExpect(status().isOk());
 
@@ -264,7 +264,7 @@ class UserApiIntegrationTest {
                 .andExpect(jsonPath("$.resultData.list[0].userId").value(secondUserId));
         mvc.perform(post(USER_API + "list-user").with(user("manager").roles("SYSTEM_ADMIN")).with(csrf())
                         .contentType("application/json")
-                        .content(listBody("{\"fieldName\":\"userSex\",\"comparison\":\"EQUAL\",\"fieldValue\":1}")))
+                        .content(listBody("{\"fieldName\":\"userSex\",\"comparison\":\"EQUAL\",\"fieldValue\":0}")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.resultData.total").value(1))
                 .andExpect(jsonPath("$.resultData.list[0].userId").value(firstUserId));
@@ -273,7 +273,7 @@ class UserApiIntegrationTest {
         mvc.perform(post(USER_API + "list-user").with(user("manager").roles("SYSTEM_ADMIN")).with(csrf())
                         .contentType("application/json")
                         .content(listBody("{\"fieldName\":\"userPosition\",\"comparison\":\"LIKE\",\"fieldValue\":\"会计\"},"
-                                + "{\"fieldName\":\"userSex\",\"comparison\":\"EQUAL\",\"fieldValue\":0}")))
+                                + "{\"fieldName\":\"userSex\",\"comparison\":\"EQUAL\",\"fieldValue\":1}")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.resultData.total").value(0));
     }
 

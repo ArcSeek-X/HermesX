@@ -247,7 +247,7 @@ export const UserTable = memo(function UserTable(props: UserTableProps) {
           <span className="block truncate">
             {user.userSex === null
               ? EMPTY_TEXT_PLACEHOLDER
-              : t(user.userSex === 1 ? 'userManagement.male' : 'userManagement.female')}
+              : t(user.userSex === 0 ? 'userManagement.male' : 'userManagement.female')}
           </span>
         ),
       },

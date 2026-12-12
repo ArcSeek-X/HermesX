@@ -77,7 +77,7 @@ MyBatis Spring Boot Starter 3.0.5 适配本例 Spring Boot 3.5；运行配置明
 | user_phone | 联系电话 | VARCHAR(32) | 同名同长度声明，可空，不强制某一国家手机号格式 |
 | user_email | 邮箱 | VARCHAR(128) | 同名同长度声明，可空，输入校验邮箱格式 |
 | user_avatar | 头像地址 | VARCHAR(500) | VARCHAR(500)，可空 |
-| user_sex | 性别 | TINYINT | TINYINT + CHECK，0 女、1 男，可空 |
+| user_sex | 性别 | TINYINT | TINYINT + CHECK，0 男、1 女，可空 |
 | user_age | 年龄 | INTEGER | INTEGER + CHECK，0–150，可空 |
 | user_certificate_type | 证件类型编码 | VARCHAR(32) | VARCHAR(32)，可空；本期只建列，不做选项 |
 | user_certificate_number | 证件号码 | VARCHAR(64) | VARCHAR(64)，文本存储保留前导零，可空 |

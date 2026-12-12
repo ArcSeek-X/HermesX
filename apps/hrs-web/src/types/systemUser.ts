@@ -7,7 +7,7 @@
 export type UserEmploymentStateDef = 0 | 1;
 /** 账号状态：0 停用，1 启用，由管理员手动维护。 */
 export type UserStatusDef = 0 | 1;
-/** 性别：0 女，1 男；null 表示未填写。 */
+/** 性别：0 男，1 女；null 表示未填写。 */
 export type UserSexDef = 0 | 1;
 
 /** 新增/编辑提交的字段；userId 由后端生成，编辑时单独提交。 */

@@ -28,7 +28,7 @@
 | `user_phone` | `VARCHAR(32)` | 可空 | 联系电话 |
 | `user_email` | `VARCHAR(128)` | 可空，校验邮箱格式 | 用户邮箱 |
 | `user_avatar` | `VARCHAR(500)` | 可空 | 用户头像地址 |
-| `user_sex` | `TINYINT` | 可空，`0` 女、`1` 男 | 用户性别 |
+| `user_sex` | `TINYINT` | 可空，`0` 男、`1` 女 | 用户性别 |
 | `user_age` | `INTEGER` | 可空，`0–150` 的整数 | 用户年龄 |
 | `user_certificate_type` | `VARCHAR(32)` | 可空 | 证件类型编码 |
 | `user_certificate_number` | `VARCHAR(64)` | 可空，以文本存储 | 证件号码，保留前导零 |
@@ -112,7 +112,7 @@
 | `enterpriseId` | `EQUAL` | 正整数，按所属企业精确筛选 |
 | `userEmploymentState` | `EQUAL` | 整数 `0` 离职、`1` 在职 |
 | `userStatus` | `EQUAL` | 整数 `0` 停用、`1` 启用 |
-| `userSex` | `EQUAL` | 整数 `0` 女、`1` 男 |
+| `userSex` | `EQUAL` | 整数 `0` 男、`1` 女 |
 | `userPosition` | `LIKE` | 最长 100 字符的非空字符串，对岗位名称做字面包含匹配 |
 | `userJob` | `LIKE` | 最长 100 字符的非空字符串，对职位名称做字面包含匹配 |
 

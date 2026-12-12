@@ -60,8 +60,8 @@ export function createUserSearchConditionsFn(t: (translationKey: UiTextKey) => s
       formType: 'select',
       option: [
         { value: '', label: t('userManagement.allSexes') },
-        { value: 1, label: t('userManagement.male') },
-        { value: 0, label: t('userManagement.female') },
+        { value: 0, label: t('userManagement.male') },
+        { value: 1, label: t('userManagement.female') },
       ],
     },
   ];

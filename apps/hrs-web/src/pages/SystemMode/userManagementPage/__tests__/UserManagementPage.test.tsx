@@ -104,7 +104,7 @@ it('submits position, job and sex filters together', async () => {
     filterList: [
       { fieldName: 'userPosition', comparison: 'LIKE', fieldValue: '工程师' },
       { fieldName: 'userJob', comparison: 'LIKE', fieldValue: '岗' },
-      { fieldName: 'userSex', comparison: 'EQUAL', fieldValue: 0 },
+      { fieldName: 'userSex', comparison: 'EQUAL', fieldValue: 1 },
     ],
   });
 });

@@ -245,7 +245,7 @@ CREATE TABLE hrs_system_user (
     user_phone VARCHAR(32) CHECK(length(user_phone) <= 32), -- 联系电话，可空
     user_email VARCHAR(128) CHECK(length(user_email) <= 128), -- 用户邮箱，可空；格式由 DTO 校验
     user_avatar VARCHAR(500) CHECK(length(user_avatar) <= 500), -- 头像地址，可空
-    user_sex TINYINT CHECK(user_sex IS NULL OR user_sex IN (0, 1)), -- 0 女，1 男，可空
+    user_sex TINYINT CHECK(user_sex IS NULL OR user_sex IN (0, 1)), -- 0 男，1 女，可空
     user_age INTEGER CHECK(user_age IS NULL OR (typeof(user_age) = 'integer' AND user_age BETWEEN 0 AND 150)), -- 年龄，可空
     user_certificate_type VARCHAR(32) CHECK(length(user_certificate_type) <= 32), -- 证件类型编码，可空；本期只保留列
     user_certificate_number VARCHAR(64) CHECK(length(user_certificate_number) <= 64), -- 证件号码，文本存储保留前导零
