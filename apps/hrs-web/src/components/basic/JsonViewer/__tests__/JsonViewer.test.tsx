@@ -62,6 +62,20 @@ describe('JsonViewer', () => {
     expect(content).toHaveClass(textClass);
   });
 
+  it('keeps arrays on one line only when requested and preserves bracket characters in strings', () => {
+    const data = { value: ['social_org', 'private', 'keep [ ], "quotes" and spaces'], nested: { value: [1, [2, 3]] } };
+    const { container, rerender } = render(<JsonViewer data={data} />);
+    const lines = () => Array.from(container.querySelectorAll('pre > div'), line => line.textContent);
+    expect(lines()).toContain('  "value": [');
+
+    rerender(<JsonViewer data={data} inlineArrays />);
+    expect(container.querySelector('pre')).toHaveClass('whitespace-pre');
+    expect(lines()).toContain(`  "value": [${data.value.map(item => JSON.stringify(item)).join(', ')}],`);
+    expect(lines()).toContain('  "nested": {');
+    expect(lines()).toContain('    "value": [1, [2, 3]]');
+    expect(JSON.parse(lines().join('\n'))).toEqual(data);
+  });
+
   it('uses sm text size by default', () => {
     const { container } = renderJsonViewer({ key: 'value' });
     expect(container.querySelector('.font-mono')).toHaveClass('text-sm');

@@ -28,12 +28,26 @@ interface JsonViewerProps {
   data: Record<string, unknown> | unknown[] | null | undefined;
   /** 是否将顶层 null 按有效 JSON 展示，默认 false（显示暂无数据）。 */
   isNullVisibleState?: boolean;
+  /** 数组单行显示，超出内容区宽度时可横向滚动。 */
+  inlineArrays?: boolean;
   /** 内容区最大高度（CSS 长度），默认 '400px' */
   maxHeight?: string;
   /** 字号档位，默认 'sm' */
   size?: JsonViewerSize;
   /** 透传的额外类名 */
   className?: string;
+}
+
+/** 压缩数组内部的缩进，保留字符串内容和数组外的对象缩进。 */
+function formatInlineArrays(json: string): string {
+  let arrayDepth = 0;
+  return json.replace(/"(?:\\.|[^"\\])*"|\[|\]|,|\n */g, token => {
+    if (token === '[') arrayDepth++;
+    if (token === ']') arrayDepth--;
+    if (arrayDepth > 0 && token === ',') return ', ';
+    if (arrayDepth > 0 && token.startsWith('\n')) return '';
+    return token;
+  });
 }
 
 /** JSON token 正则：匹配字符串 / 数字 / true / false / null */
@@ -89,6 +103,7 @@ function renderHighlightedLine(line: string): React.ReactNode[] {
 export const JsonViewer: React.FC<JsonViewerProps> = ({
   data,
   isNullVisibleState = false,
+  inlineArrays = false,
   maxHeight = '400px',
   size = 'sm',
   className = '',
@@ -102,7 +117,8 @@ export const JsonViewer: React.FC<JsonViewerProps> = ({
     );
   }
 
-  const jsonString = JSON.stringify(data, null, 2);
+  const prettyJson = JSON.stringify(data, null, 2);
+  const jsonString = inlineArrays ? formatInlineArrays(prettyJson) : prettyJson;
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(jsonString);
@@ -119,7 +135,7 @@ export const JsonViewer: React.FC<JsonViewerProps> = ({
   };
 
   return (
-    <div className={`relative ${className}`}>
+    <div className={cn('relative', inlineArrays && 'min-w-0', className)}>
       {/* 复制按钮：绝对定位在右上角，复制后切换文案 */}
       <HrsButton
         variant="ghost"
@@ -138,7 +154,7 @@ export const JsonViewer: React.FC<JsonViewerProps> = ({
         )}
         style={{ maxHeight }}
       >
-        <pre className="whitespace-pre-wrap break-words">
+        <pre className={inlineArrays ? 'whitespace-pre pr-12' : 'whitespace-pre-wrap break-words'}>
           {highlightJson(jsonString)}
         </pre>
       </div>
