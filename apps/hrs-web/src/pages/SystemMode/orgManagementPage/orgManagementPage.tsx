@@ -6,6 +6,9 @@
 import { useEffect, useMemo } from 'react';
 import { AnimCard } from '@components';
 import { SearchConditions } from '@components/common/SearchConditions';
+import { ORG_NATURE_DICT_CODE, ORG_TYPE_DICT_CODE } from '@components/common/OrgTree/config/orgTreeFilterConfig';
+import { useDictOptions } from '@/hooks/useDictOptions';
+import type { DictOptionDef } from '@/types/systemDictionary';
 import type { OrganizationFilterDef } from '@/types/systemOrganization';
 import { AppPage } from '@components/layout/AppPage';
 import { PageHeader } from '@components/layout/PageLayout/PageHeader';
@@ -22,10 +25,20 @@ import { organizationErrorMessage } from './config/orgMsgMapper';
 import { createOrgSearchConditionsFn } from './config/orgSearchConditionsData';
 
 const ERROR_TOAST_DURATION = 5000;
+const EMPTY_DICT_OPTIONS: readonly DictOptionDef[] = [];
 
 export default function OrgManagementPage() {
   const { t } = useUiLanguage();
-  const orgSearchConditionsData = useMemo(() => createOrgSearchConditionsFn(t), [t]);
+  const natureDict = useDictOptions(ORG_NATURE_DICT_CODE);
+  const typeDict = useDictOptions(ORG_TYPE_DICT_CODE);
+  const natureOptions = natureDict.dictOptionsData?.options ?? EMPTY_DICT_OPTIONS;
+  const typeOptions = typeDict.dictOptionsData?.options ?? EMPTY_DICT_OPTIONS;
+  const orgSearchConditionsData = useMemo(
+    () => createOrgSearchConditionsFn(t, natureOptions, typeOptions),
+    [t, natureOptions, typeOptions],
+  );
+  const natureLabels = useMemo(() => new Map(natureOptions.map(option => [option.dictValue, option.dictLabel])), [natureOptions]);
+  const typeLabels = useMemo(() => new Map(typeOptions.map(option => [option.dictValue, option.dictLabel])), [typeOptions]);
   const {
     orgTableData,
     orgFilterResetVersionCode,
@@ -118,12 +131,14 @@ export default function OrgManagementPage() {
       {/* 组织树表：展示当前页根组织树，支持展开折叠、翻页与行内新增子级/编辑/删除 */}
       <OrgTable
         orgTableData={orgTableData}
+        natureLabels={natureLabels}
+        typeLabels={typeLabels}
+        isOrgFetchingState={isOrgFetchingState}
+        areOrganizationActionsDisabled={isOrgActionInProgressState}
         onPageChange={changeOrgTablePageFn}
         onAddChild={organization => void openOrgEditorDialogFn(organization, true)}
         onEditOrganization={organization => void openOrgEditorDialogFn(organization)}
         onDeleteOrganization={openOrgDeletionFn}
-        isOrgFetchingState={isOrgFetchingState}
-        areOrganizationActionsDisabled={isOrgActionInProgressState}
       />
 
       {/* 新增/编辑弹窗：存在编辑上下文时挂载，key 按组织 ID 区分以重置表单草稿 */}

@@ -9,6 +9,8 @@ vi.mock('@/contexts/UiLanguageContext', () => ({ useUiLanguage: () => ({ t: (mes
 it('renders default empty state and keeps pagination controls when no organizations', () => {
   const tableProps = {
     orgTableData: { list: [], total: 0, pages: 0, pageNum: 1, pageSize: 10 },
+    natureLabels: new Map<string, string>(),
+    typeLabels: new Map<string, string>(),
     onPageChange: vi.fn(),
     onAddChild: vi.fn(),
     onEditOrganization: vi.fn(),
@@ -18,7 +20,8 @@ it('renders default empty state and keeps pagination controls when no organizati
   };
 
   render(<OrgTable {...tableProps} />);
-  expect(screen.getByText('暂无数据')).toBeInTheDocument();
+  // 表体默认空态与分页统计都会显示「暂无数据」，两处都要在
+  expect(screen.getAllByText('暂无数据')).toHaveLength(2);
   expect(screen.getByText('上一页')).toBeInTheDocument();
   expect(screen.getByText('下一页')).toBeInTheDocument();
 });

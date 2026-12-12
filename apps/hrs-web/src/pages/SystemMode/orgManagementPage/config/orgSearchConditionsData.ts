@@ -1,7 +1,12 @@
 import type { SearchConditionDef } from '@components/common/SearchConditions';
 import type { UiTextKey } from '@/i18n/uiText-zh';
+import type { DictOptionDef } from '@/types/systemDictionary';
 
-export function createOrgSearchConditionsFn(t: (translationKey: UiTextKey) => string): SearchConditionDef[] {
+export function createOrgSearchConditionsFn(
+  t: (translationKey: UiTextKey) => string,
+  natureOptions: readonly DictOptionDef[],
+  typeOptions: readonly DictOptionDef[],
+): SearchConditionDef[] {
   return [
     {
       fieldName: 'name',
@@ -13,19 +18,22 @@ export function createOrgSearchConditionsFn(t: (translationKey: UiTextKey) => st
     {
       fieldName: 'nature',
       fieldLabel: t('orgManagement.field.nature'),
-      placeholder: t('orgManagement.dictionaryPending'),
+      placeholder: t(natureOptions.length ? 'orgManagement.field.nature' : 'orgManagement.dictionaryPending'),
       formType: 'select',
-      disabled: true,
-      option: [],
+      disabled: natureOptions.length === 0,
+      option: [
+        { value: '', label: t('userManagement.allNatures') },
+        ...natureOptions.map(({ dictValue, dictLabel }) => ({ value: dictValue, label: dictLabel })),
+      ],
     },
     {
       fieldName: 'type',
       fieldLabel: t('orgManagement.field.type'),
-      placeholder: t('orgManagement.dictionaryPending'),
+      placeholder: t(typeOptions.length ? 'orgManagement.field.type' : 'orgManagement.dictionaryPending'),
       formType: 'select',
       selectionMode: 'multiple',
-      disabled: true,
-      option: [],
+      disabled: typeOptions.length === 0,
+      option: typeOptions.map(({ dictValue, dictLabel }) => ({ value: dictValue, label: dictLabel })),
     },
     {
       fieldName: 'status',

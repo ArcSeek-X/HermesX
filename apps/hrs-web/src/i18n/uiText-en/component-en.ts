@@ -213,6 +213,12 @@ export const componentEn = {
   'component.dictCategoryTree.feedback.error.unavailable': 'Request failed. Check the service or configuration.',
   'component.dictCategoryTree.feedback.error.invalidResponse': 'Request failed. Check the service or configuration.',
 
+  // ---- Dictionary selector (HrsDictSelect) ----
+  'component.HrsDictSelect.status.disabled': 'This dictionary is disabled', // 分类停用提示
+  'component.HrsDictSelect.status.empty': 'No options are available in this dictionary', // 启用但无选项提示
+  'component.HrsDictSelect.status.loadError': 'Failed to load dictionary options', // 请求失败提示
+  'component.HrsDictSelect.status.missing': 'This dictionary does not exist', // 分类缺失提示
+  'component.HrsDictSelect.value.historical': 'Current value: {values}', // 当前未出现在选项中的编码
 
   // ---- Organization tree select (OrgTreeSelect) ----
   'component.orgTreeSelect.search': 'Search organizations', // 弹层搜索框占位符

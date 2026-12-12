@@ -1112,4 +1112,8 @@ export const pageEn = {
   'notFound.description': 'The page you requested does not exist or has moved.', // 【页面】404-
   'notFound.documentTitle': 'Page not found - HermesX', // 【页面】404-
   'notFound.title': 'Page not found', // 【页面】404-
+  "orgManagement.error.dictionaryValue": "The selected organization nature or type is no longer available. Reopen the form and select an available option.",
+  "userManagement.allNatures": "All natures",
+  "dictManagement.discardMessage": "Closing will discard the content you entered.",
+  "dictManagement.discardConfirm": "Discard",
 } as const;

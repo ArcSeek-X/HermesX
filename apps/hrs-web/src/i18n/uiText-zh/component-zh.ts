@@ -223,6 +223,12 @@ export const componentZh = {
   'component.dictCategoryTree.feedback.error.unavailable': '请求失败，请核对配置或服务后重试。',
   'component.dictCategoryTree.feedback.error.invalidResponse': '请求失败，请核对配置或服务后重试。',
 
+  // ---- 字典选择器 HrsDictSelect ----
+  'component.HrsDictSelect.status.disabled': '该字典已停用', // 分类停用提示
+  'component.HrsDictSelect.status.empty': '该字典暂无可用选项', // 启用但无选项提示
+  'component.HrsDictSelect.status.loadError': '字典选项加载失败', // 请求失败提示
+  'component.HrsDictSelect.status.missing': '该字典不存在', // 分类缺失提示
+  'component.HrsDictSelect.value.historical': '当前值：{values}', // 当前未出现在选项中的编码
 
   // ---- 组织树下拉选择 OrgTreeSelect component.* ----
   'component.orgTreeSelect.search': '搜索组织名称', // 弹层搜索框占位符

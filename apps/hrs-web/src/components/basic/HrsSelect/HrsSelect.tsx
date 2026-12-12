@@ -54,12 +54,9 @@ import {
     type Key,
 } from '@heroui/react';
 import { cn } from '../../../utils/cn';
-import { FORM_FIELD_TRIGGER_PADDING_SIZE, FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_TEXT_SIZE, type FormSize } from '../../config/formSize';
+import { FORM_FIELD_TRIGGER_PADDING_SIZE, FORM_HEIGHT_SIZE, FORM_RADIUS_SIZE, FORM_SELECT_SURFACE, FORM_TEXT_SIZE, type FormSize } from '../../config/formSize';
 import { Chip } from '../Chip';
 import { Separator } from '../Separator';
-
-/** 空态占位项的 key，仅当数据源为空时以禁用项形式渲染 */
-const EMPTY_OPTION_KEY = '__hrs_select_empty__';
 
 /** 尺寸档位，复用表单控件共用尺寸。 */
 export type HrsSelectSize = FormSize;
@@ -165,6 +162,13 @@ export interface HrsSelectProps {
     fullWidth?: boolean;
     /** 自定义选项渲染函数（入参为单个选项，返回选项主内容，可选） */
     renderItem?: (option: HrsSelectOptionDef) => React.ReactNode;
+    /**
+     * 选项为空时弹层内的自定义内容（可选）。
+     * 不传时沿用默认行为：显示 placeholder。
+     * 传入后弹层内容完全由调用方决定，加载失败时可在其中放置重试操作。
+     * 内容经 ListBox 的 renderEmptyState 渲染，位于选项列表之外，不会被当作可选项。
+     */
+    emptyContent?: React.ReactNode;
     /** 根元素（Label + 触发器 + 提示文本）追加的 className */
     className?: string;
     /** 下拉弹层追加的 className */
@@ -293,10 +297,11 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
     defaultValue,
     onChange,
     renderItem,
+    emptyContent,
     // 其余 HeroUI Select 规格基础入参统一收集后透传给内部 HeroSelect
     ...heroProps
 }) => {
-    // 数据源为空时，弹层内展示占位提示
+    // 数据源为空时，弹层内展示调用方内容；未提供时退回占位提示
     const isEmpty = !options || options.length === 0;
 
     // 按 selectionMode 归一化受控/非受控选中值：多选→数组，单选→标量。
@@ -373,6 +378,8 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
             value={safeValue}
             defaultValue={safeDefaultValue}
             onChange={onChange}
+            // 允许空集合展开：否则 useSelectState 会直接拒绝 open，空态内容永远看不到
+            allowsEmptyCollection
             variant={variant}
             {...heroProps}
             fullWidth={fullWidth}
@@ -382,33 +389,30 @@ export const HrsSelect: React.FC<HrsSelectProps> = ({
             {label && <Label className="form-field-label">{label}</Label>}
 
             {/* 触发器 */}
-            <HeroSelect.Trigger className={cn('hrs-select-trigger form-field-trigger-surface', FORM_HEIGHT_SIZE[size], FORM_RADIUS_SIZE[size], FORM_FIELD_TRIGGER_PADDING_SIZE[size], FORM_TEXT_SIZE[size])}>
+            <HeroSelect.Trigger className={cn('hrs-select-trigger', FORM_SELECT_SURFACE.trigger, FORM_HEIGHT_SIZE[size], FORM_RADIUS_SIZE[size], FORM_FIELD_TRIGGER_PADDING_SIZE[size], FORM_TEXT_SIZE[size])}>
                 {/* 多选折叠标签：文字 + 内嵌 × */}
                 {selectionMode === 'multiple' && collapseTags
                     ? renderCollapsedValue()
                     : <HeroSelect.Value className={FORM_TEXT_SIZE[size]} />}
                 {/* 展开箭头 */}
-                <HeroSelect.Indicator className="transition-transform duration-200 data-[open=true]:rotate-180" />
+                <HeroSelect.Indicator className={FORM_SELECT_SURFACE.indicator} />
             </HeroSelect.Trigger>
 
             {/* 下拉弹层 */}
-            <HeroSelect.Popover className={cn('hrs-select-popover form-popover-surface', FORM_RADIUS_SIZE[size], popoverClassName)}>
-                <ListBox selectionMode={selectionMode}>
-                    {isEmpty ? (
-                        /* 空态：以禁用项形式展示提示文案 */
-                        <ListBox.Item
-                            key={EMPTY_OPTION_KEY}
-                            id={EMPTY_OPTION_KEY}
-                            textValue={placeholder}
-                            isDisabled
-                            className={cn('cursor-default px-2 py-3 text-center text-muted-text', FORM_TEXT_SIZE[size])}
-                        >
-                            {placeholder}
-                        </ListBox.Item>
-                    ) : (
-                        /* 扁平 / 分组由数据结构动态解析：含 options 数组识别为分组，否则为普通选项 */
-                        buildListBoxChildren(options!, size, renderItem)
-                    )}
+            <HeroSelect.Popover className={cn('hrs-select-popover', FORM_SELECT_SURFACE.popover, FORM_RADIUS_SIZE[size], popoverClassName)}>
+                <ListBox
+                    selectionMode={selectionMode}
+                    // 空态内容由 renderEmptyState 提供，不占用选项槽位，因此没有可被选中的假选项
+                    renderEmptyState={isEmpty
+                        ? () => (
+                            <div className={cn('cursor-default px-2 py-3 text-center text-muted-text', FORM_TEXT_SIZE[size])}>
+                                {emptyContent ?? placeholder}
+                            </div>
+                        )
+                        : undefined}
+                >
+                    {/* 扁平 / 分组由数据结构动态解析：含 options 数组识别为分组，否则为普通选项 */}
+                    {buildListBoxChildren(options ?? [], size, renderItem)}
                 </ListBox>
             </HeroSelect.Popover>
 

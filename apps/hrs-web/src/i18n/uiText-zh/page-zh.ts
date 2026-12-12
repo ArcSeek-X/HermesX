@@ -1153,4 +1153,8 @@ export const pageZh = {
 
 
 
+  "orgManagement.error.dictionaryValue": "所选组织性质或组织类型已不可用，请重新打开表单并选择有效项。",
+  "userManagement.allNatures": "全部性质",
+  "dictManagement.discardMessage": "关闭后当前填写的内容将不会保存。",
+  "dictManagement.discardConfirm": "确认放弃",
 } as const;

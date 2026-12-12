@@ -14,6 +14,7 @@ const organizationErrorKeys: Record<string, UiTextKey> = {
   SCOPE_MISMATCH: 'orgManagement.error.enterprise',
   ORGANIZATION_NOT_FOUND: 'orgManagement.error.missing',
   INVALID_REQUEST: 'orgManagement.error.validation',
+  DICT_VALUE_UNAVAILABLE: 'orgManagement.error.dictionaryValue',
   TREE_TOO_DEEP: 'orgManagement.error.depth',
   ANCESTORS_TOO_LONG: 'orgManagement.error.depth',
   UNAUTHENTICATED: 'orgManagement.error.authentication',

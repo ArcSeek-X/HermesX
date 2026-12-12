@@ -1,9 +1,9 @@
 # <a id="system-dict-management"></a>HermesX 数据字典管理设计与实施方案
 
 > 更新时间：2026-11-27。
-> 状态：2026-11-26已实现分组/分类/字典值管理页面、16个Java接口及正式增量SQL；本机system库已备份升级并重启服务，前端代理接通。组织性质/类型具体枚举及接入仍待业务确认；正式登录/网关继续暂缓。
+> 状态：2026-11-26已实现分组/分类/字典值管理页面、16个Java接口及正式增量SQL；本机system库已备份升级并重启服务，前端代理接通。组织性质与组织类型已通过批量字典选项接口接入，正式登录与网关沿用现有部署安排。
 > 页面：`/system/dictManagement`；菜单标识`dictManagement`，已登记到manifest；静态菜单指纹变化后重新加载菜单。
-> 本期实现：字典分组树、字典分类分页列表、字典值管理抽屉、三类数据的增删改查、业务选项查询；组织性质/类型作为后续首批使用方。
+> 本期实现：字典分组树、字典分类分页列表、字典值管理抽屉、三类数据的增删改查、业务选项查询；组织性质与组织类型是首批接入的业务字段。
 > 参考：`scaffold-master-main` 的 `/system/dict`。界面统一复用 HermesX 的组件、主题及布局，不复制 Vue 组件、权限实现或 MySQL SQL。
 
 ## 目录
@@ -37,7 +37,7 @@
 
 ```mermaid
 flowchart LR
-    G["分组：系统字典 / 组织相关"] --> T["分类：组织性质 / organization_nature"]
+    G["分组：系统字典 / 组织相关"] --> T["分类：组织性质 / dt_organization_nature"]
     T --> D["字典值：显示标签 + 稳定键值"]
     D --> O["Java有效选项接口"]
     O --> S["组织HrsSelect展示dictLabel，业务保存dictValue"]
@@ -50,7 +50,7 @@ flowchart LR
 | 事项 | 当前源码事实 | 本方案安排 |
 | --- | --- | --- |
 | 组织管理 | 已有页面、API、`useOrgManagement`、Java CRUD 和独立 SQLite | 沿用分层与公共能力，字典独立实现业务文件 |
-| 组织性质 / 类型 | 筛选与编辑控件已预留，选项未配置，当前禁用；Java 字段为可空字符串 | 首批候选字典编码为 `organization_nature`、`organization_type`，具体枚举不编造 |
+| 组织性质 / 类型 | 组织筛选与编辑从字典读取选项，Java 字段为可空字符串 | 分类编码为 `dt_organizational_nature`、`dt_organization_type`，归属 `dc_organizational_management` |
 | Java 字典 | 分组、分类、字典值的Entity/DTO/VO、Service、Mapper/XML及Controller已实现 | 在hrs-system-service内新增，不新增微服务 |
 | 公共协议 | 已有 `RestResult`、`PageQueryDTO`、`FilterConditionDTO`、`ListPageVO` | 直接复用 `hrs-common` JAR，不创建另一套分页和响应外壳 |
 | 字典菜单 | 已登记dictManagement page节点 | 保留原有菜单与动态路由机制 |
@@ -106,7 +106,8 @@ flowchart LR
 | Table：分类与字典值 | components/basic/Table | 右侧筛选下方的分类平铺表，以及抽屉内字典值平铺表 |
 | Pagination | components/basic/Pagination | 由分类/字典值Table内部调用，保留默认统计；不额外手动挂载 |
 | HrsDrawer | components/basic/Drawer | 打开某分类的字典值管理，顶部新增按钮靠右，下方表格和独立分页，无筛选器 |
-| Modal | components/basic/Modal | 分组、分类、字典值编辑，以及删除/放弃草稿确认 |
+| Modal | components/basic/Modal | 分组、分类、字典值编辑，以及删除确认 |
+| ConfirmDialog | components/common/ConfirmDialog | 脏草稿放弃确认；确认期间编辑器 Modal 退出，避免遮罩层级遮挡 |
 | HrsNumberField | components/basic/NumberField | 分组排序、字典值排序；不使用普通文本承载排序数值 |
 | Switch | components/basic/Switch.tsx | 分类/字典值启停、默认值；分组表单不增加状态开关 |
 | HrsTextArea | components/basic/HrsTextArea | dictCategoryRemark、dictTypeRemark、dictRemark三个备注字段 |
@@ -307,7 +308,7 @@ TreeItemMenu的触发按钮、下拉容器和普通菜单项同样使用text-xs�
 ### 4.2 字典值抽屉
 
 ```text
-                                  ┌ 组织性质 / organization_nature ─── × ┐
+                                  ┌ 组织性质 / dt_organization_nature ─── × ┐
                                   │                       [＋新增字典值] │
                                   ├─────────────────────────────────────┤
                                   │ 标签 │ 键值 │ 排序 │ 默认 │ 状态 │操作│
@@ -435,11 +436,11 @@ UI 将字典值设为停用时同步把 isDefault 设为 false；服务端拒绝
 | 批量业务选项查询 | POST | `/api/system/dict-type/get-dict-options-batch` | 请求体 `dictCodes` 为分类编码数组，响应 `resultData` 为选项组数组 |
 | 翻译编码 | POST | `/api/system/dict-code/get-translation-code` | 参考工程无对应接口 |
 
-不新增 CSRF 接口，复用已有 GET `/api/system/users/csrf`，由本机开发代理按既有规则调用；正式认证仍另行建设。上述16个路径已在代码注册；不保留参考工程路径作为兼容入口。
+不新增 CSRF 接口，复用已有 GET `/api/system/users/csrf`，由本机开发代理按既有规则调用；正式认证仍另行建设。上述17个路径已在代码注册；不保留参考工程路径作为兼容入口。
 
 ### 6.2 全部接口共用响应
 
-**上表 16 个接口的成功及 Java 生成的失败响应，全部使用 common 的 `resultCode、resultMsg、resultData`。** 分页/详情/数组均只能放在 resultData 内。成功码是字符串 `"200"`，不能拼错为 resaultCode/resaultMsg。
+**上表 17 个接口的成功及 Java 生成的失败响应，全部使用 common 的 `resultCode、resultMsg、resultData`。** 分页/详情/数组均只能放在 resultData 内。成功码是字符串 `"200"`，不能拼错为 resaultCode/resaultMsg。
 
 | 操作 | HTTP 成功状态 | resultData |
 | --- | --- | --- |
@@ -466,7 +467,7 @@ UI 将字典值设为停用时同步把 isDefault 设为 false；服务端拒绝
 {
   "pageNum": 1,
   "pageSize": 20,
-  "dictCategoryCode": "organization",
+  "dictCategoryCode": "dc_organization",
   "filterList": [
     { "fieldName": "dictTypeName", "comparison": "LIKE", "fieldValue": "组织" },
     { "fieldName": "status", "comparison": "EQUAL", "fieldValue": 1 }
@@ -518,7 +519,7 @@ UI 将字典值设为停用时同步把 isDefault 设为 false；服务端拒绝
 {
   "categoryId": 1,
   "dictTypeName": "组织性质",
-  "dictTypeCode": "organization_nature",
+  "dictTypeCode": "dt_organization_nature",
   "status": 1,
   "dictTypeRemark": "组织性质下拉选项；具体字典值待业务确认"
 }
@@ -594,7 +595,7 @@ kind 只接受 category/type；name 最长 100 字符。接口只返回不带业
   "resultCode": "200",
   "resultMsg": "操作成功。",
   "resultData": {
-    "dictTypeCode": "organization_nature",
+    "dictTypeCode": "dt_organization_nature",
     "dictTypeName": "组织性质",
     "state": "ready",
     "options": [
@@ -604,7 +605,7 @@ kind 只接受 category/type；name 最长 100 字符。接口只返回不带业
 }
 ```
 
-业务选项不包含审计、归属、删除标记及管理操作权限。分类停用时 status=0、options=[]；启用但未配置有效项时 status=1、options=[]；不存在则 404，这三个状态不能混同。业务选项不返回停用项，由 Java 过滤。
+业务选项不包含审计、归属、删除标记及管理操作权限。分类停用返回 `disabled`，已启用但无有效选项返回 `empty`，有有效选项返回 `ready`。单查分类不存在时返回 HTTP 404。业务选项不返回停用项，由 Java 过滤。
 
 | 其他结果 | 完整响应结构 |
 | --- | --- |
@@ -647,7 +648,6 @@ apps/hrs-web/src/
 ├── api/__tests__/dictionaryApi.test.ts
 ├── types/systemDictionary.ts
 ├── hooks/
-│   ├── components/useDictTree.ts
 │   ├── useDictManagement.ts
 │   ├── useDictOptions.ts
 │   └── __tests__/useDictManagement.test.tsx
@@ -662,19 +662,13 @@ apps/hrs-web/src/
 │   └── README.md
 ├── pages/SystemMode/dictManagementPage/
 │   ├── dictManagementPage.tsx
-│   ├── config/dictMsgMapper.ts
-│   └── components/
-│       ├── dictTree/
-│       │   ├── index.ts
-│       │   ├── dictCategoryTree.tsx
-│       │   ├── dictCategoryTree.types.ts
-│       │   └── README.md
-│       ├── （筛选改用公共 components/common/SearchConditions）
-│       ├── dictEditorDialog.tsx
-│       └── dictFields.ts
+│   └── components/dictEditorDialog.tsx
+├── utils/
+│   ├── dictFields.ts
+│   └── dictMsgMapper.ts
 ├── components/basic/Tree/
 ├── router/manifest.ts
-└── i18n/uiText-{zh,zh-Hant,en}/dictionary.ts
+└── i18n/uiText-{zh,zh-Hant,en}/（component、page、column、nav 分片）
 ```
 
 类型契约包括 `DictCategoryDef`、对应分组WriteDef与树children、`DictTypeDef`、`DictDataDef`、对应 Write/Search/Page Def、`DictOptionsDef`；React 组件入参用 `Props`。类型文件不依赖组件、Hook、Store 或工具。只有页面使用的条件构造函数就近放页面 utils；业务方选项映射在 `useDictOptions` 内或就近纯函数完成，不反向依赖管理页面。
@@ -848,13 +842,13 @@ sequenceDiagram
 
 | 组织位置 | 字典编码 | 控件与保存值 |
 | --- | --- | --- |
-| 性质筛选 | organization_nature | 单选；生成 fieldName 为 nature 的 EQUAL 条件，保持既有字段名 |
-| 分类筛选 | organization_type | 多选；生成 type IN 字符串数组，不传逗号字符串 |
-| 新增/编辑性质 | organization_nature | 单选；保存选中项 dictValue 到 OrganizationWriteDTO.nature |
-| 新增/编辑分类 | organization_type | 单选；保存 dictValue 到 OrganizationWriteDTO.type；筛选多选不意味着实体字段改数组 |
+| 性质筛选 | `dt_organizational_nature` | 单选；生成 fieldName 为 nature 的 EQUAL 条件，保持既有字段名 |
+| 类型筛选 | `dt_organization_type` | 多选；生成 type IN 字符串数组，不传逗号字符串 |
+| 新增/编辑性质 | `dt_organizational_nature` | 单选；保存选中项 dictValue 到 OrganizationWriteDTO.nature |
+| 新增/编辑类型 | `dt_organization_type` | 单选；保存 dictValue 到 OrganizationWriteDTO.type；筛选多选不意味着实体字段改数组 |
 | 组织表格性质/类型列 | 相应编码 | 按 value→label 映射；未知或不在有效选项中的旧值显示原编码，不显示虚构标签 |
 
-业务选项映射到 HrsSelect 为 `{value: dictValue, label: dictLabel}`；不能把项 id、分类 id、dictLabel 当保存值。已有页面字段 `nature/type` 以及数据库 `organization_nature/organization_type` 保持不变。
+表单使用 `HrsDictSelect`，只需传入 `dictCode`。组件基于 `HrsSelect`，内部将字典项映射为 `{ value: dictValue, label: dictLabel }`。共享查询 Hook 合并同一轮登记的编码，稍后挂载的调用方也可复用同编码的在途请求。请求结束后释放记录，下次读取重新向服务端查询。调用方可传入选中值和回调，字典默认项不会自动写入表单。`nature/type` 分别保存 `dictValue` 到 `organization_nature/organization_type`，`"01"` 等键值保留前导零。
 
 ```mermaid
 flowchart LR
@@ -1040,8 +1034,8 @@ DICT-0～4是本专题批次，不改变工程架构P0/P1/P2定义；本次已�
 | 样例规模 | 11个分组、25个分类、120条字典值；分组含2个根节点及三级结构 |
 | 分页 | 分类每页20条，分为20+5；“报告审核环节”含24条值，分为20+4 |
 | 展示覆盖 | 五种dictTag、25个默认项、25条停用值与1个停用分类；停用分类的业务options为空 |
-| 标识与用途 | 名称和编码贴近业务，如组织档案、证券市场、report_review_stage；无“演示”前缀及占位值，审计标识seed.dictionary-sample标明来源；归属字段为NULL，仅供本机效果验证 |
-| 业务边界 | 未创建正式organization_nature/organization_type分类，不代表组织业务枚举已确认，不改变现有组织控件和认证 |
+| 标识与用途 | 名称和编码贴近业务，如组织档案、证券市场、dt_report_review_stage；无“演示”前缀及占位值，审计标识seed.dictionary-sample标明来源；归属字段为NULL，仅供本机效果验证 |
+| 业务边界 | 测试数据已创建 dt_organization_profile_nature/dt_organization_profile_type 分类（seed.dictionary-sample），生产仍以字典管理配置为准，不改变组织实体字段 |
 | 重复执行 | 按稳定编码/键值判断存在，保留人工修改、已有默认值与逻辑删除；不复活记录，不作为重置工具 |
 | 导入前备份 | data/backups/hrs_system_before_dictionary_demo_20261126_234055.db；本地产物，不提交Git |
 | 数据调整备份 | data/backups/hrs_system_before_dictionary_refinement_20261126_235001.db；按用户要求将原测试数据改为业务名称、编码与语义键值，保留原有记录主键，增加组织档案/审批流程分组 |
@@ -1092,7 +1086,7 @@ DICT-0～4是本专题批次，不改变工程架构P0/P1/P2定义；本次已�
 | 页面和路由 | `/system/dictManagement`，分类表+项抽屉，无样本册 | 已实现并通过本机联调 |
 | 分组/分类/值模型 | 三表、数值主键关联，稳定编码/键值不可改 | 已按正式增量建表 |
 | 分类编码 / 值删除后复用 | 不复用，避免旧引用改变含义 | 已实现稳定标识保护 |
-| 组织性质/类型枚举 | 先确定真实分类和值，再配置；不从示例项目照搬 | 尚未确定，字典CRUD可先实现 |
+| 组织性质/类型枚举 | 由字典管理配置 | 组织管理已接入固定分类编码 |
 | 归属与权限 | 首期公共字典，保留必备字段；正式权限另行建设 | 不预设已存在租户或授权关系 |
 | 交付节奏 | 先字典管理和options，再真实联调、组织首批接入 | 字典模块已接通；组织业务接入仍需确认选项 |
 

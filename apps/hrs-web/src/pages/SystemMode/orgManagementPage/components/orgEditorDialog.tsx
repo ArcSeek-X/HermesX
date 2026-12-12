@@ -6,7 +6,8 @@
 import { useCallback, useState } from 'react';
 import { Modal } from '@components/basic/Modal';
 import { HrsInput } from '@components/basic/HrsInput';
-import { HrsSelect } from '@components/basic/HrsSelect';
+import { HrsDictSelect } from '@components/common/HrsDictSelect';
+import { ORG_NATURE_DICT_CODE, ORG_TYPE_DICT_CODE } from '@components/common/OrgTree/config/orgTreeFilterConfig';
 import { HrsButton } from '@components/basic/HrsButton';
 import { HrsNumberField } from '@components/basic/NumberField';
 import { HrsTextArea } from '@components/basic/HrsTextArea';
@@ -188,23 +189,37 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
                 </label>
               ))}
 
-              {/* 字典未接入：性质/类型只回显已有值，不提供选择。 */}
-              <HrsSelect
-                className="w-full"
-                label={t('orgManagement.field.nature')}
-                value={organizationDraft.nature}
-                options={organizationDraft.nature ? [{ value: organizationDraft.nature, label: organizationDraft.nature }] : []}
-                isDisabled
-                placeholder={t('orgManagement.dictionaryPending')}
-              />
-              <HrsSelect
-                className="w-full"
-                label={t('orgManagement.field.type')}
-                value={organizationDraft.type}
-                options={organizationDraft.type ? [{ value: organizationDraft.type, label: organizationDraft.type }] : []}
-                isDisabled
-                placeholder={t('orgManagement.dictionaryPending')}
-              />
+              {([
+                { field: 'nature', dictCode: ORG_NATURE_DICT_CODE, label: t('orgManagement.field.nature') },
+                { field: 'type', dictCode: ORG_TYPE_DICT_CODE, label: t('orgManagement.field.type') },
+              ] as const).map(({ field, dictCode, label }) => (
+                <div key={field} className="min-w-0">
+                  <HrsDictSelect
+                    className="w-full"
+                    dictCode={dictCode}
+                    value={organizationDraft[field]}
+                    label={label}
+                    isDisabled={props.isOrgSavingState}
+                    onChange={value => {
+                      if (value === null || typeof value === 'string') {
+                        setOrganizationDraft(draft => ({ ...draft, [field]: value }));
+                      }
+                    }}
+                  />
+                  {organizationDraft[field] !== null && (
+                    <HrsButton
+                      className="mt-1"
+                      size="xs"
+                      variant="ghost"
+                      isDisabled={props.isOrgSavingState}
+                      aria-label={`${label} · ${t('common.clear')}`}
+                      onClick={() => setOrganizationDraft(draft => ({ ...draft, [field]: null }))}
+                    >
+                      {t('common.clear')}
+                    </HrsButton>
+                  )}
+                </div>
+              ))}
 
               <HrsNumberField
                 label={t('orgManagement.field.sort')}

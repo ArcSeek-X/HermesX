@@ -1112,4 +1112,8 @@ export const pageZhHant = {
   'notFound.description': '抱歉，您訪問的頁面不存在或已被移動', // 【页面】404-404 描述
   'notFound.documentTitle': '頁面未找到 - HermesX', // 【页面】404-404 文檔標題（document.title）
   'notFound.title': '頁面未找到', // 【页面】404-404 標題
+  "orgManagement.error.dictionaryValue": "所選組織性質或組織類型已無法使用，請重新開啟表單並選擇有效項目。",
+  "userManagement.allNatures": "全部性質",
+  "dictManagement.discardMessage": "關閉後目前填寫的內容將不會儲存。",
+  "dictManagement.discardConfirm": "確認放棄",
 } as const;

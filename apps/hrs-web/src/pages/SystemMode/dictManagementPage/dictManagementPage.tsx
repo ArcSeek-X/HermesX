@@ -313,8 +313,8 @@ export default function DictManagementPage() {
     <AppPage fill className="flex flex-col gap-4">
       {/** 页头：标题、说明与“新增分类”入口。 */}
       <PageHeader
-        title={t("layout.nav.dictManagement.title")}
-        description={t("layout.nav.dictManagement.description")}
+        title={t("dictManagement.title")}
+        description={t("dictManagement.description")}
         rightSlot={
           <div className="flex gap-2">
             <HrsButton

@@ -6,7 +6,9 @@
 import { StrictMode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { dictionaryApi } from '@/api/system/dictionary';
+import { ORG_NATURE_DICT_CODE, ORG_TYPE_DICT_CODE } from '@components/common/OrgTree/config/orgTreeFilterConfig';
 import { Toast, dismissAllToasts } from '@components/basic/Toast';
 import { organizationApi, OrganizationApiError } from '@/api/system/organization';
 import type { OrganizationFormDef } from '@/types/systemOrganization';
@@ -28,6 +30,18 @@ const organizationView = () => (
     </MemoryRouter>
   </StrictMode>
 );
+
+beforeEach(() => {
+  vi.spyOn(dictionaryApi, 'queryOptionsBatchFn').mockImplementation(async codes => codes.map(dictTypeCode => {
+    const isNature = dictTypeCode === ORG_NATURE_DICT_CODE;
+    return {
+      dictTypeCode,
+      dictTypeName: isNature ? '组织性质' : '组织类型',
+      state: 'ready',
+      options: [{ dictLabel: isNature ? '国有独资企业' : '集团总部', dictValue: '01', sort: 1, dictTag: 'default', isDefault: false }],
+    };
+  }));
+});
 
 afterEach(() => {
   cleanup();
@@ -68,9 +82,11 @@ it('queries and resets organization filters through the shared form', async () =
 it('clears the shared filter draft and refreshes the first page after creating an organization', async () => {
   const queryOrganizations = vi.spyOn(organizationApi, 'queryOrganizations').mockResolvedValue(emptyPage);
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue([]);
-  vi.spyOn(organizationApi, 'createOrganization').mockResolvedValue({
+  const createOrganization = vi.spyOn(organizationApi, 'createOrganization').mockResolvedValue({
     ...emptyOrgFields,
     name: '新组织',
+    nature: '01',
+    type: '01',
     organizationId: 7,
     ancestors: '',
     createBy: '',
@@ -90,9 +106,19 @@ it('clears the shared filter draft and refreshes the first page after creating a
   fireEvent.click(screen.getByRole('button', { name: '新增组织' }));
   const editor = within(await screen.findByRole('dialog'));
   fireEvent.change(editor.getByRole('textbox', { name: /组织名称/ }), { target: { value: '新组织' } });
+  const natureSelect = editor.getByRole('button', { name: /组织性质/ });
+  const typeSelect = editor.getByRole('button', { name: /组织类型/ });
+  await waitFor(() => expect(natureSelect).toBeEnabled());
+  fireEvent.click(natureSelect);
+  fireEvent.click(await screen.findByRole('option', { name: '国有独资企业' }));
+  await waitFor(() => expect(typeSelect).toBeEnabled());
+  fireEvent.click(typeSelect);
+  fireEvent.click(await screen.findByRole('option', { name: '集团总部' }));
   fireEvent.click(editor.getByRole('button', { name: '保存组织' }));
 
   await screen.findByText('组织已新增。');
+  expect(createOrganization).toHaveBeenCalledWith(expect.objectContaining({ nature: '01', type: '01' }));
+  expect(dictionaryApi.queryOptionsBatchFn).toHaveBeenCalledWith([ORG_NATURE_DICT_CODE, ORG_TYPE_DICT_CODE]);
   expect(screen.getByPlaceholderText('输入组织名称')).toHaveValue('');
   expect(queryOrganizations).toHaveBeenCalledTimes(3);
   expect(queryOrganizations).toHaveBeenLastCalledWith({ pageNum: 1, pageSize: 10, filterList: [] });
@@ -159,4 +185,26 @@ it('disables the edited organization and other enterprises as parent candidates'
   expect(await screen.findByRole('row', { name: '总部' })).not.toHaveAttribute('aria-disabled', 'true');
   expect(screen.getByRole('row', { name: '研发中心' })).toHaveAttribute('aria-disabled', 'true');
   expect(screen.getByRole('row', { name: '外部集团' })).toHaveAttribute('aria-disabled', 'true');
+});
+
+it('displays organization labels and clears one dictionary field while retaining an old code', async () => {
+  const organization = { ...emptyOrgFields, organizationId: 9, name: '测试组织', nature: 'legacy-nature', type: '01',
+    ancestors: '', createBy: '', updateBy: '', createTime: '', updateTime: '', children: [] };
+  vi.spyOn(organizationApi, 'queryOrganizations').mockResolvedValue({ ...emptyPage, list: [organization], total: 1, pages: 1 });
+  vi.spyOn(organizationApi, 'getOrganization').mockResolvedValue(organization);
+  vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue([]);
+  const editOrganization = vi.spyOn(organizationApi, 'editOrganization').mockResolvedValue({ ...organization, type: null });
+  render(organizationView());
+
+  // 页头筛选下拉内部有隐藏原生 select，选项文案与表格单元格重名，只在表格行内断言
+  const orgRow = within(await screen.findByRole('row', { name: /测试组织/ }));
+  expect(orgRow.getByText('集团总部')).toBeInTheDocument();
+  expect(orgRow.getByText('legacy-nature')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '编辑组织' }));
+  const editor = within(await screen.findByRole('dialog'));
+  expect(await editor.findByText(/legacy-nature/)).toBeInTheDocument();
+  fireEvent.click(editor.getByRole('button', { name: '组织类型 · 清除' }));
+  fireEvent.click(editor.getByRole('button', { name: '保存组织' }));
+  await waitFor(() => expect(editOrganization).toHaveBeenCalledWith(9,
+    expect.objectContaining({ nature: 'legacy-nature', type: null })));
 });

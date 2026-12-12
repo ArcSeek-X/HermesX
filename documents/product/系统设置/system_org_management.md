@@ -154,8 +154,8 @@ Java Entity与VO均使用organizationId。为复用现有TreeUtils，组织VO可
 
 | 字段 / 值 | 含义 | 页面表现 / 业务规则 |
 | --- | --- | --- |
-| `organization_nature` | 组织性质字典编码，枚举待确认 | 不自行约定国企/民企等值，不把显示中文作为稳定编码 |
-| `organization_type` | 组织类型字典编码，枚举待确认 | 不自行约定集团/部门等值，不根据parentId猜测类型 |
+| `organization_nature` | 组织性质字典键值，分类为 `dt_organizational_nature` | 不自行约定国企/民企等值，不把显示中文作为稳定编码 |
+| `organization_type` | 组织类型字典键值，分类为 `dt_organization_type` | 不自行约定集团/部门等值，不根据parentId猜测类型 |
 | `status=1` | 启用 | 显示“启用”；新增默认选中 |
 | `status=0` | 停用 | 显示“停用”；仍能查详情、编辑及重新启用 |
 | `delete_flag=0` | 正常数据 | 普通查询包含 |
@@ -166,7 +166,7 @@ Java Entity与VO均使用organizationId。为复用现有TreeUtils，组织VO可
 | 筛选“全部状态” | 仅UI状态 | 不等于数据库的第三个枚举值，不写库 |
 | 画布/表格视图模式 | 本期不实现 | 不新增canvas/table开关或偏好持久化 |
 
-组织性质与组织类型是不同业务维度；具体可选项、编码、必填性由后续业务规则确定，当前不编造枚举或新增已生效的CHECK约束。组织编码建议作为稳定业务标识，是否必填、能否修改、全局或归属内唯一、删除后能否复用均待确认；当前不新增唯一索引或“编码重复”的虚构结果码。
+组织性质与组织类型是不同业务维度。两列可空，按各自分类保存字典键值。新增和编辑变更时校验非空键值属于启用分类的启用项，编辑时允许保留未修改的历史值。组织编码建议作为稳定业务标识，是否必填、能否修改、全局或归属内唯一、删除后能否复用均待确认；当前不新增唯一索引或“编码重复”的虚构结果码。
 
 以下为目标索引，不继续复用包含旧id与旧组织归属语义的复合索引定义：
 
@@ -214,7 +214,7 @@ Java Entity与VO均使用organizationId。为复用现有TreeUtils，组织VO可
 | --- | --- | --- | --- |
 | 组织名称 | organization_name、organization_short_name | name、shortName | 主行名称，次行简称；不为简称再占独立列，简称为空时不显示次行；树形缩进与展开按钮放此列 |
 | 组织编码 | organization_code | code | 稳定业务标识；保留文本及前导0，空值显示“—” |
-| 组织性质 | organization_nature | nature | 显示字典名称，保存编码；选项待确认，不伪造枚举 |
+| 组织性质 | organization_nature | nature | 显示字典名称，保存字典键值 |
 | 组织类型 | organization_type | type | 显示字典名称，与性质分列，避免混淆维度 |
 | 负责人 | organization_leader | leader | 当前为负责人文本，不假装用户关联 |
 | 联系电话 | organization_phone | phone | 保留+号、空格及前导0，不转数值 |
@@ -337,8 +337,8 @@ Java已按第八节实现POST分页列表。画布节点、连线、平移缩放
 │ 组织名称 * [________________________]                      │
 │ 组织简称   [________________________]                      │
 │ 组织编码   [________________________]                      │
-│ 组织性质   [字典选项待确认         ▼]                       │
-│ 组织类型   [字典选项待确认         ▼]                       │
+│ 组织性质   [请选择         ▼]                       │
+│ 组织类型   [请选择         ▼]                       │
 │ 负责人     [________________________]                      │
 │ 联系电话   [________________________]                      │
 │ 邮箱       [________________________]                      │
@@ -350,7 +350,7 @@ Java已按第八节实现POST分页列表。画布节点、连线、平移缩放
 └────────────────────────────────────────────────────────────┘
 ```
 
-下方表单字段已与DTO/VO对齐。性质与类型保留下拉框：未配置选项时禁用，显示“字典选项待配置”；编辑保留原编码，新增默认为NULL，后续接入字典后再启用。表格暂显示已有编码。
+新增和编辑使用 `HrsDictSelect` 加载组织性质及类型。新增留空，清空提交 `null`。编辑按名称回显启用项，历史值显示原编码。列表和筛选共用批量查询返回的选项，表格优先显示名称。
 
 | 字段 | UI校验与默认 | 与后端对齐的规则 |
 | --- | --- | --- |
@@ -413,6 +413,7 @@ flowchart TD
 | --- | --- | --- | --- | --- |
 | 查询组织分页列表 | **POST `/api/system/organization/list-organization`** | JSON common PageQueryDTO | 200 | ListPageVO&lt;OrganizationVO&gt;；已实现 |
 | 获取上级候选组织树 | GET `/api/system/organization/get-organization-tree` | 本页无表格筛选query；按需支持enterpriseId | 200 | OrganizationVO数组；已实现新路径、主键及企业规则 |
+| 按条件查询组织树 | POST `/api/system/organization/query-organization-tree` | JSON `{ enterpriseId, filterList }`，filterList 与列表查询同构、空数组即完整树 | 200 | 裁剪后的 OrganizationVO 树，命中节点保留完整祖先路径；不含 body 时按完整树返回 |
 | 获取组织详情 | GET `/api/system/organization/detail-organization/{organizationId}` | path为节点主键的正整数 | 200 | OrganizationVO；已实现新路径及字段 |
 | 新增组织 | POST `/api/system/organization/add-organization` | JSON OrganizationWriteDTO | 201及Location | OrganizationVO；已实现新路径及字段 |
 | 编辑组织（含调整上级、启停） | **POST `/api/system/organization/edit-organization`** | JSON OrganizationEditDTO：organizationId及完整组织字段 | 200 | OrganizationVO；已实现POST映射及完整字段 |
@@ -1049,6 +1050,7 @@ GET候选树和详情只代传Basic，不额外请求CSRF。列表虽为只读�
 | 导入前备份 | `data/backups/hrs_system_before_organization_demo_*.db`；本次是正式结构初始化完成、组织表为空时的一致性备份 |
 | 当前启动快照 | `local/hrs-system-service/runtime.json`记录本次PID、实际端口、日志及数据库路径；是启动记录，不是自动进程管理器 |
 | 本地配置 | `local/hrs-system-service/runtime.env`，文件权限600，所在目录700，含私有管理配置及HRS_WEB_SYSTEM_DEV_AUTH=true；不提交Git、不写入Java或浏览器源码 |
+| 变量模板 | `hrs-system-service/runtime.env.example`，提交Git，仅列变量与安全默认值、不含真实凭据；私有 `runtime.env` 由其复制后填写。根目录 `.env.example` 只保留 Python 应用与 Vite 开发代理配置，不再承载 `HRS_SYSTEM_*` |
 | 日志 | `logs/hrs-system-service.log`；服务监听本机回环地址，HRS_SYSTEM_PORT=0按当前约定分配可用端口 |
 | 认证边界 | 正式登录/网关认证暂缓；本机代理按已有管理身份代传，Java沿用Basic/CSRF和SYSTEM_ADMIN保护；绕过代理直连Java时，无凭据GET仍返回401，无CSRF的POST仍返回403 |
 | 用户/菜单 | 对应表已按正式结构创建，均为0条；本次只导入组织验证数据 |

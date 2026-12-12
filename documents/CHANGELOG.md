@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 字典选项查询复用同编码的在途请求，减少页面和弹窗同时读取同一字典时的重复请求。
 - [改进] 组织与字典分组选择器统一通过 `treeOption` 接收外部分组树，省略时由各自的 Hook 查询。字典分组选择器原 `categories` 参数迁移至 `treeOption`。
 - [改进] 组织和字典分组选择器共用基础树选择器，统一表单外观、搜索弹层和树交互。字典分组选择器独立使用时可自行加载候选并重试。
 - [改进] 字典分类表单的「所属分组」改用 `DictCategoryTreeSelect`，支持按名称、编码或拼音搜索，并在可展开的树中单选分组。

@@ -30,6 +30,8 @@ function countOrgNodesFn(orgNodesData: OrganizationTreeItemDef[]): number {
 interface OrgTableProps {
   /** 当前页数据：list 为组织树根节点，total/pages 为分页统计 */
   orgTableData: OrganizationPageDef;
+  natureLabels: ReadonlyMap<string, string>;
+  typeLabels: ReadonlyMap<string, string>;
   /** 分页页码变化回调 */
   onPageChange: (organizationPageNum: number) => void;
   /** 新增子组织 */
@@ -66,11 +68,16 @@ export function OrgTable(props: OrgTableProps) {
     title,
     minWidth: width,
     defaultWidth: width,
-    render: organization => (
-      <Tooltip content={organization[fieldName]}>
-        <span className="block truncate">{organization[fieldName] || '—'}</span>
-      </Tooltip>
-    ),
+    render: organization => {
+      const value = organization[fieldName];
+      const labels = fieldName === 'nature' ? props.natureLabels : fieldName === 'type' ? props.typeLabels : undefined;
+      const text = value == null ? null : labels?.get(value) ?? value;
+      return (
+        <Tooltip content={text}>
+          <span className="block truncate">{text || '—'}</span>
+        </Tooltip>
+      );
+    },
   });
 
   const columns: TableColumnDef<OrganizationTreeItemDef>[] = [
