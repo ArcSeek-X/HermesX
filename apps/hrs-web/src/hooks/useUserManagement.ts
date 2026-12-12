@@ -90,9 +90,9 @@ export function useUserManagement() {
   // ── 引用：跨渲染共享、但不触发重渲染的控制量 ──────────────────────────────
   /** 页面自有的筛选条件（不含组织条件），由最近一次提交决定。 */
   const userFiltersRefData = useRef<UserFilterDef[]>([]);
-  /** 当前组织选择，来自组织树通知；只用于拼装筛选条件。 */
+  /** 当前组织选择，来自组织树通知；只用于拼装筛选条件。默认包含下级，与组织树初始态一致。 */
   const userOrganizationSelectionRefData = useRef<UserOrganizationSelectionDef>({
-    organizationId: null, includeDescendants: false,
+    organizationId: null, includeDescendants: true,
   });
   /** 最近一次实际发出的查询，供「重试」和删除后原地刷新复用。 */
   const userQueryRefData = useRef(createInitUserQuery());

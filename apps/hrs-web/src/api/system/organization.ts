@@ -15,6 +15,7 @@ import type {
   OrganizationPageDef,
   OrganizationQueryDef,
   OrganizationTreeItemDef,
+  OrganizationTreeQueryDef,
 } from '@/types/systemOrganization';
 
 const ORG_API_ENDPOINT = '/api/system/organization';
@@ -233,6 +234,17 @@ export const organizationApi = {
    */
   async getParentCandidates(): Promise<OrganizationTreeItemDef[]> {
     return parseOrgRootsFn(await requestOrgDataFn('get', 'get-organization-tree'));
+  },
+
+  /**
+   * 按筛选条件查询组织树：命中节点保留完整祖先路径，因此结果仍是结构完整的树。
+   * 与分页接口共用 filterList 契约，条件非法时服务端返回 INVALID_REQUEST。
+   *
+   * @param orgTreeQueryData - 企业归属与筛选条件；filterList 为空即不过滤
+   * @returns 校验通过的根组织列表
+   */
+  async queryOrganizationTree(orgTreeQueryData: OrganizationTreeQueryDef): Promise<OrganizationTreeItemDef[]> {
+    return parseOrgRootsFn(await requestOrgDataFn('post', 'query-organization-tree', orgTreeQueryData));
   },
 
   /**

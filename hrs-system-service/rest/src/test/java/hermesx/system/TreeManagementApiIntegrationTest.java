@@ -37,6 +37,25 @@ class TreeManagementApiIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired IOrganizationService organizations;
     @BeforeEach void clearFixtures() { jdbc.update("DELETE FROM hrs_system_user"); jdbc.update("DELETE FROM hrs_system_organization"); }
+
+    @BeforeAll static void enableOrganizationOptions(@Autowired JdbcTemplate jdbc) {
+        long groupId = jdbc.queryForObject("""
+                INSERT INTO hrs_system_dict_category(dict_category_name,dict_category_code,create_by,update_by)
+                VALUES ('组织选项','dc_tree_test','fixture','fixture') RETURNING id
+                """,Long.class);
+        for (var entry : Map.of("dt_organizational_nature",List.of("A"),"dt_organization_type",List.of("1","2","group")).entrySet()) {
+            long typeId = jdbc.queryForObject("""
+                    INSERT INTO hrs_system_dict_type(category_id,dict_type_name,dict_type_code,create_by,update_by)
+                    VALUES (?,?,?,'fixture','fixture') RETURNING id
+                    """,Long.class,groupId,entry.getKey(),entry.getKey());
+            for (String value : entry.getValue()) {
+                jdbc.update("""
+                        INSERT INTO hrs_system_dict_data(dict_type_id,dict_label,dict_value,create_by,update_by)
+                        VALUES (?,?,?,'fixture','fixture')
+                        """,typeId,value,value);
+            }
+        }
+    }
     @AfterAll static void cleanupDatabase() throws Exception { Files.deleteIfExists(DATABASE); }
     Map<String,Object> organizationFields(String organizationName,long parentId) {
         return new LinkedHashMap<>(Map.of("name",organizationName,"parentId",parentId));
@@ -53,8 +72,7 @@ class TreeManagementApiIntegrationTest {
             .content(json.writeValueAsString(Map.of("pageNum",pageNum,"pageSize",pageSize,"filterList",organizationFilters))))
             .andExpect(status().isOk()).andExpect(jsonPath("$.resultCode").value("200")).andReturn();
         return json.readTree(result.getResponse().getContentAsString()).get("resultData");
-    }
-    void editOrganization(long organizationId,Map<String,Object> organizationFields,int expectedStatus) throws Exception {
+    }    void editOrganization(long organizationId,Map<String,Object> organizationFields,int expectedStatus) throws Exception {
         organizationFields.put("organizationId",organizationId);
         mvc.perform(post(ORGANIZATIONS+"edit-organization").with(csrf()).contentType("application/json")
             .content(json.writeValueAsString(organizationFields))).andExpect(status().is(expectedStatus));
@@ -88,6 +106,47 @@ class TreeManagementApiIntegrationTest {
         assertThat(queryOrganizations(2,1,List.of()).get("list").get(0).get("name").asText()).isEqualTo("第二根");
         assertThat(queryOrganizations(Integer.MAX_VALUE,100,List.of()).get("list").size()).isZero();
     }
+    JsonNode queryOrganizationTree(List<Map<String,Object>> organizationFilters) throws Exception {
+        var result=mvc.perform(post(ORGANIZATIONS+"query-organization-tree").with(csrf()).contentType("application/json")
+            .content(json.writeValueAsString(Map.of("filterList",organizationFilters))))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.resultCode").value("200")).andReturn();
+        return json.readTree(result.getResponse().getContentAsString()).get("resultData");
+    }
+
+    @Test void organizationTreeFiltersKeepAncestorChainAndReuseListValidation() throws Exception {
+        long root=createOrganization(organizationFields("目录",0));
+        var matchedChild=organizationFields("命中研发",root);matchedChild.put("type","group");matchedChild.put("status",0);
+        long matchedId=createOrganization(matchedChild);
+        createOrganization(organizationFields("其他根",0));
+
+        // 无 body 时等价于完整树，保持旧调用方可无条件取树。
+        mvc.perform(post(ORGANIZATIONS+"query-organization-tree").with(csrf()).contentType("application/json"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.resultData.length()").value(2));
+
+        // 命中子节点时保留完整祖先路径，过滤后的树仍是结构完整的树。
+        JsonNode filtered=queryOrganizationTree(List.of(
+            Map.of("fieldName","name","comparison","LIKE","fieldValue","研发"),
+            Map.of("fieldName","type","comparison","IN","fieldValue",List.of("group")),
+            Map.of("fieldName","status","comparison","EQUAL","fieldValue",0)));
+        assertThat(filtered.size()).isEqualTo(1);
+        assertThat(filtered.get(0).get("organizationId").asLong()).isEqualTo(root);
+        assertThat(filtered.get(0).get("children").get(0).get("organizationId").asLong()).isEqualTo(matchedId);
+
+        // 未命中时不返回空壳根节点。
+        assertThat(queryOrganizationTree(List.of(
+            Map.of("fieldName","name","comparison","LIKE","fieldValue","不存在的组织"))).size()).isZero();
+
+        // 谓词校验与列表接口共用，非法条件必须在树接口上同样被拒。
+        for (Object malformed:List.of(
+            Map.of("fieldName","type","comparison","IN","fieldValue","group"),
+            Map.of("fieldName","nature","comparison","LIKE","fieldValue","enterprise"),
+            Map.of("fieldName","unknown","comparison","EQUAL","fieldValue","x"))) {
+            mvc.perform(post(ORGANIZATIONS+"query-organization-tree").with(csrf()).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("filterList",List.of(malformed)))))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.resultCode").value("INVALID_REQUEST"));
+        }
+    }
+
     @Test void filtersKeepAncestorsSupportMultiselectAndRejectMalformedConditions() throws Exception {
         long root=createOrganization(organizationFields("目录",0));
         var child=organizationFields("命中研发",root);child.put("type","2");child.put("status",0);createOrganization(child);

@@ -29,6 +29,13 @@ public class OrganizationController {
             @RequestParam(value="enterpriseId",required=false) @Positive Long enterpriseId) {
         return RestResult.success(organizationService.tree(enterpriseId));
     }
+    /** 带筛选条件的组织树：入参与列表查询的 filterList 同构，命中节点保留完整祖先路径。 */
+    @PostMapping("/query-organization-tree")
+    public RestResult<List<OrganizationVO>> queryOrganizationTree(
+            @RequestBody(required=false) OrganizationTreeQueryDTO organizationTreeQuery) {
+        return RestResult.success(organizationService.tree(
+                organizationTreeQuery==null ? new OrganizationTreeQueryDTO(null,null) : organizationTreeQuery));
+    }
     @GetMapping("/detail-organization/{organizationId}")
     public RestResult<OrganizationVO> getOrganization(@PathVariable("organizationId") @Positive long organizationId) {
         return RestResult.success(organizationService.get(organizationId));

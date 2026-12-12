@@ -3,6 +3,7 @@ package hermesx.system.service.impl;
 import hermesx.system.dao.DictDataMapper;
 import hermesx.system.dao.OrganizationMapper;
 import hermesx.system.dao.UserMapper;
+import hermesx.system.dto.OrganizationTreeQueryDTO;
 import hermesx.system.dto.OrganizationWriteDTO;
 import hermesx.system.dto.UserOrganizationScopeDTO;
 import hermesx.system.entity.OrganizationEntity;
@@ -49,6 +50,15 @@ public class OrganizationServiceImpl implements IOrganizationService {
     public List<OrganizationVO> tree(Long enterpriseId) {
         currentUser.requireAdmin();
         return TreeUtils.build(mapper.all(enterpriseId).stream().map(this::view).toList(), organization -> true);
+    }
+    @Override @Transactional(readOnly=true)
+    public List<OrganizationVO> tree(OrganizationTreeQueryDTO organizationTreeQuery) {
+        currentUser.requireAdmin();
+        // 复用列表查询的谓词：字段、比较方式、值域校验与分页接口完全一致，避免两处漂移。
+        Predicate<OrganizationVO> organizationMatches=organizationPredicate(organizationTreeQuery.filterList());
+        return TreeUtils.build(
+                mapper.all(organizationTreeQuery.enterpriseId()).stream().map(this::view).toList(),
+                organizationMatches);
     }
     @Override @Transactional(readOnly=true)
     public ListPageVO<OrganizationVO> queryOrganizations(PageQueryDTO organizationQuery) {

@@ -1,21 +1,23 @@
 /**
- * 组织树组件：自请求组织数据、自管理搜索与「包含下级」开关，对外只发选择通知。
+ * 组织树组件：自请求组织数据、自管理搜索、树筛选与「包含下级」开关，对外只发选择通知。
  * 「全部组织」作为虚拟根节点展示，保证只有一个真实根节点时也能查询未分配组织的用户。
- * 「包含下级」收在搜索框右侧筛选图标的下拉里，不再单独占用树底部一行。
+ * 性质 / 类型 / 状态等筛选项收在搜索框右侧筛选图标的下拉里，由服务端裁剪树；
+ * 「包含下级」同在这个下拉里，但只影响右侧用户列表，不参与树请求。
  *
  * @author Lensgcx (GaoCangxiong)
  */
 
-import { memo, useDeferredValue, useMemo, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import type { Key } from 'react-aria-components';
-import { ListFilter, Search } from 'lucide-react';
-import { Popover } from '@heroui/react';
+import { Search } from 'lucide-react';
 import { Tree, type TreeNodeDef } from '@components/basic/Tree';
 import { ScrollShadow } from '@components/basic/ScrollShadow';
 import { HrsInput } from '@components/basic/HrsInput';
 import { HrsButton } from '@components/basic/HrsButton';
-import { HrsCheckbox } from '@components/basic/HrsCheckbox';
+import { InlineToast } from '@components/basic/InlineToast';
 import { useOrgTree } from './hooks/useOrgTree';
+import { OrgTreeFilterPanel } from './components/orgTreeFilterPanel';
+import { hasOrgTreeFiltersFn, type OrgTreeFilterDraftDef } from './config/orgTreeFilterConfig';
 import { useUiLanguage } from '@/contexts/UiLanguageContext';
 import { cn } from '@/utils/cn';
 import type { UserOrganizationNodeDef } from '@/types/systemUser';
@@ -97,6 +99,7 @@ export const OrgTree = memo(function OrgTree({
 }: OrgTreeProps) {
   const { t } = useUiLanguage();
   const {
+    orgTreeFiltersData,
     orgTreeData,
     orgSelectionData,
     isOrgFetchingState,
@@ -109,12 +112,15 @@ export const OrgTree = memo(function OrgTree({
   const isOrgQueryFailedState = orgQueryErrorData != null;
   /** 外部禁用与加载中都不允许交互，避免选择与结果不一致。 */
   const isOrgInteractionDisabledState = isDisabledState || isOrgFetchingState;
-  /** 多根时包装「全部组织」；单根时直接用真实节点，但仍需虚拟根查询未分配用户。 */
-  const hasAllOrganizationRootState = orgTreeData.length > 1;
+  /**
+   * 有节点就包装「全部组织」：树筛选后经常只剩一个根节点，
+   * 若此时省掉虚拟根，「全部组织」将无法再被选中。
+   */
+  const hasAllOrganizationRootState = orgTreeData.length > 0;
 
   /** 搜索只作用于树展示；不改变选择与右侧列表条件。 */
   const [orgSearchMsg, setOrgSearchFn] = useState('');
-  /** 搜索框右侧筛选弹层展开态；目前只有「包含下级」一项。 */
+  /** 搜索框右侧筛选弹层展开态；含树筛选条件与「包含下级」开关。 */
   const [isFilterOptionsOpenState, setFilterOptionsOpenFn] = useState(false);
   /**
    * 过滤用延迟值：输入框跟手更新，树的过滤与重渲染让出主线程，
@@ -164,8 +170,32 @@ export const OrgTree = memo(function OrgTree({
     [orgSelectionData.organizationId],
   );
 
+  /** 当前树内的组织主键集合，用于判断选中项是否已被服务端筛选排除。 */
+  const orgTreeIdSetData = useMemo(() => {
+    const orgTreeIdDataSet = new Set<number>();
+    function collectOrgIdsFn(organizationNodesData: UserOrganizationNodeDef[]) {
+      for (const organizationNodeData of organizationNodesData) {
+        orgTreeIdDataSet.add(organizationNodeData.organizationId);
+        collectOrgIdsFn(organizationNodeData.children);
+      }
+    }
+    collectOrgIdsFn(orgTreeData);
+    return orgTreeIdDataSet;
+  }, [orgTreeData]);
+
   /**
-   * 选中节点：虚拟根清空组织条件，真实节点保留「包含下级」开关。
+   * 筛选后原选中组织可能已不在树中：回落到「全部组织」。
+   * 否则右侧列表会继续按一个左侧已不可见的组织过滤，用户无从察觉也无法取消。
+   */
+  useEffect(() => {
+    if (isOrgFetchingState || isOrgQueryFailedState) return;
+    const { organizationId } = orgSelectionData;
+    if (organizationId === null || orgTreeIdSetData.has(organizationId)) return;
+    changeOrgSelectionFn({ ...orgSelectionData, organizationId: null });
+  }, [isOrgFetchingState, isOrgQueryFailedState, orgSelectionData, orgTreeIdSetData, changeOrgSelectionFn]);
+
+  /**
+   * 选中节点：虚拟根清空组织条件，真实节点保留组织主键；两种选择都保留「包含下级」意图。
    * @param orgSelectedKeysData - Tree 回调的选中集合
    */
   function changeOrgSelectedKeysFn(orgSelectedKeysData: Iterable<Key> | 'all') {
@@ -173,23 +203,37 @@ export const OrgTree = memo(function OrgTree({
     const orgSelectedKeyListData = [...orgSelectedKeysData];
     if (orgSelectedKeyListData.length === 0) return;
     const [orgSelectedIdCode] = orgSelectedKeyListData;
-    const isAllOrganizationSelectedState = orgSelectedIdCode === ALL_ORGANIZATION_ID;
     changeOrgSelectionFn({
-      organizationId: isAllOrganizationSelectedState ? null : Number(orgSelectedIdCode),
-      includeDescendants: isAllOrganizationSelectedState
-        ? false
-        : orgSelectionData.includeDescendants,
+      organizationId: orgSelectedIdCode === ALL_ORGANIZATION_ID ? null : Number(orgSelectedIdCode),
+      includeDescendants: orgSelectionData.includeDescendants,
     });
   }
 
   /**
-   * 切换「包含下级」；未选中真实组织时该开关不可用。
+   * 切换「包含下级」；未选中真实组织时先记住意图，选中组织后随条件一起提交。
    * @param isIncludeDescendantsState - 新的开关状态
    */
   function changeIncludeDescendantsFn(isIncludeDescendantsState: boolean) {
-    if (orgSelectionData.organizationId === null) return;
     changeOrgSelectionFn({ ...orgSelectionData, includeDescendants: isIncludeDescendantsState });
   }
+
+  /**
+   * 提交树筛选条件：只重新请求组织树，不触碰选中组织与右侧列表条件。
+   * @param orgNextFiltersData - 新的筛选草稿
+   */
+  function changeOrgTreeFiltersFn(orgNextFiltersData: OrgTreeFilterDraftDef) {
+    void queryOrgTreeFn(orgNextFiltersData);
+  }
+
+  /** 树是否处于筛选态：用于在树上方提示，避免把过滤后的树误读成组织全集。 */
+  const isOrgTreeFilteredState = hasOrgTreeFiltersFn(orgTreeFiltersData);
+  /** 筛选提示内容：InlineToast 只消费结构化提示，这里不伪造错误语义。 */
+  const orgTreeFilteredHintData = useMemo(() => ({
+    title: t('userManagement.organizationFilteredTitle'),
+    message: t('userManagement.organizationFiltered'),
+    rawMessage: '',
+    category: 'unknown' as const,
+  }), [t]);
 
   return (
     <>
@@ -204,36 +248,18 @@ export const OrgTree = memo(function OrgTree({
             value={orgSearchMsg}
             placeholder={t('userManagement.searchOrganization')}
             prefixNode={<Search size={14} aria-hidden="true" />}
-            suffixNode={(
-              <Popover isOpen={isFilterOptionsOpenState} onOpenChange={setFilterOptionsOpenFn}>
-                <HrsButton
-                  size="xs"
-                  variant="ghost"
-                  className="h-5 w-5 shrink-0 rounded-sm p-0"
-                  isDisabled={isOrgInteractionDisabledState}
-                  aria-label={t('userManagement.filterOptions')}
-                  title={t('userManagement.filterOptions')}
-                >
-                  <ListFilter size={14} aria-hidden="true" />
-                </HrsButton>
-                <Popover.Content placement="bottom end" offset={4} className="z-[110] w-56 rounded-md border border-subtle bg-elevated shadow-lg">
-                  <Popover.Dialog className="p-3">
-                    {/* 停用组织仍可查询其历史成员；「包含下级」只在选中真实组织时可用。 */}
-                    <HrsCheckbox
-                      isSelected={orgSelectionData.includeDescendants}
-                      isDisabled={isOrgInteractionDisabledState
-                        || orgSelectionData.organizationId === null}
-                      label={t('userManagement.includeDescendants')}
-                      onChange={includeDescendantsState =>
-                        changeIncludeDescendantsFn(includeDescendantsState as boolean)}
-                    />
-                  </Popover.Dialog>
-                </Popover.Content>
-              </Popover>
-            )}
             disabled={isOrgInteractionDisabledState}
             clearLabel={t('userManagement.clearSearch')}
             onChange={orgSearchEventData => setOrgSearchFn(orgSearchEventData.target.value)}
+          />
+          <OrgTreeFilterPanel
+            isOpenState={isFilterOptionsOpenState}
+            onOpenChangeFn={setFilterOptionsOpenFn}
+            orgFilterDraftData={orgTreeFiltersData}
+            onApplyFiltersFn={changeOrgTreeFiltersFn}
+            isIncludeDescendantsState={orgSelectionData.includeDescendants}
+            onChangeIncludeDescendantsFn={changeIncludeDescendantsFn}
+            isDisabledState={isOrgInteractionDisabledState}
           />
           {isOrgQueryFailedState && (
             <HrsButton
@@ -246,6 +272,15 @@ export const OrgTree = memo(function OrgTree({
             </HrsButton>
           )}
         </div>
+
+        {/* 筛选态提示：放在树上方，避免用户把裁剪后的树当成组织全集。 */}
+        {isOrgTreeFilteredState && (
+          <InlineToast
+            variant="accent"
+            content={orgTreeFilteredHintData}
+            className="mb-2"
+          />
+        )}
 
         {!isOrgFetchingState
           && !isOrgQueryFailedState

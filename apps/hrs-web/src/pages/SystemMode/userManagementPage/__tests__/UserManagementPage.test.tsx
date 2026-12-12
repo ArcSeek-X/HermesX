@@ -10,6 +10,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { Toast, dismissAllToasts } from '@components/basic/Toast';
 import { userApi, UserApiError } from '@/api/system/userManagement';
 import { organizationApi } from '@/api/system/organization';
+import type { OrganizationTreeItemDef } from '@/types/systemOrganization';
 import UserManagementPage from '../userManagementPage';
 
 const connectionMessage = '无法读取 system 用户接口，请检查服务及路由转发。写入超时时请先重新查询核对结果，勿重复提交。';
@@ -132,6 +133,58 @@ it('shows the connection message when the user list request fails', async () => 
   expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
 });
 
+it('defaults to including descendants before a real organization is selected', async () => {
+  vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue([{
+    organizationId: 42,
+    parentId: 0,
+    name: '总部',
+    shortName: null,
+    code: null,
+    email: null,
+    phone: null,
+    leader: null,
+    nature: null,
+    type: null,
+    remark: null,
+    sort: 0,
+    status: 1 as const,
+    enterpriseId: null,
+    ancestors: '',
+    createBy: 'manager',
+    updateBy: 'manager',
+    createTime: '2026-12-08 00:00:00',
+    updateTime: '2026-12-08 00:00:00',
+    children: [],
+  }]);
+  const queryUsers = vi.spyOn(userApi, 'queryUsers').mockResolvedValue(emptyUserPage);
+  render(userView());
+
+  // 初始停在虚拟根「全部组织」，「包含下级」默认为已勾选且可操作。
+  fireEvent.click(await screen.findByRole('button', { name: '筛选选项' }));
+  const includeDescendantsCheckbox = await screen.findByRole('checkbox', { name: '包含下级' });
+  expect(includeDescendantsCheckbox).toBeEnabled();
+  expect(includeDescendantsCheckbox).toBeChecked();
+
+  // 未选真实组织时不提交组织条件，仍是没有 organizationId 的全量查询。
+  await waitFor(() => expect(queryUsers).toHaveBeenLastCalledWith({
+    pageNum: 1,
+    pageSize: 20,
+    filterList: [],
+  }));
+
+  // 选中真实组织后把默认的包含下级一并提交。
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+  fireEvent.click(await screen.findByRole('row', { name: '总部' }));
+  await waitFor(() => expect(queryUsers).toHaveBeenLastCalledWith({
+    pageNum: 1,
+    pageSize: 20,
+    filterList: [
+      { fieldName: 'organizationId', comparison: 'EQUAL', fieldValue: 42 },
+      { fieldName: 'includeDescendants', comparison: 'EQUAL', fieldValue: true },
+    ],
+  }));
+});
+
 it('keeps the include-descendants switch in the search bar filter popover', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue([{
     organizationId: 42,
@@ -146,7 +199,7 @@ it('keeps the include-descendants switch in the search bar filter popover', asyn
     type: null,
     remark: null,
     sort: 0,
-    status: 1,
+    status: 1 as const,
     enterpriseId: null,
     ancestors: '',
     createBy: 'manager',
@@ -165,15 +218,7 @@ it('keeps the include-descendants switch in the search bar filter popover', asyn
   expect(screen.queryByRole('checkbox', { name: '包含下级' })).not.toBeInTheDocument();
 
   fireEvent.click(await screen.findByRole('row', { name: '总部' }));
-  await waitFor(() => expect(queryUsers).toHaveBeenLastCalledWith({
-    pageNum: 1,
-    pageSize: 20,
-    filterList: [{ fieldName: 'organizationId', comparison: 'EQUAL', fieldValue: 42 }],
-  }));
-
-  // 筛选弹层打开后，树被标记为 aria-hidden，因此先选组织再操作开关。
-  fireEvent.click(screen.getByRole('button', { name: '筛选选项' }));
-  fireEvent.click(await screen.findByRole('checkbox', { name: '包含下级' }));
+  // 默认包含下级，选中组织即携带 includeDescendants 条件。
   await waitFor(() => expect(queryUsers).toHaveBeenLastCalledWith({
     pageNum: 1,
     pageSize: 20,
@@ -182,6 +227,240 @@ it('keeps the include-descendants switch in the search bar filter popover', asyn
       { fieldName: 'includeDescendants', comparison: 'EQUAL', fieldValue: true },
     ],
   }));
+
+  // 筛选弹层打开后，树被标记为 aria-hidden，因此先选组织再操作开关。
+  fireEvent.click(screen.getByRole('button', { name: '筛选选项' }));
+  fireEvent.click(await screen.findByRole('checkbox', { name: '包含下级' }));
+  await waitFor(() => expect(queryUsers).toHaveBeenLastCalledWith({
+    pageNum: 1,
+    pageSize: 20,
+    filterList: [{ fieldName: 'organizationId', comparison: 'EQUAL', fieldValue: 42 }],
+  }));
+});
+
+it('filters the organization tree without touching the user list conditions', async () => {
+  const orgTreeFixture = {
+    organizationId: 42,
+    parentId: 0,
+    name: '总部',
+    shortName: null,
+    code: null,
+    email: null,
+    phone: null,
+    leader: null,
+    nature: null,
+    type: null,
+    remark: null,
+    sort: 0,
+    status: 1 as const,
+    enterpriseId: null,
+    ancestors: '',
+    createBy: 'manager',
+    updateBy: 'manager',
+    createTime: '2026-12-08 00:00:00',
+    updateTime: '2026-12-08 00:00:00',
+    children: [],
+  };
+  vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue([orgTreeFixture]);
+  vi.spyOn(organizationApi, 'queryOrganizationTree').mockResolvedValue([orgTreeFixture]);
+  const queryUsers = vi.spyOn(userApi, 'queryUsers').mockResolvedValue(emptyUserPage);
+  render(userView());
+
+  // 首屏是无条件请求，走 GET 候选树接口。
+  await waitFor(() => expect(queryUsers).toHaveBeenLastCalledWith({
+    pageNum: 1, pageSize: 20, filterList: [],
+  }));
+
+  fireEvent.click(await screen.findByRole('button', { name: '筛选选项' }));
+  // 条件先落到面板草稿，点「查询」后才下推给树接口。
+  fireEvent.click(await screen.findByRole('radio', { name: '停用' }));
+  expect(organizationApi.queryOrganizationTree).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: '查询' }));
+
+  // 树筛选只重新请求树，不改变右侧列表条件。
+  await waitFor(() => expect(organizationApi.queryOrganizationTree).toHaveBeenCalledWith({
+    enterpriseId: null,
+    filterList: [{ fieldName: 'status', comparison: 'EQUAL', fieldValue: 0 }],
+  }));
+  expect(queryUsers).toHaveBeenLastCalledWith({ pageNum: 1, pageSize: 20, filterList: [] });
+
+  // 有筛选条件时树上方给出内联提示，避免把裁剪后的树当成组织全集。
+  expect(await screen.findByText('组织树已筛选')).toBeInTheDocument();
+  expect(screen.getByText('仅显示匹配筛选条件的组织')).toBeInTheDocument();
+});
+
+it('hides the filtered hint once the tree filters are reset', async () => {
+  const orgTreeFixture = orgNodeFixture(42, '总部', 0);
+  vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue([orgTreeFixture]);
+  vi.spyOn(organizationApi, 'queryOrganizationTree').mockResolvedValue([orgTreeFixture]);
+  vi.spyOn(userApi, 'queryUsers').mockResolvedValue(emptyUserPage);
+  render(userView());
+
+  const filteredHintTitleText = '组织树已筛选';
+  expect(screen.queryByText(filteredHintTitleText)).not.toBeInTheDocument();
+
+  fireEvent.click(await screen.findByRole('button', { name: '筛选选项' }));
+  fireEvent.click(await screen.findByRole('radio', { name: '停用' }));
+  fireEvent.click(screen.getByRole('button', { name: '查询' }));
+  expect(await screen.findByText(filteredHintTitleText)).toBeInTheDocument();
+
+  // 「重置」清空条件并立即重查，提示随之消失。
+  fireEvent.click(screen.getByRole('button', { name: '筛选选项' }));
+  fireEvent.click(await screen.findByRole('button', { name: '重置' }));
+  await waitFor(() => expect(screen.queryByText(filteredHintTitleText)).not.toBeInTheDocument());
+});
+
+/**
+ * 组织树节点夹具：按真实层级 集团 > 研发中心 > 数据分析部 > 行情分析组 构造，
+ * 用于验证筛选后选中项的保留与回落。
+ */
+const orgNodeFixture = (
+  organizationId: number,
+  name: string,
+  parentId: number,
+  children: OrganizationTreeItemDef[] = [],
+): OrganizationTreeItemDef => ({
+  organizationId,
+  parentId,
+  name,
+  shortName: null,
+  code: null,
+  email: null,
+  phone: null,
+  leader: null,
+  nature: null,
+  type: null,
+  remark: null,
+  sort: 0,
+  status: 1 as const,
+  enterpriseId: null,
+  ancestors: '',
+  createBy: 'manager',
+  updateBy: 'manager',
+  createTime: '2026-12-08 00:00:00',
+  updateTime: '2026-12-08 00:00:00',
+  children,
+});
+
+/** 二层组织树：集团链下挂到行情分析组，另有一个华东分部作为对照分支。 */
+const deepOrgTreeFixture = () => [
+  orgNodeFixture(1, '集团', 0, [
+    orgNodeFixture(14, '研发中心', 1, [
+      orgNodeFixture(28, '数据分析部', 14, [orgNodeFixture(35, '行情分析组', 28)]),
+    ]),
+  ]),
+  orgNodeFixture(2, '华东分部', 0),
+];
+
+/** 按节点文案取树行；也是展开祖先时定位 chevron 的入口。 */
+function findOrgRowFn(rowLabel: string): HTMLElement {
+  const orgRowData = [...document.querySelectorAll('[role="row"]')]
+    .find(orgRowDetail => orgRowDetail.getAttribute('aria-label') === rowLabel);
+  if (!orgRowData) throw new Error(`找不到组织节点：${rowLabel}`);
+  return orgRowData as HTMLElement;
+}
+
+/** 展开节点；已展开时不重复点击，避免把层级折叠回去。 */
+function expandOrgRowFn(rowLabel: string) {
+  const orgRowData = findOrgRowFn(rowLabel);
+  if (orgRowData.getAttribute('aria-expanded') === 'true') return;
+  const orgChevronData = orgRowData.querySelector('button[slot="chevron"]');
+  if (!orgChevronData) throw new Error(`组织节点不可展开：${rowLabel}`);
+  fireEvent.click(orgChevronData);
+}
+
+/** 当前树中标记为选中的节点文案。 */
+function selectedOrgRowLabelsFn(): (string | null)[] {
+  return [...document.querySelectorAll('[role="row"][data-selected="true"]')]
+    .map(orgRowData => orgRowData.getAttribute('aria-label'));
+}
+
+it('keeps the selected organization when the filtered tree still contains it', async () => {
+  vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(deepOrgTreeFixture());
+  const queryOrganizationTree = vi.spyOn(organizationApi, 'queryOrganizationTree')
+    .mockResolvedValue(deepOrgTreeFixture());
+  const queryUsers = vi.spyOn(userApi, 'queryUsers').mockResolvedValue(emptyUserPage);
+  render(userView());
+
+  await waitFor(() => expect(queryUsers).toHaveBeenCalled());
+  for (const orgName of ['研发中心', '数据分析部']) expandOrgRowFn(orgName);
+  fireEvent.click(await screen.findByRole('row', { name: '行情分析组' }));
+  await waitFor(() => expect(queryUsers).toHaveBeenLastCalledWith({
+    pageNum: 1,
+    pageSize: 20,
+    filterList: [
+      { fieldName: 'organizationId', comparison: 'EQUAL', fieldValue: 35 },
+      { fieldName: 'includeDescendants', comparison: 'EQUAL', fieldValue: true },
+    ],
+  }));
+
+  // 筛选后服务端仍保留该组织的祖先链，选中项与右侧列表条件都不能被改写。
+  fireEvent.click(screen.getByRole('button', { name: '筛选选项' }));
+  fireEvent.click(await screen.findByRole('radio', { name: '停用' }));
+  fireEvent.click(screen.getByRole('button', { name: '查询' }));
+  await waitFor(() => expect(queryOrganizationTree).toHaveBeenCalled());
+
+  await waitFor(() => expect(selectedOrgRowLabelsFn()).toEqual(['行情分析组']));
+  expect(queryUsers).toHaveBeenLastCalledWith({
+    pageNum: 1,
+    pageSize: 20,
+    filterList: [
+      { fieldName: 'organizationId', comparison: 'EQUAL', fieldValue: 35 },
+      { fieldName: 'includeDescendants', comparison: 'EQUAL', fieldValue: true },
+    ],
+  });
+});
+
+it('falls back to all organizations when the filtered tree drops the selected one', async () => {
+  vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(deepOrgTreeFixture());
+  const queryOrganizationTree = vi.spyOn(organizationApi, 'queryOrganizationTree')
+    .mockResolvedValue(deepOrgTreeFixture());
+  const queryUsers = vi.spyOn(userApi, 'queryUsers').mockResolvedValue(emptyUserPage);
+  render(userView());
+
+  await waitFor(() => expect(queryUsers).toHaveBeenCalled());
+  for (const orgName of ['研发中心', '数据分析部']) expandOrgRowFn(orgName);
+  fireEvent.click(await screen.findByRole('row', { name: '行情分析组' }));
+  await waitFor(() => expect(queryUsers).toHaveBeenLastCalledWith({
+    pageNum: 1,
+    pageSize: 20,
+    filterList: [
+      { fieldName: 'organizationId', comparison: 'EQUAL', fieldValue: 35 },
+      { fieldName: 'includeDescendants', comparison: 'EQUAL', fieldValue: true },
+    ],
+  }));
+
+  // 筛选后选中组织整条链都被排除：只能回落到「全部组织」，右侧列表同步去掉组织条件。
+  queryOrganizationTree.mockResolvedValue([orgNodeFixture(2, '华东分部', 0)]);
+  fireEvent.click(screen.getByRole('button', { name: '筛选选项' }));
+  fireEvent.click(await screen.findByRole('radio', { name: '停用' }));
+  fireEvent.click(screen.getByRole('button', { name: '查询' }));
+  await waitFor(() => expect(queryOrganizationTree).toHaveBeenCalled());
+
+  await waitFor(() => expect(selectedOrgRowLabelsFn()).toEqual(['全部组织']));
+  expect(queryUsers).toHaveBeenLastCalledWith({ pageNum: 1, pageSize: 20, filterList: [] });
+});
+
+it('keeps the all-organizations root selectable when filtering leaves a single root', async () => {
+  vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(deepOrgTreeFixture());
+  const queryOrganizationTree = vi.spyOn(organizationApi, 'queryOrganizationTree')
+    .mockResolvedValue(deepOrgTreeFixture());
+  const queryUsers = vi.spyOn(userApi, 'queryUsers').mockResolvedValue(emptyUserPage);
+  render(userView());
+
+  await waitFor(() => expect(queryUsers).toHaveBeenCalled());
+
+  // 只剩一个真实根节点时虚拟根仍需保留，否则「全部组织」无法再被选中。
+  queryOrganizationTree.mockResolvedValue([orgNodeFixture(1, '集团', 0)]);
+  fireEvent.click(screen.getByRole('button', { name: '筛选选项' }));
+  fireEvent.click(await screen.findByRole('radio', { name: '停用' }));
+  fireEvent.click(screen.getByRole('button', { name: '查询' }));
+  await waitFor(() => expect(queryOrganizationTree).toHaveBeenCalled());
+
+  await waitFor(() => expect(selectedOrgRowLabelsFn()).toEqual(['全部组织']));
+  expect(screen.getByRole('row', { name: '全部组织' })).toBeInTheDocument();
+  expect(queryUsers).toHaveBeenLastCalledWith({ pageNum: 1, pageSize: 20, filterList: [] });
 });
 
 it('opens the detail dialog as read-only without a password field', async () => {

@@ -1116,4 +1116,9 @@ export const pageZhHant = {
   "userManagement.allNatures": "全部性質",
   "dictManagement.discardMessage": "關閉後目前填寫的內容將不會儲存。",
   "dictManagement.discardConfirm": "確認放棄",
+  "userManagement.allTypes": "全部類型",
+  "userManagement.allOrganizationStatuses": "全部狀態",
+  "userManagement.clearOrganizationFilters": "清空組織篩選",
+  "userManagement.organizationFiltered": "僅顯示符合篩選條件的組織",
+  "userManagement.organizationFilteredTitle": "組織樹已篩選",
 } as const;

@@ -84,6 +84,27 @@ describe('organization common response contract', () => {
     }
   });
 
+  it('posts tree filters and validates the returned tree', async () => {
+    responseBody = wrapResult([organizationFixture()]);
+    const orgTreeQuery = {
+      enterpriseId: null,
+      filterList: [{ fieldName: 'type' as const, comparison: 'IN' as const, fieldValue: ['group'] }],
+    };
+    expect((await organizationApi.queryOrganizationTree(orgTreeQuery))[0].organizationId).toBe(7);
+    expect(adapter.mock.calls[0][0]).toMatchObject({
+      method: 'post',
+      url: '/api/system/organization/query-organization-tree',
+      skipCache: true,
+      handleErrorLocally: true,
+    });
+    // 筛选条件走请求体，多选值保持数组，不拼成逗号字符串。
+    expect(JSON.parse(adapter.mock.calls[0][0].data)).toEqual(orgTreeQuery);
+
+    // 裁剪后的树同样要满足父链与主键唯一，不能因为“已过滤”就放宽契约。
+    responseBody = wrapResult([{ ...organizationFixture(), children: [{ ...organizationFixture(), organizationId: 8, parentId: 9 }] }]);
+    await expect(organizationApi.queryOrganizationTree(orgTreeQuery)).rejects.toMatchObject({ resultCode: 'INVALID_RESPONSE' });
+  });
+
   it('preserves common business/security codes from HTTP errors', async () => {
     for (const resultCode of ['HAS_CHILDREN', 'CSRF_INVALID', 'UNAUTHENTICATED']) {
       adapter.mockImplementation(async config => { throw new AxiosError('request rejected', 'ERR_BAD_REQUEST', config, undefined,

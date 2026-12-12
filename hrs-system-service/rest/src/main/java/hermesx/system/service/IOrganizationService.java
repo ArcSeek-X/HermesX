@@ -1,5 +1,6 @@
 package hermesx.system.service;
 
+import hermesx.system.dto.OrganizationTreeQueryDTO;
 import hermesx.system.dto.OrganizationWriteDTO;
 import hermesx.system.dto.UserOrganizationScopeDTO;
 import hermesx.common.dto.PageQueryDTO;
@@ -14,6 +15,12 @@ public interface IOrganizationService {
     OrganizationVO create(@Valid @NotNull OrganizationWriteDTO data);
     OrganizationVO get(@Positive long id);
     List<OrganizationVO> tree(@Positive Long enterpriseId);
+    /**
+     * 带筛选条件的组织树：filterList 与列表查询同构，命中节点保留完整祖先路径。
+     * @param organizationTreeQuery 企业归属与筛选条件；filterList 为空即不过滤
+     * @return 过滤后的组织树根节点
+     */
+    List<OrganizationVO> tree(@NotNull OrganizationTreeQueryDTO organizationTreeQuery);
     ListPageVO<OrganizationVO> queryOrganizations(@NotNull PageQueryDTO organizationQuery);
     OrganizationVO update(@Positive long id, @Valid @NotNull OrganizationWriteDTO data);
     void delete(@Positive long id);

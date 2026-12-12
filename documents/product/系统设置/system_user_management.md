@@ -70,7 +70,7 @@
 | 区域 | 内容及交互 |
 | --- | --- |
 | 页头 | 标题「用户管理」与新增按钮，复用 `AppPage`、`PageHeader` 和 `HrsButton` |
-| 左侧 | 使用公共组件 `OrgTree`，参考字典分组树的封装方式。默认「全部组织」并查询全部用户，包含未分配用户。选中节点默认查直属用户，可勾选「包含下级」。停用节点标记状态 |
+| 左侧 | 使用公共组件 `OrgTree`，参考字典分组树的封装方式。默认「全部组织」并查询全部用户，包含未分配用户。选中节点默认包含下级用户，可取消勾选「包含下级」改查直属用户。停用节点标记状态。搜索框右侧筛选弹层可再按组织性质、组织类型、启用状态裁剪树，这三个条件只影响左侧展示 |
 | 右侧筛选 | 复用 `SearchConditions`。关键词、在职状态、账号状态、岗位、职位、性别。筛选或切换组织后回到第 1 页 |
 | 右侧列表 | 复用 `Table`。首列为「姓名和账号」：头像在左、姓名与账号上下排列，整体固定左侧。其余列依次为花名、所属组织、性别、年龄、证件类型、证件号码、岗位、职位、联系电话、邮箱、备注、在职状态、账号状态及操作。未分配组织显示「未分配」，空值统一显示「—」，头像缺失时回退为姓名首字。`userId` 与 `organizationId` 只作行标识与请求参数，不单独成列 |
 | 行操作 | 详情、编辑、启用或停用、删除。启停按当前行账号状态决定动作与图标：启用中显示禁用图标（停用），停用中显示对勾图标（启用）。启停先弹出确认框，按「当前状态 → 目标状态」展示，确认后调用专用启停接口；删除前显示用户名和确认提示 |
@@ -90,6 +90,7 @@
 | 接口 | 方法与路径 | 入参 | 成功出参 |
 | --- | --- | --- | --- |
 | 获取组织树 | `GET /api/system/organization/get-organization-tree` | Query 可选 `enterpriseId`，页面默认查询全部 | `200`，组织节点树，页面使用 `organizationId`、`name`、`enterpriseId`、`status`、`children` |
+| 按条件查询组织树 | `POST /api/system/organization/query-organization-tree` | JSON `{ enterpriseId, filterList }`；`filterList` 与组织分页查询同构，空数组即整棵树 | `200`，裁剪后的组织节点树，命中节点保留完整祖先路径 |
 | 分页查询用户 | `POST /api/system/user/list-user` | JSON `{ pageNum, pageSize, filterList }`，细则见下文 | `200`，`{ list: UserListItem[], total, pages, pageNum, pageSize }` |
 | 获取用户详情 | `GET /api/system/user/detail-user/{userId}` | Path `userId` | `200`，`UserDetail` |
 | 新增用户 | `POST /api/system/user/add-user` | JSON 必填 `userAccount`、`userName`、`password`，其余见写入字段 | `201`，`UserDetail`，`Location` 指向新用户的详情路径 |
@@ -188,13 +189,20 @@
 
 #### 用户组织树封装
 
-参考 [DictCategoryTree](../../../apps/hrs-web/src/pages/SystemMode/dictManagementPage/components/DictCategoryTree/dictCategoryTree.tsx) 的「组件调用专用 Hook」模式。组织树与 `OrgTreeSelect` 各自持有数据：`api → hook → components`，两个 Hook 都不向页面回传整棵树。
+参考 [DictCategoryTree](../../../apps/hrs-web/src/components/common/DictCategoryTree/dictCategoryTree.tsx) 的「组件调用专用 Hook」模式。组织树与 `OrgTreeSelect` 各自持有数据：`api → hook → components`，两个 Hook 都不向页面回传整棵树。
 
 | 对外契约 | 约定 |
 | --- | --- |
-| `onOrgSelectionChangeFn` | 通知选中的 `organizationId` 和 `includeDescendants`。选「全部组织」时为 `null` 和 `false`。同样的选择不重复通知 |
+| `onOrgSelectionChangeFn` | 通知选中的 `organizationId` 和 `includeDescendants`。选「全部组织」时为 `null`，`includeDescendants` 保留当前开关值。同样的选择不重复通知 |
 
 「全部组织」始终可选，保证只有一个真实根节点时也能查询未分配组织的用户。树内搜索只过滤可见节点，保留命中节点的祖先，并维持当前组织选择和右侧列表条件。树刷新失败时保留最近一次成功快照并提供重试。组织的增删改继续在组织管理页完成。`useUserManagement` 只接收选择通知并合并进 `filterList`，不持有组织树数据，也不向资料弹窗回传组织快照。
+
+搜索框右侧筛选弹层包含两类条件，作用范围不同：
+
+- 组织性质、组织类型、启用状态：下推到 `query-organization-tree` 由服务端裁剪左侧树，只影响树展示；任一条件生效时，搜索框下方的树上方显示 `InlineToast`（`variant="accent"`）提示「组织树已筛选 / 仅显示匹配筛选条件的组织」。
+- 「包含下级」：不参与树请求，只决定右侧用户列表是否连带所选组织的后代用户。
+
+性质与类型使用 `HrsDictSelect`，选项取自 `dt_organizational_nature`、`dt_organization_type`。性质单选，已选时可点「全部性质」清空该条件。类型多选。展开下拉可查看字典状态，请求失败时可重试。树筛选后若原选中组织已不在结果中，自动回落到「全部组织」，避免右侧继续按左侧不可见的组织过滤。
 
 ### 5.3 计划文件清单
 

@@ -1116,4 +1116,9 @@ export const pageEn = {
   "userManagement.allNatures": "All natures",
   "dictManagement.discardMessage": "Closing will discard the content you entered.",
   "dictManagement.discardConfirm": "Discard",
+  "userManagement.allTypes": "All types",
+  "userManagement.allOrganizationStatuses": "All statuses",
+  "userManagement.clearOrganizationFilters": "Clear organization filters",
+  "userManagement.organizationFiltered": "Showing matching organizations only",
+  "userManagement.organizationFilteredTitle": "Organization tree filtered",
 } as const;

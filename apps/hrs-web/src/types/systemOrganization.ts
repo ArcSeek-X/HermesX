@@ -71,6 +71,17 @@ export type OrganizationFilterDef =
 
 /** 组织分页查询条件；pageNum 从 1 开始，filterList 为筛选条件数组。 */
 export interface OrganizationQueryDef { pageNum: number; pageSize: number; filterList: OrganizationFilterDef[] }
+
+/**
+ * 组织树查询条件：filterList 与分页查询同构，由服务端裁剪树并保留命中节点的祖先路径。
+ * 与分页查询的区别是这里不翻页——树要么整棵返回，要么整体为空。
+ */
+export interface OrganizationTreeQueryDef {
+  /** 企业归属过滤；null 表示不按企业收敛 */
+  enterpriseId: number | null;
+  /** 筛选条件；空数组即返回完整组织树 */
+  filterList: OrganizationFilterDef[];
+}
 /** 组织分页结果：list 为当前页根节点树，total/pages 为全量统计。 */
 export interface OrganizationPageDef { list: OrganizationTreeItemDef[]; total: number; pages: number; pageNum: number; pageSize: number }
 /** 组织编辑弹窗入参：organizationId 为 null 表示新增；auditDetails 为详情接口取到的完整记录。 */

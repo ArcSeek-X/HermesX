@@ -1157,4 +1157,9 @@ export const pageZh = {
   "userManagement.allNatures": "全部性质",
   "dictManagement.discardMessage": "关闭后当前填写的内容将不会保存。",
   "dictManagement.discardConfirm": "确认放弃",
+  "userManagement.allTypes": "全部类型",
+  "userManagement.allOrganizationStatuses": "全部状态",
+  "userManagement.clearOrganizationFilters": "清空组织筛选",
+  "userManagement.organizationFiltered": "仅显示匹配筛选条件的组织",
+  "userManagement.organizationFilteredTitle": "组织树已筛选",
 } as const;
