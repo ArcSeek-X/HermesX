@@ -124,7 +124,7 @@ it('shows a single floating error without a page banner and allows retry from th
 
 it('opens the editor even when the organization tree cannot be loaded', async () => {
   vi.spyOn(organizationApi, 'queryOrganizations').mockResolvedValue(emptyPage);
-  // 上级组织候选改由弹窗内的 OrgSelectTree 自行请求；失败时在弹层内提示重试，不应阻断弹窗打开。
+  // 上级组织候选改由弹窗内的 OrgTreeSelect 自行请求；失败时在弹层内提示重试，不应阻断弹窗打开。
   vi.spyOn(organizationApi, 'getParentCandidates')
     .mockRejectedValue(new OrganizationApiError('SERVICE_UNAVAILABLE', 'unavailable'));
   render(organizationView());

@@ -14,7 +14,7 @@ import { HrsButton } from '@components/basic/HrsButton';
 import { HrsNumberField } from '@components/basic/NumberField';
 import { HrsTextArea } from '@components/basic/HrsTextArea';
 import { PasswordInput } from '@components/basic/PasswordInput';
-import { OrgSelectTree } from '@components/common/OrgSelectTree';
+import { OrgTreeSelect } from '@components/common/TreeSelect/OrgTreeSelect';
 import { useUiLanguage } from '@/contexts/UiLanguageContext';
 import type { UiTextKey } from '@/i18n/uiText-zh';
 import type { UserEditorDef, UserOrganizationNodeDef, UserWriteDef } from '@/types/systemUser';
@@ -44,7 +44,7 @@ interface UserProfileDialogProps {
  *
  * @param organizationData - 组织节点
  * @param userCurrentOrganizationId - 当前用户原有组织主键
- * @returns 不可选时为 true（供 OrgSelectTree 的 isNodeDisabledFn）
+ * @returns 不可选时为 true（供 OrgTreeSelect 的 isNodeDisabledFn）
  */
 function isUserOrganizationDisabledFn(
   organizationData: UserOrganizationNodeDef,
@@ -75,7 +75,7 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
   /**
    * 组织不可选规则：启用节点可选，已停用节点仅当它就是该用户当前归属时可选，
    * 避免编辑时把用户的组织意外清空。规则随初始草稿的组织主键保持稳定引用，
-   * 否则 OrgSelectTree 每次渲染都会重建整棵组织节点树。
+   * 否则 OrgTreeSelect 每次渲染都会重建整棵组织节点树。
    */
   const userOrganizationDisabledFn = useCallback(
     (organizationData: UserOrganizationNodeDef) =>
@@ -228,7 +228,7 @@ export function UserProfileDialog(props: UserProfileDialogProps) {
                 </label>
               ))}
 
-              <OrgSelectTree
+              <OrgTreeSelect
                 className="w-full"
                 selectionMode="single"
                 label={t('userManagement.field.organization')}

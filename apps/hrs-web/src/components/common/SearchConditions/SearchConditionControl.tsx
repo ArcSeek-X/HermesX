@@ -8,7 +8,7 @@ import { Label, TextField } from '@heroui/react';
 import { HrsNumberField } from '@components/basic/NumberField';
 import { CountryMarketSelect } from '../CountryMarketSelect';
 // 叶子引入：组件桶只聚合 basic+common，这里按相对路径引用同一目录下的兄弟组件。
-import { OrgSelectTree } from '../OrgSelectTree';
+import { OrgTreeSelect } from '../TreeSelect/OrgTreeSelect';
 import { StockSearch } from '@components/common/StockSearch';
 import { HrsInput } from '@components/basic/HrsInput';
 import { HrsTextArea } from '@components/basic/HrsTextArea';
@@ -286,7 +286,7 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
   if (conditionData.formType === 'organizationSelectTree') {
     const isMultipleState = conditionData.selectionMode === 'multiple';
     return (
-      <OrgSelectTree
+      <OrgTreeSelect
         className="w-full"
         // 多选回传主键数组，单选只保留首个主键；与 select 的单多选输出契约保持一致。
         value={isMultipleState ? searchSelectedValuesData.map(Number) : (conditionValue === '' ? null : Number(conditionValue))}

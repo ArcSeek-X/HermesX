@@ -1,12 +1,12 @@
 /**
- * @file Docs_orgSelectTree.tsx
- * @description OrgSelectTree 组件文档页：单选、多选、父子关联、尺寸、禁用与表单字段示例，输出用 JsonViewer 展示。
+ * @file Docs_orgTreeSelect.tsx
+ * @description OrgTreeSelect 组件文档页：单选、多选、父子关联、尺寸、禁用与表单字段示例，输出用 JsonViewer 展示。
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { AppPage } from '@components/layout/AppPage';
 import { PageHeader } from '@components/layout/PageLayout/PageHeader';
-import { HrsSwitch, JsonViewer, OrgSelectTree } from '@components';
+import { HrsSwitch, JsonViewer, OrgTreeSelect } from '@components';
 import { organizationApi } from '@/api/system/organization';
 import type { OrganizationTreeItemDef } from '@/types/systemOrganization';
 import { useUiLanguage } from '../../../contexts/UiLanguageContext';
@@ -40,11 +40,11 @@ function flattenOrganizationNodesFn(organizationNodesData: OrganizationTreeItemD
 /**
  * 组织树下拉选择组件文档演示页。
  *
- * OrgSelectTree 自带组织树请求：点击触发器展开弹层，弹层顶部为搜索框，
+ * OrgTreeSelect 自带组织树请求：点击触发器展开弹层，弹层顶部为搜索框，
  * 下方为组织树。selectionMode 切换单选与多选，onChange 回传组织主键数组、节点快照和 nodeCascade。
  * 单选和多选都使用复选框，默认父子独立，可将 nodeCascade 设为 true 开启节点级联。
  */
-export const DocsOrgSelectTreePage: React.FC = () => {  const { t } = useUiLanguage();
+export const DocsOrgTreeSelectPage: React.FC = () => {  const { t } = useUiLanguage();
   // 单选（受控）
   const [singleIds, setSingleIds] = useState<number[]>([]);
   const [singleNodes, setSingleNodes] = useState<OrganizationTreeItemDef[]>([]);
@@ -114,8 +114,8 @@ export const DocsOrgSelectTreePage: React.FC = () => {  const { t } = useUiLangu
     <AppPage>
       <div className="flex flex-col gap-6">
         <PageHeader
-          title={t('layout.nav.development.docsOrgSelectTree.title')}
-          description="组织树下拉组件（OrgSelectTree）：示例覆盖单选、多选与初始值、等高 JSON、父子关联、尺寸、禁用与表单字段。"
+          title={t('layout.nav.development.docsOrgTreeSelect.title')}
+          description="组织树下拉组件（OrgTreeSelect）：示例覆盖单选、多选与初始值、等高 JSON、父子关联、尺寸、禁用与表单字段。"
         />
 
         {/* 1. 单选 */}
@@ -130,7 +130,7 @@ export const DocsOrgSelectTreePage: React.FC = () => {  const { t } = useUiLangu
         >
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
             <div className="shrink-0">
-              <OrgSelectTree
+              <OrgTreeSelect
                 selectionMode="single"
                 label="所属组织（单选）"
                 placeholder="请选择组织"
@@ -162,7 +162,7 @@ export const DocsOrgSelectTreePage: React.FC = () => {  const { t } = useUiLangu
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-3">
               <span className="text-xs text-secondary-text">默认多选</span>
-              <OrgSelectTree
+              <OrgTreeSelect
                 className="w-80"
                 label="负责组织（多选）"
                 placeholder="请选择组织"
@@ -182,7 +182,7 @@ export const DocsOrgSelectTreePage: React.FC = () => {  const { t } = useUiLangu
             </div>
             <div className="flex min-w-0 flex-col gap-3">
               <span className="text-xs text-secondary-text">多选带初始值</span>
-              <OrgSelectTree
+              <OrgTreeSelect
                 className="w-80"
                 label="负责组织（初始已选三个）"
                 placeholder="请选择组织"
@@ -224,7 +224,7 @@ export const DocsOrgSelectTreePage: React.FC = () => {  const { t } = useUiLangu
                   setParentChildSelection({ nodeCascade: isLinked, value: [], selectedOrganizations: [] });
                 }}
               />
-              <OrgSelectTree
+              <OrgTreeSelect
                 className="w-80"
                 value={parentChildSelection.value}
                 label={linksParentAndChild ? '选择组织（父子节点关联示例）' : '选择组织（父子节点不关联示例）'}
@@ -256,7 +256,7 @@ export const DocsOrgSelectTreePage: React.FC = () => {  const { t } = useUiLangu
             {(['xs', 'sm', 'md', 'lg'] as const).map(size => (
               <div key={size} className="flex flex-col gap-1">
                 <span className="text-xs text-secondary-text">{size}</span>
-                <OrgSelectTree
+                <OrgTreeSelect
                   ariaLabel={`选择组织（${size}）`}
                   size={size}
                   value={[]}
@@ -280,13 +280,13 @@ export const DocsOrgSelectTreePage: React.FC = () => {  const { t } = useUiLangu
           }
         >
           <div className="flex flex-wrap items-start gap-4">
-            <OrgSelectTree
+            <OrgTreeSelect
               ariaLabel="选择组织（禁用）"
               isDisabled
               placeholder="已禁用"
               className="w-64"
             />
-            <OrgSelectTree
+            <OrgTreeSelect
               ariaLabel="选择组织（停用节点不可选）"
               isNodeDisabledFn={isOrgNodeDisabledFn}
               placeholder="停用节点不可选"
@@ -306,7 +306,7 @@ export const DocsOrgSelectTreePage: React.FC = () => {  const { t } = useUiLangu
           }
         >
           <div className="flex flex-wrap items-start gap-6">
-            <OrgSelectTree
+            <OrgTreeSelect
               label="所属组织"
               description="可多选；勾选父节点不会自动包含下级"
               value={[]}
@@ -314,7 +314,7 @@ export const DocsOrgSelectTreePage: React.FC = () => {  const { t } = useUiLangu
               placeholder="请选择组织"
               className="w-64"
             />
-            <OrgSelectTree
+            <OrgTreeSelect
               label="负责组织"
               isRequired
               isInvalid
@@ -332,4 +332,4 @@ export const DocsOrgSelectTreePage: React.FC = () => {  const { t } = useUiLangu
   );
 };
 
-export default DocsOrgSelectTreePage;
+export default DocsOrgTreeSelectPage;

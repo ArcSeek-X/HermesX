@@ -11,7 +11,7 @@ import { HrsButton } from '@components/basic/HrsButton';
 import { HrsNumberField } from '@components/basic/NumberField';
 import { HrsTextArea } from '@components/basic/HrsTextArea';
 import { Switch } from '@components/basic/Switch';
-import { OrgSelectTree } from '@components/common/OrgSelectTree';
+import { OrgTreeSelect } from '@components/common/TreeSelect/OrgTreeSelect';
 import { useUiLanguage } from '../../../../contexts/UiLanguageContext';
 import type { UiTextKey } from '../../../../i18n/uiText-zh';
 import type { OrganizationEditorDef, OrganizationFormDef, OrganizationTreeItemDef } from '../../../../types/systemOrganization';
@@ -30,7 +30,7 @@ const MAX_ORGANIZATION_SORT = 2147483647;
  * @param orgNodeData - 待判断的组织树节点
  * @param editingOrgId - 正在编辑的组织主键；null 表示新增
  * @param enterpriseId - 编辑组织所属企业主键；新增时不参与过滤
- * @returns 不可选时为 true（供 OrgSelectTree 的 isNodeDisabledFn）
+ * @returns 不可选时为 true（供 OrgTreeSelect 的 isNodeDisabledFn）
  */
 function isOrgParentDisabledFn(
   orgNodeData: OrganizationTreeItemDef,
@@ -63,7 +63,7 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
   // 草稿与初始字段完全一致才允许直接关闭；用 JSON 比较覆盖所有字段。
   const organizationHasChanges = JSON.stringify(organizationDraft) !== JSON.stringify(props.orgEditorDialogData.initialFields);
 
-  // 上级组织候选由 OrgSelectTree 自行请求完整树；这里只给出不可选规则，避免形成环或跨企业挂载。
+  // 上级组织候选由 OrgTreeSelect 自行请求完整树；这里只给出不可选规则，避免形成环或跨企业挂载。
   const { organizationId } = props.orgEditorDialogData;
   const orgCandidateEnterpriseId = organizationId === null ? null : organizationDraft.enterpriseId;
   const orgParentDisabledFn = useCallback(
@@ -141,7 +141,7 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
             )}
 
             <fieldset disabled={props.isOrgSavingState} className="grid min-w-0 gap-4 sm:grid-cols-2">
-              <OrgSelectTree
+              <OrgTreeSelect
                 className="sm:col-span-2"
                 fullWidth
                 selectionMode="single"

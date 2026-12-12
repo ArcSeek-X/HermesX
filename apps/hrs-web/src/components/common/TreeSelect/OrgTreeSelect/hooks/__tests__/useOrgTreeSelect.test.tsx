@@ -1,5 +1,5 @@
 /**
- * @file useOrgSelectTree.test.tsx
+ * @file useOrgTreeSelect.test.tsx
  * @description 覆盖组织树节点禁用规则、受控/非受控选中、并发请求去重与失败重试。
  * @author Lensgcx (GaoCangxiong)
  */
@@ -8,7 +8,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { organizationApi } from '@/api/system/organization';
 import type { OrganizationTreeItemDef } from '@/types/systemOrganization';
-import { useOrgSelectTree } from '../useOrgSelectTree';
+import { useOrgTreeSelect } from '../useOrgTreeSelect';
 
 vi.mock('@/api/system/organization', () => ({
   organizationApi: { getParentCandidates: vi.fn() },
@@ -68,9 +68,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('useOrgSelectTree', () => {
+describe('useOrgTreeSelect', () => {
   it('marks nodes rejected by isNodeDisabledFn as disabled without hiding them', async () => {
-    const { result } = renderHook(() => useOrgSelectTree({
+    const { result } = renderHook(() => useOrgTreeSelect({
       isNodeDisabledFn: organizationNodeData => organizationNodeData.status !== 1,
     }));
     await waitFor(() => expect(result.current.orgLoadStateCode).toBe('ready'));
@@ -83,7 +83,7 @@ describe('useOrgSelectTree', () => {
 
   it('notifies the selected ids and node snapshots for uncontrolled selection', async () => {
     const changeFn = vi.fn();
-    const { result } = renderHook(() => useOrgSelectTree({
+    const { result } = renderHook(() => useOrgTreeSelect({
       onChange: changeFn,
     }));
     await waitFor(() => expect(result.current.orgLoadStateCode).toBe('ready'));
@@ -105,7 +105,7 @@ describe('useOrgSelectTree', () => {
   it('ignores selection changes when disabled and keeps controlled value authoritative', async () => {
     const changeFn = vi.fn();
     const { result, rerender } = renderHook(
-      ({ isDisabled }) => useOrgSelectTree({ isDisabled, value: 1, onChange: changeFn }),
+      ({ isDisabled }) => useOrgTreeSelect({ isDisabled, value: 1, onChange: changeFn }),
       { initialProps: { isDisabled: true } },
     );
     await waitFor(() => expect(result.current.orgLoadStateCode).toBe('ready'));
@@ -123,7 +123,7 @@ describe('useOrgSelectTree', () => {
 
   it('keeps controlled selection references stable when the value array is recreated with the same ids', async () => {
     const { result, rerender } = renderHook(
-      ({ organizationIdsData }) => useOrgSelectTree({ value: organizationIdsData }),
+      ({ organizationIdsData }) => useOrgTreeSelect({ value: organizationIdsData }),
       { initialProps: { organizationIdsData: [2] } },
     );
     await waitFor(() => expect(result.current.orgLoadStateCode).toBe('ready'));
@@ -145,7 +145,7 @@ describe('useOrgSelectTree', () => {
     vi.mocked(organizationApi.getParentCandidates)
       .mockImplementationOnce(() => new Promise(resolveOrganizationData => { resolveLoadFn = resolveOrganizationData; }));
 
-    const { result } = renderHook(() => useOrgSelectTree({}));
+    const { result } = renderHook(() => useOrgTreeSelect({}));
 
     // 首屏请求在途时再次加载应复用同一请求，不额外发新请求。
     await act(async () => {

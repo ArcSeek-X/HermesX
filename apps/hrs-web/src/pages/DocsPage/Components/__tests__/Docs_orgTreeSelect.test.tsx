@@ -1,5 +1,5 @@
 /**
- * @file Docs_orgSelectTree.test.tsx
+ * @file Docs_orgTreeSelect.test.tsx
  * @description 文档页冒烟测试：单选/多选/父子关联示例、JsonViewer 输出、组织接口调用与弹层展开。组织接口以 mock 提供固定树。
  */
 
@@ -8,7 +8,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { organizationApi } from '@/api/system/organization';
 import type { OrganizationTreeItemDef } from '@/types/systemOrganization';
-import DocsOrgSelectTreePage from '../Docs_orgSelectTree';
+import DocsOrgTreeSelectPage from '../Docs_orgTreeSelect';
 
 /**
  * 构造完整组织节点，只固定主键、名称与层级，其余字段取后端默认值。
@@ -66,7 +66,7 @@ afterEach(() => {
 
 it('renders single and multiple demos with JSON output', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  render(<MemoryRouter><DocsOrgSelectTreePage /></MemoryRouter>);
+  render(<MemoryRouter><DocsOrgTreeSelectPage /></MemoryRouter>);
 
   expect(screen.getByText("示例一：单选（selectionMode='single'）")).toBeTruthy();
   expect(screen.getByText('示例二：多选（默认与初始值）')).toBeTruthy();
@@ -88,7 +88,7 @@ it('renders single and multiple demos with JSON output', async () => {
 
 it('preselects three organizations in the initial-value demo', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  render(<MemoryRouter><DocsOrgSelectTreePage /></MemoryRouter>);
+  render(<MemoryRouter><DocsOrgTreeSelectPage /></MemoryRouter>);
 
   const presetTriggerData = screen.getByRole('button', { name: '负责组织（初始已选三个）' });
   // 组织树加载后自动回填三个主键：触发器显示首个 Chip 与「+ 2」。
@@ -104,7 +104,7 @@ it('preselects three organizations in the initial-value demo', async () => {
 
 it('opens the single-select popover and reflects the pick in JSON output', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  render(<MemoryRouter><DocsOrgSelectTreePage /></MemoryRouter>);
+  render(<MemoryRouter><DocsOrgTreeSelectPage /></MemoryRouter>);
 
   // 单选示例用可见 label 作为触发器名称。
   const organizationTrigger = screen.getByRole('button', { name: '所属组织（单选）' });
@@ -119,7 +119,7 @@ it('opens the single-select popover and reflects the pick in JSON output', async
 
 it('switches the parent-child demo to linked selection and shows the submitted parent in JSON', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  render(<MemoryRouter><DocsOrgSelectTreePage /></MemoryRouter>);
+  render(<MemoryRouter><DocsOrgTreeSelectPage /></MemoryRouter>);
 
   const linkSwitch = screen.getByRole('switch', { name: '父子节点选择关联' });
   expect(linkSwitch).not.toBeChecked();

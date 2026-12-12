@@ -1,7 +1,7 @@
 /**
- * @file useOrgSelectTree.ts
+ * @file useOrgTreeSelect.ts
  * @description 组织树下拉选择的数据入口：组织树请求、节点适配、选中值与触发器回显。
- * 只服务 OrgSelectTree；数据路径固定为 api → hook → components。
+ * 只服务 OrgTreeSelect；数据路径固定为 api → hook → components。
  * 搜索、展开、弹层开合属视图交互，由组件自身持有，因此打字不会重渲染触发器。
  * @author Lensgcx (GaoCangxiong)
  */
@@ -32,7 +32,9 @@ export type OrgSelectChangeFn = (
 ) => void;
 
 /** 数据入参。 */
-export interface UseOrgSelectTreeOptions {
+export interface UseOrgTreeSelectOptions {
+  /** 外部组织树，省略时查询组织接口。 */
+  treeOption?: OrganizationTreeItemDef[];
   /** 是否禁用控件；禁用时选中变化一律忽略。 */
   isDisabled?: boolean;
   /** 单选最多保留一个显式选中的组织。 */
@@ -50,7 +52,7 @@ export interface UseOrgSelectTreeOptions {
 }
 
 /** 组件渲染所需的数据与操作。 */
-export interface UseOrgSelectTreeResult {
+export interface UseOrgTreeSelectResult {
   /** 已适配为 Tree 节点的组织树，节点上带 isDisabled 标记。 */
   orgTreeNodesData: OrgTreeNodeDef[];
   /** 加载状态，供弹层切换「加载中 / 重试 / 树」。 */
@@ -110,7 +112,8 @@ function buildOrgTreeNodesFn(
  * @param options - 受控值与回调
  * @returns 树数据、加载状态、选中回显与操作函数
  */
-export function useOrgSelectTree({
+export function useOrgTreeSelect({
+  treeOption,
   isDisabled = false,
   selectionMode = 'multiple',
   nodeCascade = false,
@@ -118,7 +121,7 @@ export function useOrgSelectTree({
   defaultValue,
   isNodeDisabledFn,
   onChange,
-}: UseOrgSelectTreeOptions): UseOrgSelectTreeResult {
+}: UseOrgTreeSelectOptions): UseOrgTreeSelectResult {
   const [orgTreeData, setOrgTreeData] = useState<OrganizationTreeItemDef[]>([]);
   const [isOrgFetchingState, setOrgFetchingFn] = useState(true);
   const [isOrgQueryFailedState, setOrgQueryFailedFn] = useState(false);
@@ -139,6 +142,7 @@ export function useOrgSelectTree({
     orgChangeRefData.current = onChange;
   }, [onChange]);
 
+  const hasTreeOption = treeOption !== undefined;
   const isOrgControlledState = value !== undefined;
   const isSingleSelection = selectionMode === 'single';
   /** 受控值按内容参与缓存；调用方传 value={[]} 字面量时不会每次渲染都重建选中态。 */
@@ -149,6 +153,7 @@ export function useOrgSelectTree({
    * 并发调用直接复用同一请求，过期响应与卸载后的响应都不写回状态。
    */
   const queryOrgTreeFn = useCallback(async (): Promise<void> => {
+    if (hasTreeOption) return;
     if (orgInFlightRefData.current) return orgInFlightRefData.current;
     const orgQueryCode = ++orgGenerationRefData.current;
     setOrgFetchingFn(true);
@@ -167,23 +172,26 @@ export function useOrgSelectTree({
     })();
     orgInFlightRefData.current = orgRequestPromise;
     return orgRequestPromise;
-  }, []);
+  }, [hasTreeOption]);
 
   useEffect(() => {
     orgMountedRefData.current = true;
-    if (!orgRequestedRefData.current) {
-      orgRequestedRefData.current = true;
-      void queryOrgTreeFn();
-    }
     return () => {
       orgMountedRefData.current = false;
     };
-  }, [queryOrgTreeFn]);
+  }, []);
 
-  /** 树节点只在树数据或禁用规则变化时重建；搜索与展开不触发重建。 */
+  useEffect(() => {
+    if (hasTreeOption || orgRequestedRefData.current) return;
+    orgRequestedRefData.current = true;
+    void queryOrgTreeFn();
+  }, [hasTreeOption, queryOrgTreeFn]);
+
+  /** 外部树优先于请求结果，空数组同样是有效快照。 */
+  const availableOrgTree = treeOption ?? orgTreeData;
   const orgTreeNodesData = useMemo(
-    () => buildOrgTreeNodesFn(orgTreeData, isNodeDisabledFn),
-    [orgTreeData, isNodeDisabledFn],
+    () => buildOrgTreeNodesFn(availableOrgTree, isNodeDisabledFn),
+    [availableOrgTree, isNodeDisabledFn],
   );
 
   const orgNodeIndexData = useMemo(() => queryTreeIndexFn(orgTreeNodesData), [orgTreeNodesData]);
@@ -226,9 +234,9 @@ export function useOrgSelectTree({
   const restSelectedCountData = Math.max(orgSelectedIdsData.length - 1, 0);
 
   /** 加载状态由两个内部布尔量收敛成一个枚举，组件只需一次分支。 */
-  const orgLoadStateCode: OrgLoadStateCode = isOrgQueryFailedState
-    ? 'error'
-    : isOrgFetchingState ? 'loading' : 'ready';
+  const orgLoadStateCode: OrgLoadStateCode = hasTreeOption
+    ? 'ready'
+    : isOrgQueryFailedState ? 'error' : isOrgFetchingState ? 'loading' : 'ready';
 
   /**
    * 同步选中组织。

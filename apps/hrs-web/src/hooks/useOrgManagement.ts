@@ -165,7 +165,7 @@ export function useOrgManagement() {
 
   /**
    * 打开新增/编辑弹窗。编辑时读取最新详情；新建下级时直接从目标节点继承 parentId 与 enterpriseId。
-   * 上级组织候选由弹窗内的 OrgSelectTree 自行请求完整树，页面不再预取同一份数据。
+   * 上级组织候选由弹窗内的 OrgTreeSelect 自行请求完整树，页面不再预取同一份数据。
    *
    * @param organizationTarget - 目标组织：编辑对应节点，新建下级时为上级节点
    * @param isChildCreation - 是否为「新增下级」

@@ -107,8 +107,8 @@ export function DictSearchExample() {
 | `switch` | `HrsSwitch` | `EQUAL` | 自定义值或 `true` / `false` | 可选 `label` / `activeValue` / `inactiveValue` / `value`；未操作不输出 |
 | `countryMarketSelect`，单选 | `CountryMarketSelect` | `EQUAL` | 单个 `countryMarketId` 字符串 | 必填 `option`；`selectionMode` 默认 `single`；可选 `groupBy` |
 | `countryMarketSelect`，多选 | `CountryMarketSelect` | `IN` | `countryMarketId` 字符串数组 | 必填 `option`；`selectionMode: "multiple"`；可选 `groupBy` |
-| `organizationSelectTree`，单选 | `OrgSelectTree` | `EQUAL` | 组织主键，数字 | 无需 `option`；`selectionMode` 默认 `single` |
-| `organizationSelectTree`，多选 | `OrgSelectTree` | `IN` | 组织主键数组 | 无需 `option`；`selectionMode: "multiple"` |
+| `organizationSelectTree`，单选 | `OrgTreeSelect` | `EQUAL` | 组织主键，数字 | 无需 `option`；`selectionMode` 默认 `single` |
+| `organizationSelectTree`，多选 | `OrgTreeSelect` | `IN` | 组织主键数组 | 无需 `option`；`selectionMode: "multiple"` |
 | `stockSearch` | `StockSearch` | `EQUAL` | 候选股票的显示代码，如 `600519`，或手工输入的字符串 | 无专用配置 |
 
 股票搜索支持按名称或代码找候选。选中候选后，输入框显示股票名称和规范代码，筛选条件使用股票的显示代码。股票框内的回车用于确认候选，点击查询提交整组条件。清空股票框或重置表单后，股票字段从 `filterList` 移除。
@@ -128,7 +128,7 @@ export function DictSearchExample() {
 
 普通下拉、国家/市场下拉不提供数量上下限参数。只传类型定义中支持的配置，组件不会将任意 JSON 属性透传为控件 Props。
 
-`organizationSelectTree` 沿用 `OrgSelectTree` 的组织树弹层，**不需要也不接受 `option`**：组织数据由组件通过组织接口自行加载。单选的 `fieldValue` 是数字主键，多选是数字主键数组；控件宽度由筛选器单项容器控制，组件内部按 `fullWidth` 铺满。
+`organizationSelectTree` 沿用 `OrgTreeSelect` 的组织树弹层，**不需要也不接受 `option`**：组织数据由组件通过组织接口自行加载。单选的 `fieldValue` 是数字主键，多选是数字主键数组；控件宽度由筛选器单项容器控制，组件内部按 `fullWidth` 铺满。
 
 ### 3.3 普通选项与国家/市场选项
 

@@ -50,6 +50,13 @@ export const FORM_RADIUS_SIZE = {
   lg: 'rounded-md',
 } as const satisfies Record<FormSize, string>;
 
+/** HrsSelect 与树选择器共用的触发器、弹层及展开指示器样式。 */
+export const FORM_SELECT_SURFACE = {
+  trigger: 'form-field-trigger-surface',
+  popover: 'form-popover-surface',
+  indicator: 'transition-transform duration-200 data-[open=true]:rotate-180',
+} as const;
+
 /** 下拉触发器的内边距，按尺寸档位与 HrsInput 对齐。 */
 export const FORM_FIELD_TRIGGER_PADDING_SIZE = {
   xs: 'px-2.5 py-1',

@@ -1,5 +1,5 @@
 /**
- * @file OrgSelectTree.test.tsx
+ * @file OrgTreeSelect.test.tsx
  * @description 组织树下拉多选测试：触发开合、多选回传、搜索过滤与加载失败重试。
  * 组织接口以 mock 固定组织树，不访问真实服务。
  */
@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, expect, it, vi } from 'vitest';
 import { organizationApi } from '@/api/system/organization';
 import type { OrganizationTreeItemDef } from '@/types/systemOrganization';
-import { OrgSelectTree } from '..';
+import { OrgTreeSelect } from '..';
 
 /**
  * 构造完整组织节点；测试只关心主键、名称与层级，其余字段取后端默认值。
@@ -60,10 +60,33 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('uses supplied organization snapshots and loads only when treeOption is omitted', async () => {
+  const query = vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
+  const suppliedOrganization = organizationNodeFixture(7, '外部组织');
+  const onChange = vi.fn();
+  const { rerender } = render(<OrgTreeSelect treeOption={[suppliedOrganization]} ariaLabel="选择组织" selectionMode="single" onChange={onChange} />);
+
+  const trigger = screen.getByRole('button', { name: '选择组织' });
+  fireEvent.click(trigger);
+  const organizationRow = await screen.findByRole('row', { name: '外部组织' });
+  fireEvent.click(within(organizationRow).getByRole('checkbox'));
+  expect(onChange).toHaveBeenCalledExactlyOnceWith([7], [suppliedOrganization], false);
+  expect(trigger).toHaveTextContent('外部组织');
+
+  rerender(<OrgTreeSelect treeOption={[]} ariaLabel="选择组织" selectionMode="single" onChange={onChange} />);
+  fireEvent.click(trigger);
+  expect(await screen.findByText('暂无组织')).toBeInTheDocument();
+  expect(query).not.toHaveBeenCalled();
+
+  rerender(<OrgTreeSelect ariaLabel="选择组织" selectionMode="single" onChange={onChange} />);
+  expect(await screen.findByRole('row', { name: '总部' })).toBeInTheDocument();
+  expect(query).toHaveBeenCalledTimes(1);
+});
+
 it('opens the popover and returns every checked organization', async () => {
   const changeOrganizationFn = vi.fn();
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  render(<OrgSelectTree ariaLabel="选择组织" onChange={changeOrganizationFn} />);
+  render(<OrgTreeSelect ariaLabel="选择组织" onChange={changeOrganizationFn} />);
 
   const organizationTrigger = screen.getByRole('button', { name: '选择组织' });
   expect(organizationTrigger).toHaveTextContent('请选择组织');
@@ -87,7 +110,7 @@ it('opens the popover and returns every checked organization', async () => {
 
 it('shows controlled selections in the trigger', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  render(<OrgSelectTree ariaLabel="选择组织" value={[2, 3]} onChange={() => undefined} />);
+  render(<OrgTreeSelect ariaLabel="选择组织" value={[2, 3]} onChange={() => undefined} />);
 
   const organizationTrigger = screen.getByRole('button', { name: '选择组织' });
   await waitFor(() => expect(organizationTrigger).toHaveTextContent('研发中心'));
@@ -97,7 +120,7 @@ it('shows controlled selections in the trigger', async () => {
 it('removes the first selected organization from the trigger chip', async () => {
   const changeOrganizationFn = vi.fn();
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  render(<OrgSelectTree ariaLabel="选择组织" defaultValue={[2, 3]} onChange={changeOrganizationFn} />);
+  render(<OrgTreeSelect ariaLabel="选择组织" defaultValue={[2, 3]} onChange={changeOrganizationFn} />);
 
   const organizationTrigger = screen.getByRole('button', { name: '选择组织' });
   await waitFor(() => expect(organizationTrigger).toHaveTextContent('研发中心'));
@@ -115,7 +138,7 @@ it('removes the first selected organization from the trigger chip', async () => 
 it('renders the form label, error message and invalid state', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue([]);
   render(
-    <OrgSelectTree
+    <OrgTreeSelect
       label="所属组织"
       placeholder="请选择"
       description="支持多选"
@@ -139,7 +162,7 @@ it('renders the form label, error message and invalid state', async () => {
 
 it('filters the tree by name and keeps the ancestor path', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  render(<OrgSelectTree ariaLabel="选择组织" />);
+  render(<OrgTreeSelect ariaLabel="选择组织" />);
 
   fireEvent.click(screen.getByRole('button', { name: '选择组织' }));
   const organizationSearchInput = await screen.findByRole('textbox', { name: '搜索组织名称' });
@@ -158,7 +181,7 @@ it('shows a retry entry when the organization request fails', async () => {
   const queryOrganizationTreeFn = vi.spyOn(organizationApi, 'getParentCandidates')
     .mockRejectedValueOnce(new Error('down'))
     .mockResolvedValueOnce(organizationTreeFixture());
-  render(<OrgSelectTree ariaLabel="选择组织" />);
+  render(<OrgTreeSelect ariaLabel="选择组织" />);
 
   fireEvent.click(screen.getByRole('button', { name: '选择组织' }));
   expect(await screen.findByText('组织数据加载失败，请重试')).toBeInTheDocument();
@@ -172,7 +195,7 @@ it('supports single selection with a plain trigger label and closes after pickin
   const changeOrganizationFn = vi.fn();
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
   render(
-    <OrgSelectTree
+    <OrgTreeSelect
       ariaLabel="选择组织"
       selectionMode="single"
       onChange={changeOrganizationFn}
@@ -205,7 +228,7 @@ it('supports single selection with a plain trigger label and closes after pickin
 it('keeps parent and child checkboxes independent by default', async () => {
   const onChange = vi.fn();
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  render(<OrgSelectTree ariaLabel="选择组织" onChange={onChange} />);
+  render(<OrgTreeSelect ariaLabel="选择组织" onChange={onChange} />);
 
   fireEvent.click(screen.getByRole('button', { name: '选择组织' }));
   const parent = within(await screen.findByRole('row', { name: '总部' })).getByRole('checkbox');
@@ -228,7 +251,7 @@ it('cascades across the full tree and submits only the selected ancestor', async
       organizationNodeFixture(3, '市场部'),
     ]),
   ]);
-  render(<OrgSelectTree ariaLabel="选择组织" nodeCascade onChange={onChange} />);
+  render(<OrgTreeSelect ariaLabel="选择组织" nodeCascade onChange={onChange} />);
 
   fireEvent.click(screen.getByRole('button', { name: '选择组织' }));
   const search = await screen.findByRole('textbox', { name: '搜索组织名称' });
@@ -258,7 +281,7 @@ it('cascades across the full tree and submits only the selected ancestor', async
 it('keeps one explicit selection in cascade single mode and skips disabled descendants', async () => {
   const onChange = vi.fn();
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  render(<OrgSelectTree ariaLabel="选择组织" selectionMode="single" nodeCascade defaultValue={1}
+  render(<OrgTreeSelect ariaLabel="选择组织" selectionMode="single" nodeCascade defaultValue={1}
     isNodeDisabledFn={organization => organization.organizationId === 3} onChange={onChange} />);
 
   const trigger = screen.getByRole('button', { name: '选择组织' });
@@ -277,18 +300,18 @@ it('keeps one explicit selection in cascade single mode and skips disabled desce
 it('accepts a single id or null as the controlled value', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
   const { rerender } = render(
-    <OrgSelectTree ariaLabel="选择组织" selectionMode="single" value={2} onChange={() => undefined} />,
+    <OrgTreeSelect ariaLabel="选择组织" selectionMode="single" value={2} onChange={() => undefined} />,
   );
   const organizationTrigger = screen.getByRole('button', { name: '选择组织' });
   await waitFor(() => expect(organizationTrigger).toHaveTextContent('研发中心'));
 
-  rerender(<OrgSelectTree ariaLabel="选择组织" selectionMode="single" value={null} onChange={() => undefined} />);
+  rerender(<OrgTreeSelect ariaLabel="选择组织" selectionMode="single" value={null} onChange={() => undefined} />);
   expect(organizationTrigger).toHaveTextContent('请选择组织');
 });
 
 it('keeps the multi-select popover open and defaults to w-50 width', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  const { container } = render(<OrgSelectTree ariaLabel="选择组织" />);
+  const { container } = render(<OrgTreeSelect ariaLabel="选择组织" />);
 
   // 默认固定宽度与 HrsSelect 一致。
   expect(container.firstElementChild).toHaveClass('w-50');
@@ -303,7 +326,7 @@ it('keeps the multi-select popover open and defaults to w-50 width', async () =>
 
 it('shares HrsSelect trigger styling so hover, border and press states match', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  const { container } = render(<OrgSelectTree ariaLabel="选择组织" />);
+  const { container } = render(<OrgTreeSelect ariaLabel="选择组织" />);
 
   // 根节点带 .select，触发器带 .select__trigger，才能命中与 HrsSelect 相同的状态规则
   // （悬停背景/边框、聚焦描边、无效态、点击不缩放）。
@@ -319,7 +342,7 @@ it('shares HrsSelect trigger styling so hover, border and press states match', a
 
 it('keeps the popover open on inside clicks and closes it with Escape', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  render(<OrgSelectTree ariaLabel="选择组织" />);
+  render(<OrgTreeSelect ariaLabel="选择组织" />);
 
   fireEvent.click(screen.getByRole('button', { name: '选择组织' }));
   const organizationSearchBox = await screen.findByRole('textbox', { name: '搜索组织名称' });
@@ -335,7 +358,7 @@ it('keeps the popover open on inside clicks and closes it with Escape', async ()
 
 it('keeps the popover open when clicking the trigger again then closes it', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  render(<OrgSelectTree ariaLabel="选择组织" selectionMode="single" />);
+  render(<OrgTreeSelect ariaLabel="选择组织" selectionMode="single" />);
 
   const organizationTrigger = screen.getByRole('button', { name: '选择组织' });
   fireEvent.click(organizationTrigger);
@@ -348,7 +371,7 @@ it('keeps the popover open when clicking the trigger again then closes it', asyn
 
 it('locks page scroll while the popover is open, same as HrsSelect', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  const { container } = render(<OrgSelectTree ariaLabel="选择组织" />);
+  const { container } = render(<OrgTreeSelect ariaLabel="选择组织" />);
   expect(document.documentElement.style.overflow).not.toBe('hidden');
 
   fireEvent.click(screen.getByRole('button', { name: '选择组织' }));
@@ -365,7 +388,7 @@ it('locks page scroll while the popover is open, same as HrsSelect', async () =>
 
 it('sizes the popover by content instead of a fixed height', async () => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
-  render(<OrgSelectTree ariaLabel="选择组织" />);
+  render(<OrgTreeSelect ariaLabel="选择组织" />);
 
   fireEvent.click(screen.getByRole('button', { name: '选择组织' }));
   const organizationSearchBox = await screen.findByRole('textbox', { name: '搜索组织名称' });
@@ -388,7 +411,7 @@ it('disables nodes rejected by isNodeDisabledFn and keeps them unselectable', as
     { ...organizationNodeFixture(2, '已停用分部'), status: 0 },
   ]);
   render(
-    <OrgSelectTree
+    <OrgTreeSelect
       ariaLabel="选择组织"
       isNodeDisabledFn={organizationNodeData => organizationNodeData.status !== 1}
       onChange={changeOrganizationFn}
@@ -416,7 +439,7 @@ it('uses button semantics so the trigger and popover buttons never submit a form
   const submitFn = vi.fn(submitEventData => submitEventData.preventDefault());
   render(
     <form onSubmit={submitFn}>
-      <OrgSelectTree ariaLabel="选择组织" />
+      <OrgTreeSelect ariaLabel="选择组织" />
     </form>,
   );
 

@@ -182,13 +182,13 @@ export const componentZhHant = {
   'component.dictCategoryTree.removeConfirm': '確認刪除？存在關聯時會被拒絕。', // 删除确认提示
   'component.dictCategoryTree.error': '請求失敗，請核對設定或服務後重試。', // 请求失败提示
 
-  // ---- 組織樹下拉選擇 OrgSelectTree component.* ----
-  'component.orgSelectTree.search': '搜尋組織名稱', // 弹层搜索框占位符
-  'component.orgSelectTree.clearSearch': '清除組織搜尋', // 搜索框清除按钮
-  'component.orgSelectTree.noMatch': '暫無符合組織', // 搜索无结果
-  'component.orgSelectTree.empty': '暫無組織', // 组织树为空
-  'component.orgSelectTree.loadError': '組織資料載入失敗，請重試', // 加载失败提示
-  'component.orgSelectTree.placeholder': '請選擇組織', // 未选组织占位
-  'component.orgSelectTree.triggerAria': '選擇組織', // 触发器与树的可访问名称
+  // ---- 組織樹下拉選擇 OrgTreeSelect component.* ----
+  'component.orgTreeSelect.search': '搜尋組織名稱', // 弹层搜索框占位符
+  'component.orgTreeSelect.clearSearch': '清除組織搜尋', // 搜索框清除按钮
+  'component.orgTreeSelect.noMatch': '暫無符合組織', // 搜索无结果
+  'component.orgTreeSelect.empty': '暫無組織', // 组织树为空
+  'component.orgTreeSelect.loadError': '組織資料載入失敗，請重試', // 加载失败提示
+  'component.orgTreeSelect.placeholder': '請選擇組織', // 未选组织占位
+  'component.orgTreeSelect.triggerAria': '選擇組織', // 触发器与树的可访问名称
 
 } as const;

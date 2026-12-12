@@ -157,8 +157,8 @@ export const navZh = {
   'layout.nav.development.docsNumberField.description': 'NumberField 数字输入组件演示与用法', // 数字输入框导航项描述
   'layout.nav.development.docsCountryMarketSelect.title': '国家/市场选择', // 国家/市场选择组件文档导航项
   'layout.nav.development.docsCountryMarketSelect.description': 'CountryMarketSelect 国家/市场单选与多选下拉组件演示与用法', // 国家市场选择导航项描述
-  'layout.nav.development.docsOrgSelectTree.title': '组织树多选', // 组织树下拉多选组件文档导航项
-  'layout.nav.development.docsOrgSelectTree.description': 'OrgSelectTree 组织树下拉多选组件演示与用法', // 组织树下拉多选导航项描述
+  'layout.nav.development.docsOrgTreeSelect.title': '组织树多选', // 组织树下拉多选组件文档导航项
+  'layout.nav.development.docsOrgTreeSelect.description': 'OrgTreeSelect 组织树下拉多选组件演示与用法', // 组织树下拉多选导航项描述
   'layout.nav.development.docsChip.title': '标签芯片', // 标签芯片组件文档导航项
   'layout.nav.development.docsChip.description': 'Chip 圆角胶囊标签组件演示与用法', // 标签芯片导航项描述
   'layout.nav.development.docsEmptyState.title': '空状态', // 空状态组件文档导航项

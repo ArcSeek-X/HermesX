@@ -64,7 +64,7 @@ describe('organization page lifecycle', () => {
     await act(async () => editorDetail.resolve(organizationDetailFixture()));
     expect(result.current.orgEditorDialogData?.organizationId).toBe(organization.organizationId);
     expect(result.current.isOrgPreparingEditorState).toBe(false);
-    // 上级组织候选由弹窗内的 OrgSelectTree 自行请求，页面不再预取同一份组织树。
+    // 上级组织候选由弹窗内的 OrgTreeSelect 自行请求，页面不再预取同一份组织树。
     expect(organizationApi.getParentCandidates).not.toHaveBeenCalled();
   });
 

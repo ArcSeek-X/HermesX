@@ -72,7 +72,7 @@
 | 树行展开/收起 | Table自有行内按钮 | 只保留逐行操作，不提供全部展开、全部收起或刷新按钮；暂不导出 |
 | 树形表格与右侧操作 | 现有Table | 列与第四节一致；不显示无来源的人数列 |
 | 行内＋、编辑、删除 | HrsButton | 新增下级、编辑、删除确认 |
-| 编辑弹窗及上级选择 | Modal、OrgSelectTree | 排除自身/后代、限制相同企业归属 |
+| 编辑弹窗及上级选择 | Modal、OrgTreeSelect | 排除自身/后代、限制相同企业归属 |
 | 负责人选择 | HrsInput | 当前leader为文本，暂不做用户选择器 |
 
 ### 2.1 组件使用清单
@@ -82,7 +82,7 @@
 | 页面外壳 | components/layout/AppPage.tsx、PageLayout/PageHeader.tsx | 通过子路径引入布局组件 |
 | 树表及分页 | components/basic/Table、components/basic/Pagination | 复用Table的pagination受控接口，底部只渲染一个分页器，隐藏统计和说明文字 |
 | 按钮 | HrsButton | 新增、查询、重置、行内操作和表格工具栏 |
-| 表单 | HrsInput、HrsNumberField、HrsSelect、HrsTextArea、Switch、OrgSelectTree | 上级组织用 OrgSelectTree 单选树形弹层，未选即根组织；备注复用 HrsTextArea；原生form仅承担提交语义，不引入另一套表单UI |
+| 表单 | HrsInput、HrsNumberField、HrsSelect、HrsTextArea、Switch、OrgTreeSelect | 上级组织用 OrgTreeSelect 单选树形弹层，未选即根组织；备注复用 HrsTextArea；原生form仅承担提交语义，不引入另一套表单UI |
 | 弹窗 | Modal | 编辑、删除及未保存关闭确认，不用window.confirm |
 | 展示反馈 | Card、Chip/Badge、Loading、EmptyState、InlineToast、showToast | 按实际导出路径使用 |
 | 图标 | 已有lucide-react图标 | 图标按钮提供可访问名称，不新增依赖 |
@@ -294,7 +294,7 @@ POST列表已实现，候选树已去掉keyword、status及旧组织归属筛选
 
 示例：12个匹配根组织，第1页返回前10个根的匹配子树，total=12、pages=2、pageNum=1、pageSize=10。仅1个根、100个下级仍为1页，用展开与表格内部滚动浏览；根分页不保证每页最多10个可见行，超大单树懒加载另行设计。
 
-编辑上级需要完整候选集，复用已有候选树接口`GET /api/system/organization/get-organization-tree`，用途仅为上级选择、排除自身/后代，不驱动表格分页。该请求由弹窗内的 `OrgSelectTree` 经 `useOrgSelectTree` 自行发起，页面打开弹窗时不再预取候选树；不可选规则以 `isNodeDisabledFn` 传入：编辑时禁用自身节点（Tree 连带禁用其后代）并限定同企业，新增时只禁用自身。分页结果与只读候选树各有职责，不能把某一页当成完整树判断可删除或可移动。后端仍最终校验父级及关联保护。
+编辑上级需要完整候选集，复用已有候选树接口`GET /api/system/organization/get-organization-tree`，用途仅为上级选择、排除自身/后代，不驱动表格分页。该请求由弹窗内的 `OrgTreeSelect` 经 `useOrgTreeSelect` 自行发起，页面打开弹窗时不再预取候选树；不可选规则以 `isNodeDisabledFn` 传入：编辑时禁用自身节点（Tree 连带禁用其后代）并限定同企业，新增时只禁用自身。分页结果与只读候选树各有职责，不能把某一页当成完整树判断可删除或可移动。后端仍最终校验父级及关联保护。
 
 复用Table内置分页器，绑定服务端total/pageSize/pages/pageNum；total明确为根数，沿用通用分页器原有统计文字与翻页控件，不提供统计显隐开关；移除额外的分页说明段落。空结果list=[]、total=0、pages=0；界面展示空态和禁用翻页区域，分页统计显示“暂无数据”，不把服务端pages改写为1。
 
@@ -372,7 +372,7 @@ Java已按第八节实现POST分页列表。画布节点、连线、平移缩放
 
 | 操作 / 情况 | 处理规则 |
 | --- | --- |
-| 编辑上级 | 上级组织用 `OrgSelectTree` 单选加载完整树，禁选自身并由 Tree 连带禁用所有后代，限定同企业；不能仅看当前页children。未选表示根组织（parentId=0） |
+| 编辑上级 | 上级组织用 `OrgTreeSelect` 单选加载完整树，禁选自身并由 Tree 连带禁用所有后代，限定同企业；不能仅看当前页children。未选表示根组织（parentId=0） |
 | 选择停用父级 | 当前服务允许，不在前端另加禁止规则；显示其停用状态 |
 | 停用节点 | 只改本节点status；不级联子节点，不撤销用户登录，不改变菜单权限 |
 | 保存 | 新增和更新均使用各自POST地址；更新仍提交完整字段，启停不能只发送status |
@@ -729,7 +729,7 @@ apps/hrs-web/src/
 │       ├── organizationMessages.ts       # 稳定业务码到三语文案
 │       └── __tests__/OrganizationTable.test.tsx # 首次加载/错误/成功空态
 ├── hooks/
-│   └── useOrganizationManagement.ts      # POST筛选分页、表单草稿、CRUD及刷新（上级候选由 OrgSelectTree 自请求）
+│   └── useOrganizationManagement.ts      # POST筛选分页、表单草稿、CRUD及刷新（上级候选由 OrgTreeSelect 自请求）
 ├── api/system/
 │   └── organization.ts                   # POST列表及已有CRUD、候选树接口
 ├── types/

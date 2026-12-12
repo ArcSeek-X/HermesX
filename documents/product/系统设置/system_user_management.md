@@ -184,11 +184,11 @@
 | 详情、表单与确认 | `Modal`、`HrsInput`、`PasswordInput`、`HrsSelect`、`HrsNumberField`、`HrsTextArea` | 详情只读，新增显示初始密码，编辑显示字段校验。文本字段用 `<label>` 包裹 `HrsInput` 承载标签语义，整表用 `fieldset` 统一禁用；证件类型和证件号码以 `disabled` 呈现禁用态。删除确认使用现有 `Modal` 并在弹窗内展示失败原因 |
 | 状态与反馈 | `Chip`、`Toast` | 在职和账号状态用徽标，操作完成用反馈提示。查询失败在列表区域提供重试 |
 
-左侧组织树使用公共组件 `OrgTree`，用户表格和用户资料弹窗由用户管理页封装。表单选组织复用公共组件 `OrgSelectTree`（单选树形弹层），数据由组件自身的 `useOrgSelectTree` 请求组织接口，通过 `isNodeDisabledFn` 关闭停用节点；当前归属即使已停用仍可选，避免编辑时把用户的组织意外清空。头像使用现有输入框维护地址。
+左侧组织树使用公共组件 `OrgTree`，用户表格和用户资料弹窗由用户管理页封装。表单选组织复用公共组件 `OrgTreeSelect`（单选树形弹层），数据由组件自身的 `useOrgTreeSelect` 请求组织接口，通过 `isNodeDisabledFn` 关闭停用节点；当前归属即使已停用仍可选，避免编辑时把用户的组织意外清空。头像使用现有输入框维护地址。
 
 #### 用户组织树封装
 
-参考 [DictCategoryTree](../../../apps/hrs-web/src/pages/SystemMode/dictManagementPage/components/DictCategoryTree/dictCategoryTree.tsx) 的「组件调用专用 Hook」模式。组织树与 `OrgSelectTree` 各自持有数据：`api → hook → components`，两个 Hook 都不向页面回传整棵树。
+参考 [DictCategoryTree](../../../apps/hrs-web/src/pages/SystemMode/dictManagementPage/components/DictCategoryTree/dictCategoryTree.tsx) 的「组件调用专用 Hook」模式。组织树与 `OrgTreeSelect` 各自持有数据：`api → hook → components`，两个 Hook 都不向页面回传整棵树。
 
 | 对外契约 | 约定 |
 | --- | --- |

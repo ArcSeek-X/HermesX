@@ -384,7 +384,7 @@ it('renders optional field labels above controls without turning them into place
   expect(screen.getByRole('radiogroup', { name: '报告来源' })).toBeInTheDocument();
 });
 
-it('renders OrgSelectTree and emits organization ids for single and multiple modes', async () => {
+it('renders OrgTreeSelect and emits organization ids for single and multiple modes', async () => {
   const organizationApiModule = await import('@/api/system/organization');
   const organizationNodeFixtureFn = (organizationId: number, name: string) => ({
     organizationId, parentId: 0, name, shortName: null, code: null, email: null, phone: null,

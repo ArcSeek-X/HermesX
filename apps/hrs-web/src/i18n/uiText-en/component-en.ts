@@ -182,13 +182,13 @@ export const componentEn = {
   'component.dictCategoryTree.removeConfirm': 'Delete this record? Linked records prevent deletion.', // 删除确认提示
   'component.dictCategoryTree.error': 'Request failed. Check the service or configuration.', // 请求失败提示
 
-  // ---- Organization tree select (OrgSelectTree) ----
-  'component.orgSelectTree.search': 'Search organizations', // 弹层搜索框占位符
-  'component.orgSelectTree.clearSearch': 'Clear organization search', // 搜索框清除按钮
-  'component.orgSelectTree.noMatch': 'No matching organizations', // 搜索无结果
-  'component.orgSelectTree.empty': 'No organizations', // 组织树为空
-  'component.orgSelectTree.loadError': 'Failed to load organizations. Please retry.', // 加载失败提示
-  'component.orgSelectTree.placeholder': 'Select organizations', // 未选组织占位
-  'component.orgSelectTree.triggerAria': 'Select organizations', // 触发器与树的可访问名称
+  // ---- Organization tree select (OrgTreeSelect) ----
+  'component.orgTreeSelect.search': 'Search organizations', // 弹层搜索框占位符
+  'component.orgTreeSelect.clearSearch': 'Clear organization search', // 搜索框清除按钮
+  'component.orgTreeSelect.noMatch': 'No matching organizations', // 搜索无结果
+  'component.orgTreeSelect.empty': 'No organizations', // 组织树为空
+  'component.orgTreeSelect.loadError': 'Failed to load organizations. Please retry.', // 加载失败提示
+  'component.orgTreeSelect.placeholder': 'Select organizations', // 未选组织占位
+  'component.orgTreeSelect.triggerAria': 'Select organizations', // 触发器与树的可访问名称
 
 } as const;

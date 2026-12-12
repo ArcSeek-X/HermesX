@@ -1,14 +1,14 @@
-# OrgSelectTree 组织树下拉选择
+# OrgTreeSelect 组织树下拉选择
 
-`OrgSelectTree` 用于按组织名称搜索并选择组织。组件自行加载组织树，加载失败时可在弹层内重试。单选和多选均使用复选框，默认父子节点独立勾选。
+`OrgTreeSelect` 用于按组织名称搜索并选择组织。组件优先使用 `treeOption` 提供的组织树。省略该属性时自行加载，加载失败时可在弹层内重试。单选和多选均使用复选框，默认父子节点独立勾选。
 
-组件负责加载、搜索、勾选和回显。业务请求由调用方提交，服务端根据组织 ID 和 `nodeCascade` 决定查询或操作范围。
+`useOrgTreeSelect` 维护组织数据、显式选中项及父子关联规则，`OrgTreeSelect` 提供组织名称匹配规则，并通过 `@components/common/TreeSelect/basicTreeSelect` 的 `BasicTreeSelect` 统一渲染触发器、搜索弹层和节点。调用方提交组织 ID 和 `nodeCascade`，由服务端决定查询或操作范围。
 
 ## 1. 快速使用
 
 ```tsx
 import { useState } from 'react';
-import { OrgSelectTree } from '@components/common/OrgSelectTree';
+import { OrgTreeSelect } from '@components/common/TreeSelect/OrgTreeSelect';
 
 export function OrganizationFilterExample() {
   const [organizationFilter, setOrganizationFilter] = useState<{
@@ -18,7 +18,7 @@ export function OrganizationFilterExample() {
 
   return (
     <>
-      <OrgSelectTree
+      <OrgTreeSelect
         value={organizationFilter.organizationIds}
         label="负责组织"
         placeholder="请选择组织"
@@ -39,6 +39,7 @@ export function OrganizationFilterExample() {
 
 | 属性 | 类型 | 必填 / 默认值 | 作用 |
 | --- | --- | --- | --- |
+| `treeOption` | `OrganizationTreeItemDef[]` | 可选 | 使用外部组织树，空数组表示无候选组织；省略时自行查询 |
 | `value` | `number[] \| number \| null` | 可选 | 受控选中值。多选传 ID 数组，单选可传单个 ID、单元素数组或 `null` |
 | `defaultValue` | `number[] \| number \| null` | 可选 | 非受控模式的初始选择 |
 | `selectionMode` | `'single' \| 'multiple'` | `'multiple'` | 单选最多保留一个显式选择，多选可保留多个 |
@@ -110,12 +111,12 @@ export function OrganizationFilterExample() {
 
 | 路径 | 职责 |
 | --- | --- |
-| `OrgSelectTree.tsx` | 渲染表单字段、触发器、搜索弹层和组织树，处理弹层开合与回显 |
-| `hooks/useOrgSelectTree.ts` | 请求组织树、处理禁用和选中状态、计算关联勾选集合、生成回调参数 |
+| `OrgTreeSelect.tsx` | 渲染表单字段、触发器、搜索弹层和组织树，处理弹层开合与回显 |
+| `hooks/useOrgTreeSelect.ts` | 请求组织树、处理禁用和选中状态、计算关联勾选集合、生成回调参数 |
 | `index.ts` | 提供组件与公共类型入口 |
-| `__tests__/OrgSelectTree.test.tsx` | 验证组件交互、父子勾选模式和回调 |
-| `hooks/__tests__/useOrgSelectTree.test.tsx` | 验证数据加载、禁用和受控状态等行为 |
+| `__tests__/OrgTreeSelect.test.tsx` | 验证组件交互、父子勾选模式和回调 |
+| `hooks/__tests__/useOrgTreeSelect.test.tsx` | 验证数据加载、禁用和受控状态等行为 |
 
 ## 7. 完整 Demo
 
-页面提供单选、默认多选与预选三个组织、父子关联切换、尺寸、禁用和表单字段示例。父子关联示例会实时展示 `nodeCascade`、选中 ID 和节点摘要。[OrgSelectTree 组件示例](http://localhost:1022/docs/component/orgSelectTree)
+页面提供单选、默认多选与预选三个组织、父子关联切换、尺寸、禁用和表单字段示例。父子关联示例会实时展示 `nodeCascade`、选中 ID 和节点摘要。[OrgTreeSelect 组件示例](http://localhost:1022/docs/component/orgTreeSelect)
