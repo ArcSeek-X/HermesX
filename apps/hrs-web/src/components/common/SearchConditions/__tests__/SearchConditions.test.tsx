@@ -415,3 +415,36 @@ it('renders OrgTreeSelect and emits organization ids for single and multiple mod
     { fieldName: 'ownerOrgIds', comparison: 'IN', fieldValue: [101] },
   ]);
 });
+
+it('renders dictionary selects from configured codes and emits dictionary keys for single and multiple modes', async () => {
+  const dictionaryApiModule = await import('@/api/system/dictionary');
+  vi.spyOn(dictionaryApiModule.dictionaryApi, 'queryOptionsBatchFn').mockImplementation(async dictCodesData => dictCodesData.map(dictTypeCode => ({
+    dictTypeCode,
+    dictTypeName: '组织性质',
+    state: 'ready' as const,
+    options: [
+      { dictValue: 'state_owned', dictLabel: '国有独资企业', sort: 1, dictTag: 'default' as const, isDefault: false },
+      { dictValue: 'private', dictLabel: '民营企业', sort: 2, dictTag: 'default' as const, isDefault: false },
+    ],
+  })));
+
+  const onQueryFn = vi.fn();
+  const onChangeFn = vi.fn();
+  render(<SearchConditions onQueryFn={onQueryFn} onChangeFn={onChangeFn} conditionsData={[
+    { fieldName: 'nature', fieldLabel: '组织性质', formType: 'dictSelect', dictCode: 'dt_organizational_nature' },
+    { fieldName: 'typeCodes', fieldLabel: '组织类型', formType: 'dictSelect', dictCode: 'dt_organization_type', selectionMode: 'multiple' },
+  ]} />);
+
+  // 选项来自字典接口，单选输出键值并判等。
+  fireEvent.click(await screen.findByRole('button', { name: '组织性质' }));
+  fireEvent.click(await screen.findByRole('option', { name: '民营企业' }));
+  expect(onChangeFn).toHaveBeenLastCalledWith([{ fieldName: 'nature', comparison: 'EQUAL', fieldValue: 'private' }]);
+
+  // 多选输出键值数组，比较方式为 IN。
+  fireEvent.click(screen.getByRole('button', { name: '组织类型' }));
+  fireEvent.click(await screen.findByRole('option', { name: '国有独资企业' }));
+  expect(onChangeFn).toHaveBeenLastCalledWith([
+    { fieldName: 'nature', comparison: 'EQUAL', fieldValue: 'private' },
+    { fieldName: 'typeCodes', comparison: 'IN', fieldValue: ['state_owned'] },
+  ]);
+});

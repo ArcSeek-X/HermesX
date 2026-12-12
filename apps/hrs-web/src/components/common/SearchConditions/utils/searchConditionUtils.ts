@@ -12,7 +12,8 @@ function isMultipleSearchConditionFn(conditionData: SearchConditionDef): boolean
   return (conditionData.formType === 'checkbox' && conditionData.option !== undefined)
     || ((conditionData.formType === 'select'
       || conditionData.formType === 'countryMarketSelect'
-      || conditionData.formType === 'organizationSelectTree')
+      || conditionData.formType === 'organizationSelectTree'
+      || conditionData.formType === 'dictSelect')
       && conditionData.selectionMode === 'multiple');
 }
 

@@ -73,6 +73,8 @@ export type SearchConditionDef = {
     | { formType: 'countryMarketSelect'; option: CountryMarketOptionDef[]; selectionMode?: 'single' | 'multiple'; groupBy?: 'A-Z' | 'flattening' }
     // 组织树自行请求组织数据，不接收 option；多选时输出主键数组（IN），单选输出单个主键（EQUAL）。
     | { formType: 'organizationSelectTree'; selectionMode?: 'single' | 'multiple' }
+    // 字典控件同样自行请求选项，只接收字典编码；多选输出键值数组（IN），单选输出单个键值（EQUAL）。
+    | { formType: 'dictSelect'; dictCode: string; selectionMode?: 'single' | 'multiple' }
   );
 
 /** 配置驱动的公共筛选器，内部管理草稿，外部直接接收标准filterList。 */

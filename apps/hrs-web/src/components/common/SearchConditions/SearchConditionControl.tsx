@@ -9,6 +9,7 @@ import { HrsNumberField } from '@components/basic/NumberField';
 import { CountryMarketSelect } from '../CountryMarketSelect';
 // 叶子引入：组件桶只聚合 basic+common，这里按相对路径引用同一目录下的兄弟组件。
 import { OrgTreeSelect } from '../TreeSelect/OrgTreeSelect';
+import { HrsDictSelect } from '../HrsDictSelect';
 import { StockSearch } from '@components/common/StockSearch';
 import { HrsInput } from '@components/basic/HrsInput';
 import { HrsTextArea } from '@components/basic/HrsTextArea';
@@ -241,6 +242,25 @@ function SearchConditionInput({ conditionData, size, valueData, isDisabledState,
           aria-labelledby={labelIdCode}
           onChange={searchValueData => onChangeFn(searchValueData)} />
       </div>
+    );
+  }
+
+  // 字典控件自行查选项，键值即业务值；单选回传键值，多选回传键值数组。
+  if (conditionData.formType === 'dictSelect') {
+    const isMultipleDictState = conditionData.selectionMode === 'multiple';
+    return (
+      <HrsDictSelect
+        dictCode={conditionData.dictCode}
+        value={isMultipleDictState ? selectedKeysData : (conditionValue === '' ? null : conditionValue)}
+        selectionMode={conditionData.selectionMode ?? 'single'}
+        placeholder={placeholder}
+        size={size}
+        isDisabled={isControlDisabledState}
+        aria-label={labelIdCode ? undefined : fieldName}
+        aria-labelledby={labelIdCode}
+        onChange={searchKeysData => onChangeFn(Array.isArray(searchKeysData)
+          ? searchKeysData.map(String)
+          : searchKeysData == null ? '' : String(searchKeysData))} />
     );
   }
 
