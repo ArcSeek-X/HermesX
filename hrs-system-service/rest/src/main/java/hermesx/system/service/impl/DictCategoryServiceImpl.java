@@ -40,7 +40,7 @@ public class DictCategoryServiceImpl implements IDictCategoryService {
     @Override public DictCategoryVO get(long id) { currentUser.requireAdmin(); return view(find(id)); }
     /** 新增前规范文本，关联与唯一性在事务内完成。 */
     @Override @Transactional public DictCategoryVO create(DictCategoryWriteDTO input) {
-        String operator=currentUser.requireAdmin(); var data=new DictCategoryWriteDTO(input.parentId(),input.dictCategoryName().trim(),input.dictCategoryCode().trim(),input.sort(),DictionaryRules.remark(input.dictCategoryRemark())); validate(0,data);
+        String operator=currentUser.requireAdmin(); var data=new DictCategoryWriteDTO(input.parentId(),input.dictCategoryName().trim(),DictionaryRules.withPrefix(DictionaryRules.CATEGORY_PREFIX,input.dictCategoryCode()),input.sort(),DictionaryRules.remark(input.dictCategoryRemark())); validate(0,data);
         try {
             
             return view(find(mapper.insert(data,operator)));
@@ -48,7 +48,7 @@ public class DictCategoryServiceImpl implements IDictCategoryService {
     }
     /** 完整更新时禁止更改业务稳定标识，空备注显式写NULL。 */
     @Override @Transactional public DictCategoryVO update(long id,DictCategoryWriteDTO input) {
-        String operator=currentUser.requireAdmin();var old=find(id);var data=new DictCategoryWriteDTO(input.parentId(),input.dictCategoryName().trim(),input.dictCategoryCode().trim(),input.sort(),DictionaryRules.remark(input.dictCategoryRemark()));
+        String operator=currentUser.requireAdmin();var old=find(id);var data=new DictCategoryWriteDTO(input.parentId(),input.dictCategoryName().trim(),DictionaryRules.withPrefix(DictionaryRules.CATEGORY_PREFIX,input.dictCategoryCode()),input.sort(),DictionaryRules.remark(input.dictCategoryRemark()));
         if(!old.dictCategoryCode().equals(data.dictCategoryCode()))
             throw ManagementException.conflict(SystemResultCodeEnum.DICT_IDENTITY_IMMUTABLE,"编码、键值或所属分类不能修改");
         validate(id,data);

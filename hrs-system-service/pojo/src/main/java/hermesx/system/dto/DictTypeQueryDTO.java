@@ -17,7 +17,7 @@ public record DictTypeQueryDTO(
     /** 每页条数，1～100，省略时为20。 */
     Integer pageSize,
     /** 分组编码，非空时须与分组创建时的编码规则一致。 */
-    @Pattern(regexp="^(?:[a-z][a-z0-9_]{0,99})?$") String dictCategoryCode,
+    @Pattern(regexp="^(?:dc_[a-z][a-z0-9_]{0,95})?$") String dictCategoryCode,
     /** 分类名称、编码、启用状态条件，不包含分组ID。 */
     List<FilterConditionDTO> filterList) {
 

@@ -15,7 +15,7 @@ public record DictCategoryEditDTO(
     /** 分组名称 */
     @NotBlank @Size(max=100) String dictCategoryName,
     /** 分组稳定编码 */
-    @NotBlank @Pattern(regexp="^[a-z][a-z0-9_]{0,99}$") String dictCategoryCode,
+    @NotBlank @Pattern(regexp="^(?:dc_)?[a-z][a-z0-9_]{0,95}$") String dictCategoryCode,
     /** 同级分组顺序 */
     @NotNull @Min(0) Integer sort,
     /** 分组备注 */

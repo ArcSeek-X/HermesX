@@ -36,8 +36,9 @@ class DictionaryApiIntegrationTest {
         var response=mvc.perform(post("/api/system/dict-"+kind+"/"+op+"-dict-"+kind).with(csrf()).contentType("application/json").content(json.writeValueAsString(body))).andExpect(status().is(status)).andExpect(jsonPath("$.resultCode").exists()).andReturn();
         return json.readTree(response.getResponse().getContentAsString());
     }
-    Map<String,Object> group(long parent,String code) { return new LinkedHashMap<>(Map.of("parentId",parent,"dictCategoryName",code,"dictCategoryCode",code,"sort",0)); }
-    Map<String,Object> type(long parent,String code) { return new LinkedHashMap<>(Map.of("categoryId",parent,"dictTypeName",code,"dictTypeCode",code,"status",1)); }
+    /** 编码统一带业务前缀：分组 dc_、分类 dt_。 */
+    Map<String,Object> group(long parent,String code) { return new LinkedHashMap<>(Map.of("parentId",parent,"dictCategoryName",code,"dictCategoryCode","dc_"+code,"sort",0)); }
+    Map<String,Object> type(long parent,String code) { return new LinkedHashMap<>(Map.of("categoryId",parent,"dictTypeName",code,"dictTypeCode","dt_"+code,"status",1)); }
     Map<String,Object> value(long type,String code,boolean def) { return new LinkedHashMap<>(Map.of("dictTypeId",type,"dictLabel",code,"dictValue",code,"sort",0,"status",1,"dictTag","primary","isDefault",def)); }
     long add(String kind,Map<String,Object> data) throws Exception { return postCall(kind,"add",data,201).path("resultData").path("id").asLong(); }
     @Test void treeMoveCycleAndDeletionProtection() throws Exception {
@@ -57,10 +58,10 @@ class DictionaryApiIntegrationTest {
         postCall("data","add",value(t,"001",true),409);
         assertThat(jdbc.queryForObject("SELECT id FROM hrs_system_dict_data WHERE is_default=1",Long.class)).isEqualTo(second);
         var disabled=value(t,"002",false);disabled.put("id",second);disabled.put("status",0);postCall("data","edit",disabled,200);
-        mvc.perform(get("/api/system/dict-type/get-dict-options/sample")).andExpect(status().isOk()).andExpect(jsonPath("$.resultData.options.length()").value(1)).andExpect(jsonPath("$.resultData.options[0].dictValue").value("001"));
+        mvc.perform(get("/api/system/dict-type/get-dict-options/dt_sample")).andExpect(status().isOk()).andExpect(jsonPath("$.resultData.options.length()").value(1)).andExpect(jsonPath("$.resultData.options[0].dictValue").value("001"));
         postCall("type","delete",Map.of("id",t),409);
         var off=type(g,"sample");off.put("id",t);off.put("status",0);postCall("type","edit",off,200);
-        mvc.perform(get("/api/system/dict-type/get-dict-options/sample")).andExpect(jsonPath("$.resultData.status").value(0)).andExpect(jsonPath("$.resultData.options.length()").value(0));
+        mvc.perform(get("/api/system/dict-type/get-dict-options/dt_sample")).andExpect(jsonPath("$.resultData.status").value(0)).andExpect(jsonPath("$.resultData.options.length()").value(0));
     }
     @Test void pagingIdentityAndValidation() throws Exception {
         long g=add("category",group(0,"system")),t=add("type",type(g,"sample"));long d=add("data",value(t,"001",false));
@@ -80,7 +81,7 @@ class DictionaryApiIntegrationTest {
         add("type",type(child,"organization_type"));
         add("type",type(child,"organization_nature"));
         add("type",type(other,"research_type"));
-        var query=new LinkedHashMap<String,Object>(Map.of("dictCategoryCode","organization","pageNum",1,"pageSize",1,"filterList",List.of()));
+        var query=new LinkedHashMap<String,Object>(Map.of("dictCategoryCode","dc_organization","pageNum",1,"pageSize",1,"filterList",List.of()));
         var result=postCall("type","list",query,200).path("resultData");
         assertThat(result.path("total").asInt()).isEqualTo(2);
         assertThat(result.path("pages").asInt()).isEqualTo(2);
@@ -89,9 +90,9 @@ class DictionaryApiIntegrationTest {
         long firstId=result.path("list").get(0).path("id").asLong();
         query.put("pageNum",2);
         assertThat(postCall("type","list",query,200).path("resultData").path("list").get(0).path("id").asLong()).isNotEqualTo(firstId);
-        query.put("pageNum",1);query.put("pageSize",20);query.put("dictCategoryCode","system");
+        query.put("pageNum",1);query.put("pageSize",20);query.put("dictCategoryCode","dc_system");
         assertThat(postCall("type","list",query,200).path("resultData").path("total").asInt()).isEqualTo(3);
-        query.put("dictCategoryCode","organization");
+        query.put("dictCategoryCode","dc_organization");
         query.put("filterList",List.of(Map.of("fieldName","dictTypeName","comparison","LIKE","fieldValue","nature")));
         assertThat(postCall("type","list",query,200).path("resultData").path("total").asInt()).isEqualTo(1);
         query.put("filterList",List.of());
@@ -103,15 +104,15 @@ class DictionaryApiIntegrationTest {
         assertThat(postCall("type","list",query,200).path("resultData").path("total").asInt()).isEqualTo(4);
         query.put("dictCategoryCode",null);
         assertThat(postCall("type","list",query,200).path("resultData").path("total").asInt()).isEqualTo(4);
-        query.put("dictCategoryCode","missing_group");
+        query.put("dictCategoryCode","dc_missing_group");
         assertThat(postCall("type","list",query,404).path("resultCode").asText()).isEqualTo("DICT_CATEGORY_NOT_FOUND");
-        query.put("dictCategoryCode","invalid' OR 1=1");postCall("type","list",query,400);
+        query.put("dictCategoryCode","dc_invalid' OR 1=1");postCall("type","list",query,400);
         query.put("dictCategoryCode","");query.put("pageNum",0);postCall("type","list",query,400);
         query.put("pageNum",1);query.put("filterList",List.of(Map.of("fieldName","categoryId","comparison","EQUAL","fieldValue",child)));
         postCall("type","list",query,400);
         long removed=add("category",group(0,"removed_group"));
         postCall("category","delete",Map.of("id",removed),200);
-        postCall("type","list",Map.of("dictCategoryCode","removed_group"),404);
+        postCall("type","list",Map.of("dictCategoryCode","dc_removed_group"),404);
     }
     /** 父节点无直接分类时仍聚合多层后代；分页、筛选与总数保持同一范围。 */
     @Test void parentScopeIncludesAllDescendantsWithoutLeakingSiblingBranches() throws Exception {
@@ -128,9 +129,9 @@ class DictionaryApiIntegrationTest {
         add("type",type(sibling,"account_status"));
         add("type",type(outside,"research_status"));
         jdbc.update("UPDATE hrs_system_dict_type SET status=0 WHERE id=?",disabledType);
-        var query=new LinkedHashMap<String,Object>(Map.of("dictCategoryCode","system_management","pageNum",1,"pageSize",20));
+        var query=new LinkedHashMap<String,Object>(Map.of("dictCategoryCode","dc_system_management","pageNum",1,"pageSize",20));
         assertThat(postCall("type","list",query,200).path("resultData").path("total").asInt()).isEqualTo(5);
-        query.put("dictCategoryCode","organization_hr");query.put("pageSize",2);
+        query.put("dictCategoryCode","dc_organization_hr");query.put("pageSize",2);
         Set<Long> returnedIds=new HashSet<>();
         for(int page=1;page<=2;page++) {
             query.put("pageNum",page);
@@ -146,19 +147,38 @@ class DictionaryApiIntegrationTest {
         var filtered=postCall("type","list",query,200).path("resultData");
         assertThat(filtered.path("total").asInt()).isEqualTo(1);
         assertThat(filtered.path("list").get(0).path("id").asLong()).isEqualTo(leafType);
-        query.remove("filterList");query.put("dictCategoryCode","employment");
+        query.remove("filterList");query.put("dictCategoryCode","dc_employment");
         assertThat(postCall("type","list",query,200).path("resultData").path("total").asInt()).isEqualTo(1);
         jdbc.update("UPDATE hrs_system_dict_type SET delete_flag=1 WHERE id=?",leafType);
-        query.put("dictCategoryCode","organization_hr");
+        query.put("dictCategoryCode","dc_organization_hr");
         assertThat(postCall("type","list",query,200).path("resultData").path("total").asInt()).isEqualTo(3);
         var moved=group(outside,"organization_hr");moved.put("id",branch);postCall("category","edit",moved,200);
-        query.put("dictCategoryCode","system_management");
+        query.put("dictCategoryCode","dc_system_management");
         assertThat(postCall("type","list",query,200).path("resultData").path("total").asInt()).isEqualTo(1);
-        query.put("dictCategoryCode","organization_hr");
+        query.put("dictCategoryCode","dc_organization_hr");
         assertThat(postCall("type","list",query,200).path("resultData").path("total").asInt()).isEqualTo(3);
     }
     @Test void csrfAndUnauthenticatedKeepCommonEnvelope() throws Exception {
         mvc.perform(post("/api/system/dict-category/add-dict-category").contentType("application/json").content("{}")).andExpect(status().isForbidden()).andExpect(jsonPath("$.resultCode").value("CSRF_INVALID"));
         mvc.perform(get("/api/system/dict-category/get-dict-category-tree").with(anonymous())).andExpect(status().isUnauthorized());
+    }
+    /** 编码翻译：无百度密钥时走拼音兜底，返回不带业务前缀的合法编码。 */
+    @Test void translationCodeHasNoPrefixWithoutExternalTranslation() throws Exception {
+        var response=mvc.perform(post("/api/system/dict-code/get-translation-code").with(csrf()).contentType("application/json")
+            .content(json.writeValueAsString(Map.of("kind","type","name","组织性质"))))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.resultCode").value("200")).andReturn();
+        String code=json.readTree(response.getResponse().getContentAsString()).path("resultData").asText();
+        assertThat(code).matches("^[a-z][a-z0-9_]{0,95}$");
+        mvc.perform(post("/api/system/dict-code/get-translation-code").with(csrf()).contentType("application/json")
+            .content(json.writeValueAsString(Map.of("kind","data","name","组织性质")))).andExpect(status().isBadRequest());
+    }
+    /** 写入编码缺少业务前缀时由服务端补齐后再落库。 */
+    @Test void writeCodeWithoutPrefixIsNormalized() throws Exception {
+        var groupData=group(0,"prefix_probe");groupData.put("dictCategoryCode","prefix_probe");
+        long groupId=add("category",groupData);
+        var typeData=type(groupId,"type_probe");typeData.put("dictTypeCode","type_probe");
+        long typeId=add("type",typeData);
+        assertThat(jdbc.queryForObject("SELECT dict_category_code FROM hrs_system_dict_category WHERE id=?",String.class,groupId)).isEqualTo("dc_prefix_probe");
+        assertThat(jdbc.queryForObject("SELECT dict_type_code FROM hrs_system_dict_type WHERE id=?",String.class,typeId)).isEqualTo("dt_type_probe");
     }
 }

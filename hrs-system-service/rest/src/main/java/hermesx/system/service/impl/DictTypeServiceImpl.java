@@ -41,7 +41,7 @@ public class DictTypeServiceImpl implements IDictTypeService {
     @Override public DictTypeVO get(long id) { currentUser.requireAdmin(); return view(find(id)); }
     /** 新增前规范文本，关联与唯一性在事务内完成。 */
     @Override @Transactional public DictTypeVO create(DictTypeWriteDTO input) {
-        String operator=currentUser.requireAdmin(); var data=new DictTypeWriteDTO(input.categoryId(),input.dictTypeName().trim(),input.dictTypeCode().trim(),input.status(),DictionaryRules.remark(input.dictTypeRemark())); validate(0,data);
+        String operator=currentUser.requireAdmin(); var data=new DictTypeWriteDTO(input.categoryId(),input.dictTypeName().trim(),DictionaryRules.withPrefix(DictionaryRules.TYPE_PREFIX,input.dictTypeCode()),input.status(),DictionaryRules.remark(input.dictTypeRemark())); validate(0,data);
         try {
             
             return view(find(mapper.insert(data,operator)));
@@ -49,7 +49,7 @@ public class DictTypeServiceImpl implements IDictTypeService {
     }
     /** 完整更新时禁止更改业务稳定标识，空备注显式写NULL。 */
     @Override @Transactional public DictTypeVO update(long id,DictTypeWriteDTO input) {
-        String operator=currentUser.requireAdmin();var old=find(id);var data=new DictTypeWriteDTO(input.categoryId(),input.dictTypeName().trim(),input.dictTypeCode().trim(),input.status(),DictionaryRules.remark(input.dictTypeRemark()));
+        String operator=currentUser.requireAdmin();var old=find(id);var data=new DictTypeWriteDTO(input.categoryId(),input.dictTypeName().trim(),DictionaryRules.withPrefix(DictionaryRules.TYPE_PREFIX,input.dictTypeCode()),input.status(),DictionaryRules.remark(input.dictTypeRemark()));
         if(!old.dictTypeCode().equals(data.dictTypeCode()))
             throw ManagementException.conflict(SystemResultCodeEnum.DICT_IDENTITY_IMMUTABLE,"编码、键值或所属分类不能修改");
         validate(id,data);

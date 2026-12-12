@@ -7,5 +7,7 @@
     <name>HermesX Common Contracts</name>
     <dependencies>
         <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.12.2</version><scope>test</scope></dependency>
+        <!-- 翻译失败时的本地拼音兜底；仅提供中文字母转写，不做英文翻译。 -->
+        <dependency><groupId>com.github.promeg</groupId><artifactId>tinypinyin</artifactId><version>2.0.3</version></dependency>
     </dependencies>
 </project>
