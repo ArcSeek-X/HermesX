@@ -195,6 +195,8 @@ class _TestEnvExampleWebSettingsCoverageFixture:
     """Active .env.example keys must be registered or explicitly declared."""
     _ENV_EXAMPLE = get_repo_root() / ".env.example"
     _ACTIVE_ENV_ASSIGNMENT_RE = re.compile(r"^([A-Z][A-Z0-9_]*)=")
+    # 根模板同时承载非 Python 服务的键（Vite 开发代理的 HRS_WEB_*），不参与 Python 注册表校验。
+    _NON_PYTHON_ENV_PREFIXES = ("HRS_WEB_",)
 
 
 class _TestUnregisteredConfigKeysDeclaredFixture:

@@ -23,9 +23,18 @@ class TestEnvExampleWebSettingsCoverage(_TestEnvExampleWebSettingsCoverageFixtur
             if match
         }
         registered_keys = set(get_registered_field_keys())
+        # 非 Python 服务的键（如 Vite 开发代理 HRS_WEB_*）不属于本注册表。
+        non_python_keys = {
+            key for key in active_keys if key.startswith(self._NON_PYTHON_ENV_PREFIXES)
+        }
 
         self.assertEqual(
-            sorted(active_keys - registered_keys - WEB_SETTINGS_UNREGISTERED_KEYS),
+            sorted(
+                active_keys
+                - non_python_keys
+                - registered_keys
+                - WEB_SETTINGS_UNREGISTERED_KEYS
+            ),
             [],
         )
 
