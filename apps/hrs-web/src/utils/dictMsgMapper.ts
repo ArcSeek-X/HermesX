@@ -7,19 +7,14 @@ import { DictionaryApiError } from "@/api/system/dictionary";
 import type { UiTextKey } from "@/i18n/uiText";
 /** 只维护本页面实际处理的错误，其余错误使用安全通用提示。 */
 const DICT_ERROR_KEYS: Record<string, UiTextKey> = {
-  DICT_CATEGORY_EXISTS: "dictManagement.error.duplicate",
   DICT_TYPE_EXISTS: "dictManagement.error.duplicate",
   DICT_VALUE_EXISTS: "dictManagement.error.duplicate",
-  DICT_CATEGORY_IN_USE: "dictManagement.error.linked",
   DICT_TYPE_HAS_DATA: "dictManagement.error.linked",
   DICT_DATA_IN_USE: "dictManagement.error.linked",
-  DICT_CATEGORY_NOT_FOUND: "dictManagement.error.missing",
   DICT_TYPE_NOT_FOUND: "dictManagement.error.missing",
   DICT_DATA_NOT_FOUND: "dictManagement.error.missing",
   DICT_IDENTITY_IMMUTABLE: "dictManagement.error.immutable",
   INVALID_REQUEST: "dictManagement.error.validation",
-  INVALID_PARENT: "dictManagement.error.validation",
-  TREE_TOO_DEEP: "dictManagement.error.validation",
   UNAUTHENTICATED: "dictManagement.error.authentication",
   FORBIDDEN: "dictManagement.error.authentication",
   CSRF_INVALID: "dictManagement.error.requestCheck",

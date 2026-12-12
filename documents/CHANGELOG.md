@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 组织与字典分组选择器统一通过 `treeOption` 接收外部分组树，省略时由各自的 Hook 查询。字典分组选择器原 `categories` 参数迁移至 `treeOption`。
+- [改进] 组织和字典分组选择器共用基础树选择器，统一表单外观、搜索弹层和树交互。字典分组选择器独立使用时可自行加载候选并重试。
+- [改进] 字典分类表单的「所属分组」改用 `DictCategoryTreeSelect`，支持按名称、编码或拼音搜索，并在可展开的树中单选分组。
+- [改进] 数据字典新增和编辑分组时，「上级分组」使用分组下拉树。在某个节点下新增时固定为该节点，编辑时可改选上级或设为「无上级」，候选排除自身及后代。
 - [改进] 组织选择器组件统一命名为 `OrgTreeSelect`，开发调试示例地址更新为 `/docs/component/orgTreeSelect`。
 - [改进] 用户管理左侧组织树的性质和类型筛选改用 `HrsDictSelect`，支持字典空态提示和失败重试。
 - [改进] 字典选项单查和批查改为返回字符串 `state`，前端直接使用 `ready`、`empty`、`missing` 或 `disabled`。

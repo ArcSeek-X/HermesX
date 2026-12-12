@@ -116,3 +116,33 @@ it('posts group codes beside filterList and clears the scope for all groups', as
     }));
   }
 });
+
+/** 翻译编码按 kind+name 请求，返回不带业务前缀的字符串；空响应视为契约错误。 */
+it("requests a translation code from the name", async () => {
+  vi.mocked(apiClient.request).mockResolvedValueOnce({
+    data: {
+      resultCode: "200",
+      resultMsg: "ok",
+      resultData: "organization_nature",
+    },
+  });
+  await expect(
+    dictionaryApi.draftCodeFn("type", "组织性质"),
+  ).resolves.toBe("organization_nature");
+  expect(apiClient.request).toHaveBeenCalledWith(
+    expect.objectContaining({
+      method: "post",
+      skipCache: true,
+      url: "/api/system/dict-code/get-translation-code",
+      data: { kind: "type", name: "组织性质" },
+    }),
+  );
+  vi.mocked(apiClient.request).mockResolvedValueOnce({
+    data: { resultCode: "200", resultMsg: "ok", resultData: "" },
+  });
+  await expect(
+    dictionaryApi.draftCodeFn("category", "组织档案"),
+  ).rejects.toMatchObject({ resultCode: "INVALID_RESPONSE" });
+});
+
+/** 分组编码属于分类分页的顶层字段；空值和省略均显式发送空编码。 */

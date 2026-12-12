@@ -3,13 +3,13 @@ import { StrictMode } from 'react';
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { dictionaryApi } from '@/api/system/dictionary';
-import { showToast } from '@components';
+import { showToast } from '@components/basic/Toast';
 import { DictCategoryTree } from '../dictCategoryTree';
-import { useDictTree } from '@/hooks/components/useDictTree';
+import { useDictTree } from '../hooks/useDictTree';
 import type { DictRowDef } from '@/types/systemDictionary';
 import type { DictCategoryDef } from '../dictCategoryTree.types';
-vi.mock('@/api/system/dictionary', async importActual => ({...await importActual<object>(),dictionaryApi:{queryCategoriesFn:vi.fn(),queryDetailFn:vi.fn(),submitFormFn:vi.fn(),deleteRowFn:vi.fn()}}));
-vi.mock('@components', async importActual => ({ ...await importActual<object>(), showToast:{danger:vi.fn(),success:vi.fn()} }));
+vi.mock('@/api/system/dictionary', async importActual => ({...await importActual<object>(),dictionaryApi:{queryCategoriesFn:vi.fn(),queryDetailFn:vi.fn(),submitFormFn:vi.fn(),deleteRowFn:vi.fn(),draftCodeFn:vi.fn()}}));
+vi.mock('@components/basic/Toast', async importActual => ({ ...await importActual<object>(), showToast:{danger:vi.fn(),success:vi.fn()} }));
 
 /** 完整分组记录，类型与真实接口一致。 */
 function createCategoryFn(id: number, dictCategoryName: string, children: DictCategoryDef[] = [], parentId = 0): DictCategoryDef {
@@ -75,10 +75,31 @@ it('owns the create dialog, submits once, reloads the tree and emits a committed
   fireEvent.submit(formData);fireEvent.submit(formData);
   await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(dictionaryApi.submitFormFn).toHaveBeenCalledOnce();
-  expect(dictionaryApi.submitFormFn).toHaveBeenCalledWith('category',null,expect.objectContaining({dictCategoryName:'新分组',dictCategoryCode:'new_group',parentId:0}));
+  expect(dictionaryApi.submitFormFn).toHaveBeenCalledWith('category',null,expect.objectContaining({dictCategoryName:'新分组',dictCategoryCode:'dc_new_group',parentId:0}));
   expect(dictionaryApi.queryCategoriesFn).toHaveBeenCalledTimes(2);
   expect(onTreeChangeFn).toHaveBeenLastCalledWith(expect.objectContaining({actionCode:'created',isFreshState:true}));
   expect(await screen.findByRole('row',{name:'新分组'})).toBeInTheDocument();
+});
+
+it('locks the parent to the node whose menu creates the child group', async () => {
+  vi.mocked(dictionaryApi.submitFormFn).mockResolvedValue(createCategoryFn(6, '新下级', [], 2));
+  render(<DictCategoryTree />);
+
+  fireEvent.click(await screen.findByRole('button', { name: '组织人事 · 操作' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: /^新增/ }));
+  const dialog = await screen.findByRole('dialog', { name: '新增分组' });
+  const parent = within(dialog).getByRole('button', { name: '上级分组' });
+  expect(parent).toHaveTextContent('组织人事');
+  expect(parent).toBeDisabled();
+  fireEvent.click(parent);
+  expect(parent).toHaveAttribute('aria-expanded', 'false');
+
+  fireEvent.change(within(dialog).getByRole('textbox', { name: '名称' }), { target: { value: '新下级' } });
+  fireEvent.change(within(dialog).getByRole('textbox', { name: '编码' }), { target: { value: 'new_child' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: '保存' }));
+  await waitFor(() => expect(dictionaryApi.submitFormFn).toHaveBeenCalledExactlyOnceWith(
+    'category', null, expect.objectContaining({ parentId: 2, dictCategoryCode: 'dc_new_child' }),
+  ));
 });
 
 /** 虚拟根操作只新增一级分组，不改变当前筛选，也不把虚拟根当作业务记录编辑。 */
@@ -99,15 +120,19 @@ it('creates a top-level group through the All menu without changing selection', 
   expect(dictSelectedRowData).toHaveAttribute('aria-selected', 'true');
   expect(onCategoryChangeFn).not.toHaveBeenCalled();
   expect(dictionaryApi.queryDetailFn).not.toHaveBeenCalled();
-  fireEvent.change(within(dictDialogData).getByRole('textbox', { name: '名称' }), { target: { value: '业务支持' } });
-  fireEvent.change(within(dictDialogData).getByRole('textbox', { name: '编码' }), { target: { value: 'business_support' } });
+  vi.mocked(dictionaryApi.draftCodeFn).mockResolvedValue('business_support');
+  const dictNameInput = within(dictDialogData).getByRole('textbox', { name: '名称' });
+  fireEvent.change(dictNameInput, { target: { value: '业务支持' } });
+  fireEvent.blur(dictNameInput);
+  await waitFor(() => expect(within(dictDialogData).getByRole('textbox', { name: '编码' })).toHaveValue('business_support'));
+  expect(dictionaryApi.draftCodeFn).toHaveBeenCalledWith('category', '业务支持');
   const dictNewCategoryData = createCategoryFn(6, '业务支持');
   vi.mocked(dictionaryApi.submitFormFn).mockResolvedValue(dictNewCategoryData);
   vi.mocked(dictionaryApi.queryCategoriesFn).mockResolvedValue([...categoriesData, dictNewCategoryData]);
   fireEvent.submit(dictDialogData.querySelector('form')!);
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(dictionaryApi.submitFormFn).toHaveBeenCalledOnce();
-  expect(dictionaryApi.submitFormFn).toHaveBeenCalledWith('category', null, expect.objectContaining({ parentId: 0, dictCategoryName: '业务支持', dictCategoryCode: 'business_support' }));
+  expect(dictionaryApi.submitFormFn).toHaveBeenCalledWith('category', null, expect.objectContaining({ parentId: 0, dictCategoryName: '业务支持', dictCategoryCode: 'dc_business_support' }));
   expect(dictionaryApi.queryCategoriesFn).toHaveBeenCalledTimes(2);
   expect(await screen.findByRole('row', { name: '业务支持' })).toBeInTheDocument();
   expect(onTreeChangeFn).toHaveBeenLastCalledWith(expect.objectContaining({ actionCode: 'created', dictCategoriesData: [...categoriesData, dictNewCategoryData] }));
@@ -134,7 +159,7 @@ it('retains the editor and error after a failed write without pretending to refr
   const {result}=renderHook(()=>useDictTree());
   await waitFor(()=>expect(result.current.isDictFetchingState).toBe(false));
   await act(async()=>result.current.openDictEditorFn());
-  await act(async()=>result.current.submitDictActionFn({dictCategoryName:'x'}));
+  await act(async()=>result.current.submitDictActionFn({ parentId: 0, dictCategoryName: 'x', dictCategoryCode: 'dc_x', sort: 0, dictCategoryRemark: null }));
   expect(result.current.dictEditorData).not.toBeNull();
   expect(result.current.dictActionErrorData).toBeInstanceOf(Error);
   expect(dictionaryApi.queryCategoriesFn).toHaveBeenCalledOnce();
@@ -147,7 +172,7 @@ it('reports refresh failure after commit without retrying the write or clearing 
   await act(async()=>result.current.openDictEditorFn());
   vi.mocked(dictionaryApi.submitFormFn).mockResolvedValue(createCategoryFn(6,'x'));
   vi.mocked(dictionaryApi.queryCategoriesFn).mockRejectedValue(new Error('offline'));
-  await act(async()=>{await Promise.all([result.current.submitDictActionFn({dictCategoryName:'x'}),result.current.submitDictActionFn({dictCategoryName:'x'})]);});
+  await act(async()=>{await Promise.all([result.current.submitDictActionFn({ parentId: 0, dictCategoryName: 'x', dictCategoryCode: 'dc_x', sort: 0, dictCategoryRemark: null }),result.current.submitDictActionFn({ parentId: 0, dictCategoryName: 'x', dictCategoryCode: 'dc_x', sort: 0, dictCategoryRemark: null })]);});
   expect(dictionaryApi.submitFormFn).toHaveBeenCalledOnce();
   expect(result.current.dictEditorData).toBeNull();
   expect(result.current.dictCategoriesData).toEqual(categoriesData);
@@ -194,7 +219,7 @@ it('keeps a committed operation successful when the linked page cannot refresh',
   await waitFor(()=>expect(result.current.isDictFetchingState).toBe(false));
   await act(async()=>result.current.openDictEditorFn());
   vi.mocked(dictionaryApi.submitFormFn).mockResolvedValue(createCategoryFn(6,'x'));
-  await act(async()=>result.current.submitDictActionFn({dictCategoryName:'x'}));
+  await act(async()=>result.current.submitDictActionFn({ parentId: 0, dictCategoryName: 'x', dictCategoryCode: 'dc_x', sort: 0, dictCategoryRemark: null }));
   expect(dictionaryApi.submitFormFn).toHaveBeenCalledOnce();
   expect(result.current.dictEditorData).toBeNull();
   expect(result.current.dictActionErrorData).toBeNull();

@@ -13,7 +13,7 @@ import type {
   DictFormDef,
   DictOptionsDef,
 } from "@/types/systemDictionary";
-import type { DictCategoryDef } from "@/pages/SystemMode/dictManagementPage/components/DictCategoryTree/dictCategoryTree.types";
+import type { DictCategoryDef } from "@components/common/DictCategoryTree/dictCategoryTree.types";
 /** 保留服务端业务码，展示层可映射三语消息。 */
 export class DictionaryApiError extends Error {
   /** 业务码或本地契约码。 */ readonly resultCode: string;
@@ -264,6 +264,16 @@ export const dictionaryApi = {
         "INVALID_RESPONSE",
         "Invalid deletion response",
       );
+  },
+  /** 根据中文名获取不带业务前缀的翻译编码；前缀由调用方拼接，失败不伪造编码。 */
+  async draftCodeFn(dictKindCode: "category" | "type", dictName: string): Promise<string> {
+    const dictCodeData = await queryDictRequestFn("dict-code/get-translation-code", {
+      kind: dictKindCode,
+      name: dictName,
+    });
+    if (typeof dictCodeData !== "string" || dictCodeData.length === 0)
+      throw new DictionaryApiError("INVALID_RESPONSE", "Invalid dict code");
+    return dictCodeData;
   },
   /** 业务选项入口；组织枚举确定前不自动配置或选中。 */
   async queryOptionsFn(dictTypeCode: string): Promise<DictOptionsDef> {

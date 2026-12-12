@@ -5,7 +5,7 @@
 ## 直接使用
 
 ```tsx
-import { DictCategoryTree } from '@/pages/SystemMode/dictManagementPage/components/DictCategoryTree';
+import { DictCategoryTree } from '@/components/common/DictCategoryTree';
 
 <DictCategoryTree />
 ```
@@ -18,13 +18,15 @@ import { DictCategoryTree } from '@/pages/SystemMode/dictManagementPage/componen
 
 | 文件 | 职责 |
 | --- | --- |
-| [pages/SystemMode/dictManagementPage/components/DictCategoryTree/dictCategoryTree.tsx](./dictCategoryTree.tsx) | 组合基础Tree、工具入口、编辑器、详情加载弹窗、删除确认和Toast联动 |
-| [hooks/components/useDictTree.ts](../../../../../hooks/components/useDictTree.ts) | 分组树查询、详情、新增、编辑、删除的唯一生产调用入口；维护请求代次、写入互斥与提交后的刷新 |
+| [components/common/DictCategoryTree/dictCategoryTree.tsx](./dictCategoryTree.tsx) | 组合基础Tree、工具入口、分组编辑器、删除确认和Toast联动 |
+| [hooks/useDictTree.ts](./hooks/useDictTree.ts) | 维护分组查询、详情、写入互斥、选择和刷新通知 |
 | [index.ts](./index.ts) | 统一导出DictCategoryTree及公开类型，其他页面从DictCategoryTree目录导入 |
-| [dictCategoryTree.types.ts](./dictCategoryTree.types.ts) | 对外Props及数据变更事件，组件文件同时导出这些类型 |
-| [dictEditorDialog.tsx](../dictEditorDialog.tsx) | 复用的字典表单，分组模式由树内部控制，分类/字典值模式由管理页控制 |
+| [dictCategoryTree.types.ts](./dictCategoryTree.types.ts) | 分组节点、表单字段、弹窗入参与对外回调类型 |
+| [dictCategoryEditorDialog.tsx](./dictCategoryEditorDialog.tsx) | 分组新增与编辑表单，由树内部控制 |
+| [dictCategoryMessages.ts](./dictCategoryMessages.ts) | 分组业务错误码与组件文案键的映射 |
+| [dictTreeSearch.ts](./dictTreeSearch.ts) | 名称、编码和拼音搜索及结果展开 |
 | [__tests__/dictCategoryTree.test.tsx](./__tests__/dictCategoryTree.test.tsx) | 使用真实组件/Hook验证请求唯一性、默认展开、独立选择、写入和异步边界 |
-| [hooks/useDictManagement.ts](../../../../../hooks/useDictManagement.ts) | 只负责分类/字典值业务及分组快照的消费，不请求或写入分组 |
+| [hooks/useDictManagement.ts](../../../hooks/useDictManagement.ts) | 只负责分类/字典值业务及分组快照的消费，不请求或写入分组 |
 
 ## 对外参数
 
@@ -36,7 +38,7 @@ import { DictCategoryTree } from '@/pages/SystemMode/dictManagementPage/componen
 | size | sm | 沿用基础树的三种尺寸 |
 | className | 无 | 树滚动容器附加样式，宽度和卡片由使用方布局 |
 
-不再接受dictCategoriesData、dictCategoryId、外部增删改回调、外部加载状态或isDictAllVisibleState。每个组件实例拥有自己的数据生命周期，无需引用整个useDictManagement。
+每个组件实例拥有独立的分组请求和写入状态。页面通过公开回调接收选择和树快照。分组文案统一使用 `component.dictCategoryTree.*`，在 [简中](../../../i18n/uiText-zh/component-zh.ts)、[繁中](../../../i18n/uiText-zh-Hant/component-zh-Hant.ts)和[英文](../../../i18n/uiText-en/component-en.ts)的组件字典维护。分类、字典值继续使用各自的页面文案。组件布局使用 Tailwind 工具类，JSX 属性按项目约定排序。
 
 ## 管理页面联动
 
@@ -84,15 +86,15 @@ dictionaryApi请求设置skipCache=true，同时跳过项目apiClient缓存层�
 | 首次加载 | 自动查询一次；空数组时不挂载基础树，首个真实根分组默认展开；多根时同时展开“全部”虚拟根 |
 | React StrictMode或父级回调变化 | 清理尚未发送的初始请求；回调通过ref更新，不因此重复查询 |
 | 查询失败 | Toast反馈，保留上次结果，树顶部提供重试入口，不伪造空树 |
-| 新增分组 | “全部”菜单创建根分组，单根菜单提供新增一级分组；空树入口创建首个分组；真实节点菜单新增下级预填parentId |
-| 编辑 | 先获取最新详情，准备期间显示可取消的加载弹窗；关闭后丢弃迟到响应 |
+| 新增分组 | “全部”菜单创建根分组，单根菜单提供新增一级分组；空树入口创建首个分组；真实节点菜单新增下级时固定上级分组为该节点 |
+| 编辑 | 先获取最新详情，准备期间禁用树交互；详情就绪后打开编辑弹窗，可选择新的上级分组 |
 | 删除 | 内部确认并调用接口；被删除的选中项立即回到全部，查询新树后再次清理失效ID |
 | 写入失败 | 保留表单草稿或确认弹窗，显示错误，不自动重试 |
 | 写入成功 | 等待树及关联刷新，再关闭弹窗；刷新失败提示已保存，不能重放成功写入 |
 | 重复提交 | 同步ref锁覆盖提交、刷新和联动全过程 |
 | 卸载 | 作废查询及详情代次，迟到响应不写入状态、不通知页面 |
-| 展开与选择 | 默认展开首个真实根分组和存在的虚拟根；同结构数据刷新保留手动展开；单根/多根互转时按新结构重新初始化展开，受控选择ID保持不变 |
-| 共享基础设施 | 继续复用dictionaryApi、已有表单字段定义及三语文案，无新接口、Java或数据库变更 |
+| 展开与选择 | 默认展开首个真实根分组和存在的虚拟根；同结构数据刷新保留手动展开；单根/多根互转时按新结构重新初始化展开，当前有效的选中分组保持不变 |
+| 共享基础设施 | 复用 `dictionaryApi` 和基础 UI 控件。分组表单字段、业务错误映射及文案键由组件维护 |
 
 本说明暂无英文对应文档。
 
@@ -113,6 +115,6 @@ POST /api/system/dict-type/list-dict-type返回该分组自身及所有后代分
 
 ## 分组搜索与新增入口
 
-树顶部使用HrsInput即时过滤本次加载的完整分组树，不请求接口、不改变当前选中编码和右侧分类列表。匹配名称、编码的任意包含片段，支持名称拼音全拼、首字母，忽略大小写、声调、拼音空格和全半角。拼音按pinyin-pro词组转写，不保证穷举多音字读法。命中节点保留祖先，命中父分组保留完整后代；搜索结果自动展开，可手动折叠，清空后恢复普通浏览的展开状态。无匹配时显示提示，清除按钮恢复完整树。索引和搜索状态只存React内存，服务端快照和对外通知仍为完整数据。
+树顶部输入即时回显，筛选由 React 延后渲染。清空输入立即恢复完整树。搜索只使用本地快照，保留选中分组和右侧分类列表。匹配名称、编码的任意包含片段，支持名称拼音全拼、首字母，忽略大小写、声调、拼音空格和全半角。拼音按pinyin-pro词组转写，不保证穷举多音字读法。命中节点保留祖先，命中父分组保留完整后代；搜索结果自动展开，可手动折叠，清空后恢复普通浏览的展开状态。无匹配时显示提示，清除按钮恢复完整树。首次进入搜索时为当前快照建立拼音索引，连续输入复用该索引。树节点、菜单回调和选中／展开集合保持稳定时，基础树跳过重复渲染。编辑弹窗缓存上级候选，树快照、编辑对象或语言变化时重新计算。
 
 顶部常驻“新增分组”按钮已移除。多根时使用“全部 → … → 新增分组”；单根时真实根菜单额外提供“新增一级分组”；空树显示“创建首个分组”入口，均提交parentId=0。单根/空树规则保持不增加虚拟根，避免移除工具栏按钮后无法创建一级分组。

@@ -1,12 +1,15 @@
 /**
  * @file dictEditorDialog.tsx
- * @description 三类字典表单，仅编辑可写字段；稳定编码只读，关闭脏草稿需确认。
+ * @description 分类与字典值表单，仅编辑可写字段；稳定编码只读，关闭脏草稿需确认。
  * @author Lensgcx (GaoCangxiong)
  */
-import { dictionaryErrorMessageFn } from "../config/dictMsgMapper";
-import { useState } from "react";
+import { dictionaryErrorMessageFn } from "@/utils/dictMsgMapper";
+import { useRef, useState } from "react";
+import { dictionaryApi } from "@/api/system/dictionary";
 import {
   Modal,
+  ConfirmDialog,
+  DictCategoryTreeSelect,
   HrsButton,
   HrsInput,
   HrsSelect,
@@ -19,11 +22,11 @@ import type {
   DictEditorDef,
   DictFormDef,
 } from "@/types/systemDictionary";
-import type { DictCategoryDef } from "@/pages/SystemMode/dictManagementPage/components/DictCategoryTree/dictCategoryTree.types";
+import type { DictCategoryDef } from "@components/common/DictCategoryTree/dictCategoryTree.types";
 import type { UiTextKey } from "@/i18n/uiText";
 /** 编辑器入参，状态与提交由业务Hook管理。 */
 interface DictEditorProps {
-  /** 初始字段，不包含审计数据。 */ dictEditorData: DictEditorDef;
+  /** 初始字段，不包含审计数据。 */ dictEditorData: DictEditorDef & { kind: "type" | "data" };
   /** 完整候选树。 */ dictCategoriesData: DictCategoryDef[];
   /** 写入期间禁止关闭。 */ isDictWritingState: boolean;
   /** 提交失败保留草稿。 */ dictErrorData: unknown;
@@ -32,45 +35,24 @@ interface DictEditorProps {
 }
 /** 表单字段到固定三语键的映射。 */
 const DICT_LABEL_KEYS: Record<string, UiTextKey> = {
-  parentId: "dictManagement.parent",
   categoryId: "dictManagement.category",
-  dictCategoryName: "dictManagement.name",
   dictTypeName: "dictManagement.name",
   dictLabel: "dictManagement.name",
-  dictCategoryCode: "dictManagement.code",
   dictTypeCode: "dictManagement.code",
   dictValue: "dictManagement.value",
   sort: "dictManagement.sort",
   status: "dictManagement.status",
   isDefault: "dictManagement.default",
   dictTag: "dictManagement.tag",
-  dictCategoryRemark: "dictManagement.remark",
   dictTypeRemark: "dictManagement.remark",
   dictRemark: "dictManagement.remark",
 };
-/** 平铺候选时排除当前分组及其后代。 */
-function queryDictParentsFn(
-  dictCategoriesData: DictCategoryDef[],
-  dictExcludeCode: number | null,
-  dictDepthCode = 0,
-): { value: string; label: string }[] {
-  return dictCategoriesData.flatMap((dictCategoryData) =>
-    dictCategoryData.id === dictExcludeCode
-      ? []
-      : [
-          {
-            value: String(dictCategoryData.id),
-            label: `${"　".repeat(dictDepthCode)}${dictCategoryData.dictCategoryName}`,
-          },
-          ...queryDictParentsFn(
-            dictCategoryData.children,
-            dictExcludeCode,
-            dictDepthCode + 1,
-          ),
-        ],
-  );
+/** 稳定编码缺少业务前缀时补齐，已带前缀时保持原值。 */
+function withCodePrefixFn(prefix: string, value: string): string {
+  const dictTrimmedCode = value.trim();
+  return dictTrimmedCode.startsWith(prefix) ? dictTrimmedCode : `${prefix}${dictTrimmedCode}`;
 }
-/** 渲染原生语义表单及项目控件，不从对话框发起请求。 */
+/** 渲染分类和字典值的可写字段，由管理页提交。 */
 export function DictEditorDialog(dictPropsData: DictEditorProps) {
   const { t } = useUiLanguage();
   const [dictDraftData, setDictDraftFn] = useState(
@@ -79,10 +61,34 @@ export function DictEditorDialog(dictPropsData: DictEditorProps) {
   const [isDictDiscardingState, setDictDiscardingFn] = useState(false);
   const dictKindCode = dictPropsData.dictEditorData.kind;
   const isDictEditingState = dictPropsData.dictEditorData.id !== null;
-  const dictOptionsData = queryDictParentsFn(
-    dictPropsData.dictCategoriesData,
-    dictKindCode === "category" ? dictPropsData.dictEditorData.id : null,
-  );
+  /** 用户手改过编码后不再被名称生成覆盖，避免误改自定义编码。 */
+  const isDictCodeTouchedRefData = useRef(false);
+
+  /**
+   * 按名称生成编码：仅新增态且用户未手改编码时生效，失败静默保留用户当前值。
+   * @param dictName - 名称字段输入值
+   */
+  async function generateDictCodeFn(dictName: string) {
+    if (dictKindCode !== "type" || isDictEditingState || isDictCodeTouchedRefData.current) return;
+    const dictNameMsg = dictName.trim();
+    if (!dictNameMsg) return;
+    try {
+      const dictTranslationCode = await dictionaryApi.draftCodeFn("type", dictNameMsg);
+      setDictDraftFn((dictOldData) => ({
+        ...dictOldData,
+        dictTypeCode: withCodePrefixFn("dt_", dictTranslationCode),
+      }));
+    } catch {
+      // 翻译失败不阻塞表单：用户仍可手工填写编码。
+    }
+  }
+  /** 提交前统一补齐稳定编码前缀，不依赖服务端兜底。 */
+  function querySubmitFieldsFn(): DictFormDef {
+    if (dictKindCode !== "type") return dictDraftData;
+    const dictCodeValueData = dictDraftData.dictTypeCode;
+    if (typeof dictCodeValueData !== "string" || !dictCodeValueData.trim()) return dictDraftData;
+    return { ...dictDraftData, dictTypeCode: withCodePrefixFn("dt_", dictCodeValueData) };
+  }
   /** 只在草稿改变时拦截关闭。 */
   function closeDictDraftFn() {
     if (
@@ -95,7 +101,7 @@ export function DictEditorDialog(dictPropsData: DictEditorProps) {
   return (
     <>
       <Modal
-        isOpen
+        isOpen={!isDictDiscardingState}
         onClose={closeDictDraftFn}
         isDismissable={!dictPropsData.isDictWritingState}
         hideCloseButton={dictPropsData.isDictWritingState}
@@ -114,7 +120,7 @@ export function DictEditorDialog(dictPropsData: DictEditorProps) {
             className="space-y-4"
             onSubmit={(dictEventData) => {
               dictEventData.preventDefault();
-              dictPropsData.submitDictFormFn(dictDraftData);
+              dictPropsData.submitDictFormFn(querySubmitFieldsFn());
             }}
           >
             {dictPropsData.dictErrorData != null && (
@@ -140,26 +146,15 @@ export function DictEditorDialog(dictPropsData: DictEditorProps) {
                         ? { status: 0, isDefault: false }
                         : {}),
                     }));
-                  if (
-                    dictFieldCode === "parentId" ||
-                    dictFieldCode === "categoryId"
-                  )
+                  if (dictFieldCode === "categoryId")
                     return (
-                      <HrsSelect
+                      <DictCategoryTreeSelect
                         key={dictFieldCode}
+                        treeOption={dictPropsData.dictCategoriesData}
+                        value={typeof dictFieldValueData === "number" ? dictFieldValueData : null}
                         label={dictLabelMsg}
-                        value={String(dictFieldValueData)}
-                        options={[
-                          ...(dictFieldCode === "parentId"
-                            ? [{ value: "0", label: t("dictManagement.root") }]
-                            : []),
-                          ...dictOptionsData,
-                        ]}
-                        onChange={(dictValueCode) =>
-                          changeDictFieldFn(
-                            dictValueCode ? Number(dictValueCode) : 0,
-                          )
-                        }
+                        isDisabled={dictPropsData.isDictWritingState}
+                        onChange={changeDictFieldFn}
                       />
                     );
                   if (
@@ -222,6 +217,55 @@ export function DictEditorDialog(dictPropsData: DictEditorProps) {
                         }
                       />
                     );
+                  // 编码：新增时按名称自动生成，控件展示固定业务前缀；编辑时严格只读。
+                  if (dictFieldCode === "dictTypeCode") {
+                    const dictPrefixCode = "dt_";
+                    return (
+                      <label
+                        key={dictFieldCode}
+                        className="block space-y-1 text-sm"
+                      >
+                        {dictLabelMsg}
+                        <HrsInput
+                          aria-label={dictLabelMsg}
+                          value={String(dictFieldValueData ?? "").startsWith(
+                            dictPrefixCode,
+                          )
+                            ? String(dictFieldValueData).slice(
+                                dictPrefixCode.length,
+                              )
+                            : String(dictFieldValueData ?? "")}
+                          prefixNode={
+                            <span className="text-xs text-muted-text">
+                              {dictPrefixCode}
+                            </span>
+                          }
+                          placeholder={dictPrefixCode}
+                          required
+                          maxLength={96}
+                          readOnly={isDictEditingState}
+                          pattern="[a-z][a-z0-9_]{0,95}"
+                          onChange={(dictEventData) => {
+                            isDictCodeTouchedRefData.current = true;
+                            changeDictFieldFn(
+                              `${dictPrefixCode}${dictEventData.target.value}`,
+                            );
+                          }}
+                          onBlur={() => {
+                            // 用户手填的值也统一补齐前缀，避免漏写导致提交失败。
+                            if (
+                              !String(dictDraftData[dictFieldCode] ?? "").startsWith(
+                                dictPrefixCode,
+                              )
+                            )
+                              changeDictFieldFn(
+                                `${dictPrefixCode}${dictDraftData[dictFieldCode] ?? ""}`,
+                              );
+                          }}
+                        />
+                      </label>
+                    );
+                  }
                   if (dictFieldCode.endsWith("Remark"))
                     return (
                       <label key={dictFieldCode} className="block text-sm">
@@ -262,6 +306,10 @@ export function DictEditorDialog(dictPropsData: DictEditorProps) {
                         onChange={(dictEventData) =>
                           changeDictFieldFn(dictEventData.target.value)
                         }
+                        onBlur={(dictEventData) => {
+                          if (dictFieldCode === "dictTypeName")
+                            void generateDictCodeFn(dictEventData.target.value);
+                        }}
                       />
                     </label>
                   );
@@ -281,30 +329,26 @@ export function DictEditorDialog(dictPropsData: DictEditorProps) {
           <HrsButton
             type="submit"
             form="dictionary-editor"
+            isDisabled={dictPropsData.isDictWritingState}
             isLoading={dictPropsData.isDictWritingState}
           >
             {t("dictManagement.submit")}
           </HrsButton>
         </Modal.Footer>
       </Modal>
-      {isDictDiscardingState && (
-        <Modal isOpen onClose={() => setDictDiscardingFn(false)}>
-          <Modal.Header>
-            <Modal.Heading>{t("dictManagement.discard")}</Modal.Heading>
-          </Modal.Header>
-          <Modal.Footer>
-            <HrsButton
-              variant="outline"
-              onClick={() => setDictDiscardingFn(false)}
-            >
-              {t("dictManagement.cancel")}
-            </HrsButton>
-            <HrsButton onClick={dictPropsData.closeDictEditorFn}>
-              {t("dictManagement.confirm")}
-            </HrsButton>
-          </Modal.Footer>
-        </Modal>
-      )}
+      <ConfirmDialog
+        isOpen={isDictDiscardingState}
+        title={t("dictManagement.discard")}
+        message={t("dictManagement.discardMessage")}
+        confirmText={t("dictManagement.discardConfirm")}
+        cancelText={t("dictManagement.cancel")}
+        isDanger
+        onConfirm={() => {
+          setDictDiscardingFn(false);
+          dictPropsData.closeDictEditorFn();
+        }}
+        onCancel={() => setDictDiscardingFn(false)}
+      />
     </>
   );
 }

@@ -162,6 +162,11 @@ export const componentEn = {
   'component.taskPanel.statusAria': 'Task status: {status}',
   'component.taskPanel.title': 'Analysis tasks',
 
+  // ---- Dictionary category tree selector (DictCategoryTreeSelect) ----
+  'component.dictCategoryTreeSelect.placeholder': 'Select a group', // 未选择分组时的占位提示
+  'component.dictCategoryTreeSelect.empty': 'No groups available', // 分组树没有可选节点
+  'component.dictCategoryTreeSelect.loadError': 'Could not load dictionary groups. Try again.', // 自行加载分组树失败时的提示
+
   // ---- 数据字典分组树组件 DictCategoryTree component.*（组件部分） ----
   'component.dictCategoryTree.search': 'Search name, code or pinyin',
   'component.dictCategoryTree.clearSearch': 'Clear group search',
@@ -179,8 +184,35 @@ export const componentEn = {
   'component.dictCategoryTree.dropMenu.deleteDescription': 'Make sure this node has no children', // 下拉菜单：删除说明
   'component.dictCategoryTree.actions': 'Actions', // 节点操作菜单可访问名称后缀
   'component.dictCategoryTree.cancel': 'Cancel', // 取消按钮
-  'component.dictCategoryTree.removeConfirm': 'Delete this record? Linked records prevent deletion.', // 删除确认提示
-  'component.dictCategoryTree.error': 'Request failed. Check the service or configuration.', // 请求失败提示
+  'component.dictCategoryTree.removeConfirm': 'Delete this group node? Deletion is rejected when it has child nodes or linked types.', // 删除确认提示
+  'component.dictCategoryTree.delete.error': 'Failed to delete the node. Check the feature configuration or service and try again.', // 删除树节点失败提示
+  'component.dictCategoryTree.delete.error.categoryInUse': 'This group node still has linked types and cannot be deleted.', // 删除树节点：仍有关联分类
+  'component.dictCategoryTree.delete.error.hasChildren': 'This group node has child nodes and cannot be deleted.', // 删除树节点：仍有下级节点
+  'component.dictCategoryTree.editor.create': 'Add Group',
+  'component.dictCategoryTree.editor.edit': 'Edit Group',
+  'component.dictCategoryTree.retry': 'Retry',
+  'component.dictCategoryTree.editor.parent': 'Parent group',
+  'component.dictCategoryTree.editor.root': 'No parent',
+  'component.dictCategoryTree.editor.submit': 'Submit',
+  'component.dictCategoryTree.editor.discard': 'Discard unsaved changes?',
+  'component.dictCategoryTree.editor.discardMessage': 'Closing will discard the content you entered.',
+  'component.dictCategoryTree.editor.discardConfirm': 'Discard',
+  'component.dictCategoryTree.editor.field.name': 'Name',
+  'component.dictCategoryTree.editor.field.code': 'Code',
+  'component.dictCategoryTree.editor.field.sort': 'Order',
+  'component.dictCategoryTree.editor.field.remark': 'Remark',
+  'component.dictCategoryTree.feedback.error': 'Request failed. Check the service or configuration.',
+  'component.dictCategoryTree.feedback.updated': 'Operation succeeded',
+  'component.dictCategoryTree.feedback.refreshFailed': 'Saved, but refresh failed. Query again.',
+  'component.dictCategoryTree.feedback.error.duplicate': 'Code or value already exists.',
+  'component.dictCategoryTree.feedback.error.missing': 'Record not found or deleted.',
+  'component.dictCategoryTree.feedback.error.immutable': 'Codes and values cannot change after creation',
+  'component.dictCategoryTree.feedback.error.validation': 'Request failed. Check the service or configuration.',
+  'component.dictCategoryTree.feedback.error.authentication': 'Request failed. Check the service or configuration.',
+  'component.dictCategoryTree.feedback.error.requestCheck': 'Request failed. Check the service or configuration.',
+  'component.dictCategoryTree.feedback.error.unavailable': 'Request failed. Check the service or configuration.',
+  'component.dictCategoryTree.feedback.error.invalidResponse': 'Request failed. Check the service or configuration.',
+
 
   // ---- Organization tree select (OrgTreeSelect) ----
   'component.orgTreeSelect.search': 'Search organizations', // 弹层搜索框占位符

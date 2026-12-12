@@ -27,5 +27,7 @@ export * from './ParticleBackground';
 export * from './TreeSelect/basicTreeSelect';
 export * from './TreeSelect/OrgTreeSelect';
 export * from './OrgTree';
+export * from './DictCategoryTree';
+export * from './TreeSelect/DictCategoryTreeSelect';
 
 export * from './SearchConditions';

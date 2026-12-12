@@ -100,7 +100,8 @@ flowchart LR
 | AnimCard | components/common/Card/AnimCard | 筛选和树表区域的现有卡片容器，与当前组织页一致 |
 | HrsButton | components/basic/HrsButton | 新增、查询、重置、行内操作、保存及取消；图标按钮有可访问名称 |
 | HrsInput | components/basic/HrsInput | 分类名称/编码筛选，分组/分类名称编码及字典标签/值输入 |
-| HrsSelect | components/basic/HrsSelect | 状态筛选、分类所属分组、分组上级和dictTag选择 |
+| HrsSelect | components/basic/HrsSelect | 状态筛选和 dictTag 选择 |
+| DictCategoryTreeSelect | components/common/TreeSelect/DictCategoryTreeSelect | 分组表单的「上级分组」和分类表单的「所属分组」，支持按名称、编码或拼音搜索实际分组。从真实节点下新增分组时，上级固定为该节点。编辑时可选择「无上级」（提交 `parentId: 0`）或其他合法分组，候选排除当前分组及其子树 |
 | Tree、TreeItemMenu | components/basic/Tree | 页头下方左侧分组树，支持展开、选择、禁用、键盘导航及节点“…”菜单，不分页 |
 | Table：分类与字典值 | components/basic/Table | 右侧筛选下方的分类平铺表，以及抽屉内字典值平铺表 |
 | Pagination | components/basic/Pagination | 由分类/字典值Table内部调用，保留默认统计；不额外手动挂载 |
@@ -117,6 +118,8 @@ flowchart LR
 | lucide-react图标 | 已有依赖，直接按需引入 | 新增、查询、重置、编辑、删除图标；不新增图标库 |
 
 原生form/fieldset/label等元素只提供表单语义，布局使用Tailwind和现有主题token；不额外引入表单库，不新增专属global.scss规则。Tree负责层级选择，Table负责平铺分类和值表，Pagination不增加统计显隐开关；Drawer/Modal复用原有焦点管理。实际API、Hook、页面业务组件仍按第七节分层实现。
+
+`DictCategoryTreeSelect` 和 `OrgTreeSelect` 共用 `components/common/TreeSelect/basicTreeSelect` 的表单外观、弹层和树交互。字典分组 Hook 优先使用调用方通过 `treeOption` 提供的分组快照，传入空数组表示没有候选分组。省略 `treeOption` 时由 Hook 查询分组树，并在弹层内提供失败重试。
 
 <a id="sec-3"></a>
 
@@ -261,7 +264,7 @@ SQLite须用CHECK落实长度、非空白、数值整数及范围、0/1和标签
 
 窄屏仍保持左树右表，不将筛选拆成两行或让树移动到页头侧面；筛选控件区、树表内容按需横向滚动，查询/重置按钮保持可见。页面业务布局采用Tailwind，不修改全局Shell。
 
-分组树使用components/DictCategoryTree/dictCategoryTree.tsx中的DictCategoryTree业务组件，底层复用本仓basic/Tree（HeroUI Pro FileTree）。业务组件及src/hooks/components/useDictTree.ts闭环负责分组请求、加载、字段适配、首根默认展开、选择、节点菜单、管理弹窗及写入后刷新；组件直接引入即可使用。管理页面只接收选择与数据通知，继续负责分类/字典值；分组新增入口位于树内，分组快照用于分类表单候选项，页面不再请求或写入分组。节点默认只展示名称，鼠标移入时出现“…”图标；键盘聚焦和菜单打开时入口保持可见，触屏常显。菜单不改变分组选择，删除仍需业务确认。GET一次返回完整分组树，展开不请求。接口一级有多个节点时，前端增加ID=0的“全部”虚拟根并默认展开，同时默认展开第一个真实根分组；只有一个一级节点时直接展示该节点，空树不增加虚拟节点。更深层分组与其他真实根分组初始折叠；用户仍可手动展开或收起，同结构数据刷新不强制重置手动展开；单根/多根互转时重新初始化展开。原“全部分组”按钮移除，点击“全部”虚拟根清除分组筛选；“全部”节点悬停显示“…”菜单，仅提供“新增分组”，打开现有新增表单，提交parentId=0创建真实一级分组；菜单不改变当前筛选。虚拟节点自身不提供编辑、删除，不进入接口数据或分类选项。顶部常驻“新增分组”按钮移除，多根通过“全部”菜单新增一级分组，单根通过真实根菜单“新增一级分组”，空树通过“创建首个分组”进入；菜单“新增下级”预填所属节点为上级。编辑可调整上级，候选排除自身和后代，最多16层，祖先关系通过parent_id遍历计算。页头“新增分类”打开表单，必须选择有效分组，可预填当前选中分组；未选中具体分组时不伪造categoryId。
+分组树使用components/DictCategoryTree/dictCategoryTree.tsx中的DictCategoryTree业务组件，底层复用本仓basic/Tree（HeroUI Pro FileTree）。业务组件及src/components/common/DictCategoryTree/hooks/useDictTree.ts闭环负责分组请求、加载、字段适配、首根默认展开、选择、节点菜单、管理弹窗及写入后刷新；组件直接引入即可使用。管理页面只接收选择与数据通知，继续负责分类/字典值；分组新增入口位于树内，分组快照用于分类表单候选项，页面不再请求或写入分组。节点默认只展示名称，鼠标移入时出现“…”图标；键盘聚焦和菜单打开时入口保持可见，触屏常显。菜单不改变分组选择，删除仍需业务确认。GET一次返回完整分组树，展开不请求。接口一级有多个节点时，前端增加ID=0的“全部”虚拟根并默认展开，同时默认展开第一个真实根分组；只有一个一级节点时直接展示该节点，空树不增加虚拟节点。更深层分组与其他真实根分组初始折叠；用户仍可手动展开或收起，同结构数据刷新不强制重置手动展开；单根/多根互转时重新初始化展开。原“全部分组”按钮移除，点击“全部”虚拟根清除分组筛选；“全部”节点悬停显示“…”菜单，仅提供“新增分组”，打开现有新增表单，提交parentId=0创建真实一级分组；菜单不改变当前筛选。虚拟节点自身不提供编辑、删除，不进入接口数据或分类选项。顶部常驻“新增分组”按钮移除，多根通过“全部”菜单新增一级分组，单根通过真实根菜单“新增一级分组”，空树通过“创建首个分组”进入；菜单“新增下级”预填所属节点为上级。编辑可调整上级，候选排除自身和后代，最多16层，祖先关系通过parent_id遍历计算。页头“新增分类”打开表单，必须选择有效分组，可预填当前选中分组；未选中具体分组时不伪造categoryId。
 
 默认查询全部分类，顶层dictCategoryCode为空字符串；点击“全部”也清空该编码。选中分组时发送该节点的dictCategoryCode，与filterList同级，查询该分组自身及所有层级后代分组下的分类；父分组自身没有分类时也必须返回后代分类。filterList只承载分类名称、分类编码、状态等筛选，不再追加categoryId。分组名称过滤（如实现）仅作用于树、保留祖先作为展示上下文，不混入分类名称条件。切换分组重置分类页码，重复点击当前节点保持选择与当前分页，不重复通知或查询，不因取消选中而误查全部；只有点击“全部”或当前分组被删除/失效才清空编码。筛选重置保留选中分组；分组修改后刷新树，选中节点已删除则回到全部分组。
 
@@ -324,6 +327,8 @@ TreeItemMenu的触发按钮、下拉容器和普通菜单项同样使用text-xs�
 | 状态 | status | status | 停用数据也展示，便于重新启用 |
 | 操作 | 无 | 当前项 id | 编辑、删除；启停和默认设置合并在编辑表单 |
 
+字典值表的排序、默认、状态和操作列采用固定宽度，名称与键值按 5:4 分配剩余空间，最小宽度分别为 220px 和 170px。空间不足时可横向滚动。
+
 备注及审计信息放编辑弹窗，不额外挤占抽屉表格列。抽屉不提供名称、键值、状态筛选或查询/重置按钮，顶部只保留靠右的“新增字典值”。Hook不维护字典值筛选状态，请求仅发送所属分类的 `dictTypeId EQUAL` 必需条件；用户不能在抽屉内切换项归属。服务端列表接口的过滤契约仍可供其他调用方使用。
 
 打开抽屉才请求该分类的字典值，不预加载全部分类的全部数据。关闭后重新打开、切换分类、翻页或增删改后刷新时获取新数据；重新打开及切换分类回到第一页。请求代次绑定分类 ID，迟到的前一分类结果不得覆盖当前抽屉。分类主表与抽屉分页互相独立。
@@ -338,7 +343,8 @@ TreeItemMenu的触发按钮、下拉容器和普通菜单项同样使用text-xs�
 
 | 表单 | 字段 | 校验与交互 |
 | --- | --- | --- |
-| 分类新增 | categoryId、dictTypeName、dictTypeCode、status、dictTypeRemark | 名称和编码必填，默认启用；编码唯一；备注使用 HrsTextArea |
+| 分组新增 | parentId、dictCategoryName、dictCategoryCode、sort、dictCategoryRemark | 名称必填，默认排序 0；编码按名称自动生成 `dc_` 前缀值，可改；备注使用 HrsTextArea |
+| 分类新增 | categoryId、dictTypeName、dictTypeCode、status、dictTypeRemark | 名称必填，默认启用；编码按名称自动生成 `dt_` 前缀值，可改；编码唯一；备注使用 HrsTextArea |
 | 分类编辑 | id + 完整分类字段 | 分类编码只读，服务端发现变更返回冲突，不能只在 UI 禁用 |
 | 字典值新增 | dictTypeId、dictLabel、dictValue、sort、status、dictTag、isDefault、dictRemark | 所属分类只读；标签和值必填，值为字符串；排序默认 0，dictTag 默认 default，isDefault 默认 false |
 | 字典值编辑 | id + 完整字典值字段 | dictTypeId、dictValue 只读并由服务端校验；允许改标签、排序、样式、默认和状态 |
@@ -349,6 +355,8 @@ TreeItemMenu的触发按钮、下拉容器和普通菜单项同样使用text-xs�
 ### 5.2 分组维护与稳定编码
 
 分组是独立目录实体；新增下级、编辑名称/备注/顺序、移动和删除均由分组Service处理。分组删除前检查未删除下级分组及分类，有关联拒绝，不级联删分类或值；分组编码创建后不可变。分类允许调整categoryId，必须指向有效分组，保持归属一致，并保留自身id、dictTypeCode及字典值关联。分组移动通过parent_id遍历检查自身/后代、防环及移动后整棵子树的深度，校验通过后只更新当前分组的parent_id和审计字段，不批量改写后代；事务失败整体回滚；分类新增与分组删除须按同一分组串行，避免关联悬空。
+
+稳定编码由名称生成：表单在名称失焦时请求 `POST /api/system/dict-code/get-translation-code`，服务端优先调用百度翻译开放平台（源语言 auto、目标语言 en），把译文整理为英文驼峰后转成小写下划线；翻译或解析异常时用本地 TinyPinyin 兜底转拼音再整理。接口只返回不带业务前缀的编码主体，如 `organization_profile` / `org_nature`；前端输入框把 `dc_` / `dt_` 作为只读提示、提交时拼成 `dc_organization_profile` / `dt_org_nature`，服务端写入前再校验一次，缺少前缀时自动补齐。写入 DTO 允许带或不带前缀，规范化后统一按 `^(?:dc|dt)_[a-z][a-z0-9_]{0,95}$` 落库。用户手改过编码后，名称再变化不覆盖其输入；编辑态编码整体只读，提交时保持原值。百度 appid/secret 走配置项，未配置或调用失败只降级为拼音，不阻塞表单保存。
 
 ### 5.3 稳定编码与逻辑删除
 
@@ -424,6 +432,8 @@ UI 将字典值设为停用时同步把 isDefault 设为 false；服务端拒绝
 | 编辑字典值，含启停/默认 | POST | `/api/system/dict-data/edit-dict-data` | PUT `/api/system/dict/data/{id}` |
 | 删除字典值 | POST | `/api/system/dict-data/delete-dict-data` | DELETE `/api/system/dict/data/{id}` |
 | 业务选项查询 | GET | `/api/system/dict-type/get-dict-options/{dictTypeCode}` | GET `/api/system/dict/options/{dictType}` |
+| 批量业务选项查询 | POST | `/api/system/dict-type/get-dict-options-batch` | 请求体 `dictCodes` 为分类编码数组，响应 `resultData` 为选项组数组 |
+| 翻译编码 | POST | `/api/system/dict-code/get-translation-code` | 参考工程无对应接口 |
 
 不新增 CSRF 接口，复用已有 GET `/api/system/users/csrf`，由本机开发代理按既有规则调用；正式认证仍另行建设。上述16个路径已在代码注册；不保留参考工程路径作为兼容入口。
 
@@ -489,7 +499,7 @@ UI 将字典值设为停用时同步把 isDefault 设为 false；服务端拒绝
 | edit-dict-category | id + 上述全部字段；dictCategoryCode必须与原值相同 |
 | delete-dict-category | id |
 
-根parentId=0，sort默认0；空备注传NULL。分组详情/删除/编辑中的id只表示分组主键。分组没有status，不得向其表单或响应额外加入启停。新增分组编码重复409/DICT_CATEGORY_EXISTS，不存在404/DICT_CATEGORY_NOT_FOUND；下级分组或分类存在时409/DICT_CATEGORY_IN_USE。移动防环复用已有INVALID_PARENT，深度限制复用已有TREE_TOO_DEEP；不再设置祖先路径长度限制。
+根parentId=0，sort默认0；空备注传NULL。分组详情/删除/编辑中的id只表示分组主键。分组没有status，不得向其表单或响应额外加入启停。新增分组编码重复409/DICT_CATEGORY_EXISTS，不存在404/DICT_CATEGORY_NOT_FOUND；下级分组存在时409/DICT_CATEGORY_HAS_CHILDREN，关联分类存在时409/DICT_CATEGORY_IN_USE。移动防环复用已有INVALID_PARENT，深度限制复用已有TREE_TOO_DEEP；不再设置祖先路径长度限制。
 
 分类与字典值的写入字段如下：
 
@@ -530,6 +540,18 @@ UI 将字典值设为停用时同步把 isDefault 设为 false；服务端拒绝
 ```
 
 编辑在对应请求基础上增加 id；删除请求统一为 `{"id": 11}`。分类删除的 id 不能误用项 id，项请求中的 dictTypeId 不能代替本项 id。
+
+分组与分类编码必须是 `dc_` / `dt_` 前缀加小写主体；写入 DTO 允许带或不带前缀，服务端写入前补齐缺失前缀后按 `^(?:dc|dt)_[a-z][a-z0-9_]{0,95}$` 校验。编辑请求沿用原编码，不因只读控件而跳过校验。翻译编码接口请求如下：
+
+```json
+{ "kind": "type", "name": "组织性质" }
+```
+
+```json
+{ "resultCode": "200", "resultMsg": "操作成功。", "resultData": "organization_nature" }
+```
+
+kind 只接受 category/type；name 最长 100 字符。接口只返回不带业务前缀的编码主体，前端提交时拼接 `dc_` / `dt_`，服务端再做一次兜底校验。翻译服务不可用时返回拼音兜底结果而不是报错，最终编码由用户确认或手工修改后随写入请求提交。
 
 ### 6.5 响应示例
 
@@ -598,7 +620,8 @@ UI 将字典值设为停用时同步把 isDefault 设为 false；服务端拒绝
 | 401 / 403 | common `UNAUTHENTICATED`、`FORBIDDEN`、`CSRF_INVALID` | 沿用现有身份及请求校验 |
 | 404 | `DICT_CATEGORY_NOT_FOUND` | 分组不存在或已删除 |
 | 409 | `DICT_CATEGORY_EXISTS` | 分组编码已存在 |
-| 409 | `DICT_CATEGORY_IN_USE` | 分组仍有下级分组或分类 |
+| 409 | `DICT_CATEGORY_HAS_CHILDREN` | 分组仍有下级分组 |
+| 409 | `DICT_CATEGORY_IN_USE` | 分组仍有关联分类 |
 | 404 | `DICT_TYPE_NOT_FOUND` / `DICT_DATA_NOT_FOUND` | 分类 / 值不存在或已删除 |
 | 409 | `DICT_TYPE_EXISTS` | 分类编码已存在，包括保留的已删除编码 |
 | 409 | `DICT_VALUE_EXISTS` | 分类内键值已存在，包括已删除项 |
@@ -616,7 +639,7 @@ UI 将字典值设为停用时同步把 isDefault 设为 false；服务端拒绝
 
 ### 7.1 目标目录
 
-以下为当前实际实现目录；既有共享能力继续复用。为控制当前模块复杂度，分组、分类及抽屉编排集中在useDictManagement中，树与两份分页分别维护请求代次；未额外创建平行Hook。
+以下为当前实际实现目录；既有共享能力继续复用。分组树通过 `useDictTree` 管理分组请求和独立编辑弹窗，`useDictManagement` 管理分类与字典值分页及其表单。
 
 ```text
 apps/hrs-web/src/
@@ -628,6 +651,15 @@ apps/hrs-web/src/
 │   ├── useDictManagement.ts
 │   ├── useDictOptions.ts
 │   └── __tests__/useDictManagement.test.tsx
+├── components/common/DictCategoryTree/
+│   ├── index.ts
+│   ├── dictCategoryTree.tsx
+│   ├── dictCategoryTree.types.ts
+│   ├── dictCategoryEditorDialog.tsx
+│   ├── dictCategoryMessages.ts
+│   ├── dictTreeSearch.ts
+│   ├── hooks/useDictTree.ts
+│   └── README.md
 ├── pages/SystemMode/dictManagementPage/
 │   ├── dictManagementPage.tsx
 │   ├── config/dictMsgMapper.ts
@@ -650,8 +682,8 @@ apps/hrs-web/src/
 | 层 | 负责 | 不负责 |
 | --- | --- | --- |
 | 页面 | 组合布局，挂载对话框，统一 Toast | 不直接发请求、不拼 SQL、不处理默认项事务 |
-| 业务组件 | 展示数据、维护局部表单草稿、提交事件 | 不 import 管理 API，不各自建立请求状态 |
-| useDictTree（hooks/components） | 分组树唯一请求与写入入口，内部状态、详情、弹窗操作、刷新、通知 | 不处理分类和字典值接口 |
+| 业务组件 | 展示数据、维护表单草稿，新增时按名称请求编码草稿 | 通过专用 Hook 提交分组写入 |
+| useDictTree（DictCategoryTree/hooks） | 分组树唯一请求与写入入口，内部状态、详情、弹窗操作、刷新、通知 | 不处理分类和字典值接口 |
 | useDictManagement | 分类/字典值请求、页码、筛选、写入，消费分组快照生成候选项 | 不请求或写入分组，不管理全局路由或登录 |
 | useDictManagement：字典值部分 | 选中分类、抽屉请求竞争、项表单/删除流程 | 不把分类页码与项页码共用 |
 | useDictOptions | 获取有效选项并适配 HrsSelect 的 value/label | 不从管理列表第一页生成下拉选项 |
@@ -664,10 +696,9 @@ apps/hrs-web/src/
 
 ```mermaid
 flowchart TD
-    P["DictManagementPage"] --> GH["useDictManagement：分组请求"]
-    GH --> GT["GET分组树：完整children"]
-    GT --> GV["左侧分组树"]
-    GV -->|选中ID与dictCategoryCode| H["useDictManagement"]
+    P["DictManagementPage"] --> GV["DictCategoryTree"]
+    GV --> GH["useDictTree：分组查询和写入"]
+    GV -->|选中分组与快照| H["useDictManagement"]
     P --> H
     GH --> A["dictionaryApi：common解包与校验"]
     H --> A
@@ -714,7 +745,8 @@ hrs-system-service/
 │   │   ├── DictTypeDeleteDTO.java
 │   │   ├── DictDataWriteDTO.java
 │   │   ├── DictDataEditDTO.java
-│   │   └── DictDataDeleteDTO.java
+│   │   ├── DictDataDeleteDTO.java
+│   │   └── DictCodeDraftDTO.java            # 翻译编码请求：kind + name
 │   ├── vo/
 │   │   ├── DictCategoryVO.java
 │   │   ├── DictTypeVO.java
@@ -728,15 +760,18 @@ hrs-system-service/
 │   │   ├── controller/
 │   │   │   ├── DictCategoryController.java
 │   │   │   ├── DictTypeController.java
-│   │   │   └── DictDataController.java
+│   │   │   ├── DictDataController.java
+│   │   │   └── DictCodeController.java
 │   │   ├── service/
 │   │   │   ├── IDictCategoryService.java
 │   │   │   ├── IDictTypeService.java
 │   │   │   ├── IDictDataService.java
+│   │   │   ├── IDictCodeService.java
 │   │   │   └── impl/
 │   │   │       ├── DictCategoryServiceImpl.java
 │   │   │       ├── DictTypeServiceImpl.java
-│   │   │       └── DictDataServiceImpl.java
+│   │   │       ├── DictDataServiceImpl.java
+│   │   │       └── DictCodeServiceImpl.java
 │   │   └── dao/
 │   │       ├── DictCategoryMapper.java
 │   │       ├── DictTypeMapper.java
@@ -762,10 +797,13 @@ hrs-system-service/
 | IDictCategoryService / Impl | 分组树读取、编码、防环、移动与分类关联删除保护 |
 | IDictTypeService / Impl | 分类 CRUD、编码稳定性、删除保护及业务 options查询 |
 | IDictDataService / Impl | 分类关联、项 CRUD、值唯一、默认项切换事务、归属继承 |
+| IDictCodeService / Impl | 调 common 的 `ZhToEnTranslation` 取英文驼峰，转小写下划线并加 `dc_`/`dt_` 前缀；不直接读写字典表 |
 | Mapper / XML | 显式 resultMap、参数绑定、条件白名单对应SQL、逻辑删除过滤、计数及分页 |
 | 既有异常/安全层 | 身份、CSRF、结果码和数据库异常映射；不另写字典专用安全链 |
 
 同服务内部业务校验用 Service 或 Mapper 配合事务，不绕 HTTP 调用自己。字典 DAO 只读写 system 独立库，不能连接 Python stock_analysis.db。未来其他服务按接口访问，跨服务 Client 放既定 `service/remote/`；本期无跨服务需求，不预建空 Client 实现。
+
+中英转换能力放在 `hrs-common` 的 `hermesx.common.utils.ZhToEnTranslation`：优先调用百度翻译开放平台（`HRS_SYSTEM_BAIDU_TRANSLATE_APPID` / `HRS_SYSTEM_BAIDU_TRANSLATE_SECRET`，未配置时直接走兜底），失败后用 TinyPinyin 转拼音，最终只输出英文驼峰；`dc_`/`dt_` 前缀与下划线命名留在 system 的 `DictCodeServiceImpl`，common 不感知业务前缀。翻译结果不落库缓存，按名称实时生成。
 
 分组层新增IDictCategoryService负责树读取、编码、防环、移动与删除关联保护；DictCategoryMapper只访问分组表。分类Service新增categoryId存在性/归属校验，分类查询按选中分组筛选，业务options仍按dictTypeCode定位，分组不参与有效性开关。
 
@@ -1056,7 +1094,7 @@ DICT-0～4是本专题批次，不改变工程架构P0/P1/P2定义；本次已�
 
 已在[Tree.tsx](../../../apps/hrs-web/src/components/basic/Tree/Tree.tsx)和[目录出口](../../../apps/hrs-web/src/components/basic/Tree/index.ts)基于完整HeroUI Pro 1.0.1 FileTree重新封装数据驱动Tree，[使用说明](../../../apps/hrs-web/src/components/basic/Tree/README.md)记录递归数组、图标注册、尺寸、checkbox、操作菜单和拖放契约。只引入FileTree专用CSS，未启用整包Pro样式。
 
-字典业务树DictCategoryTree将分组数据适配为TreeNodeDef，原记录通过data保留；内部组合节点菜单，onDictCategoryChangeFn通知调用方同步选择ID与dictCategoryCode；ID用于分类表单归属，编码用于分类列表顶层查询。组件不绑定useDictManagement，数据请求、加载、详情与增删改统一由src/hooks/components/useDictTree.ts负责；仅发布选择变化和数据变更通知，useDictManagement消费只读快照，不再调用分组接口。使用与参数说明见[组件README](../../../apps/hrs-web/src/pages/SystemMode/dictManagementPage/components/DictCategoryTree/README.md)。基础Tree不请求接口、不维护业务分页，不把“全部分组”写成数据库记录。分组树一次获取完整数据，展开不发请求。字典分组继续使用单选行，未开启checkbox或拖放；调整上级仍经编辑接口及服务端校验。基础组件的拖放能力与字典业务持久化是不同边界。
+字典业务树DictCategoryTree将分组数据适配为TreeNodeDef，原记录通过data保留；内部组合节点菜单，onDictCategoryChangeFn通知调用方同步选择ID与dictCategoryCode；ID用于分类表单归属，编码用于分类列表顶层查询。组件不绑定useDictManagement，数据请求、加载、详情与增删改统一由src/components/common/DictCategoryTree/hooks/useDictTree.ts负责；仅发布选择变化和数据变更通知，useDictManagement消费只读快照，不再调用分组接口。使用与参数说明见[组件README](../../../apps/hrs-web/src/components/common/DictCategoryTree/README.md)。基础Tree不请求接口、不维护业务分页，不把“全部分组”写成数据库记录。分组树一次获取完整数据，展开不发请求。字典分组继续使用单选行，未开启checkbox或拖放；调整上级仍经编辑接口及服务端校验。基础组件的拖放能力与字典业务持久化是不同边界。
 
 新增变量、参数、方法遵循[PARAM_NAMING.md](../../../.conventions/common/PARAM_NAMING.md)，注释遵循[CODE_ANNOTATION.md](../../../.conventions/common/CODE_ANNOTATION.md)；原生属性名保留兼容契约，不强制改成业务后缀。基础组件4项交互测试、定向ESLint和前端构建通过；字典业务页面及第六节16个接口现已实现；本机SQL执行和联调记录见11.5。
 

@@ -162,6 +162,11 @@ export const componentZhHant = {
   'component.taskPanel.statusAria': '任務狀態：{status}', // 任務狀態无障碍標簽
   'component.taskPanel.title': '分析任務', // 任務面板標題
 
+  // ---- 字典分組樹選擇器 DictCategoryTreeSelect ----
+  'component.dictCategoryTreeSelect.placeholder': '請選擇分組', // 未选择分组时的占位提示
+  'component.dictCategoryTreeSelect.empty': '暫無可選分組', // 分组树没有可选节点
+  'component.dictCategoryTreeSelect.loadError': '字典分組載入失敗，請重試', // 自行加载分组树失败时的提示
+
   // ---- 数据字典分组树组件 DictCategoryTree component.*（组件部分） ----
   'component.dictCategoryTree.search': '搜尋名稱、編碼或拼音',
   'component.dictCategoryTree.clearSearch': '清除分組搜尋',
@@ -179,8 +184,35 @@ export const componentZhHant = {
   'component.dictCategoryTree.dropMenu.deleteDescription': '請確認該節點下沒有子節點', // 下拉菜单：删除说明
   'component.dictCategoryTree.actions': '操作', // 节点操作菜单可访问名称后缀
   'component.dictCategoryTree.cancel': '取消', // 取消按钮
-  'component.dictCategoryTree.removeConfirm': '確認刪除？存在關聯時會被拒絕。', // 删除确认提示
-  'component.dictCategoryTree.error': '請求失敗，請核對設定或服務後重試。', // 请求失败提示
+  'component.dictCategoryTree.removeConfirm': '確認刪除？「分組節點」存在「下級節點」或存在「關聯分類」時會被拒絕。', // 删除确认提示
+  'component.dictCategoryTree.delete.error': '刪除失敗，請核對功能設定或服務後重試。', // 删除树节点失败提示
+  'component.dictCategoryTree.delete.error.categoryInUse': '分組節點下仍有關聯分類，不能刪除', // 删除树节点：仍有关联分类
+  'component.dictCategoryTree.delete.error.hasChildren': '分組節點存在下級節點，不能刪除', // 删除树节点：仍有下级节点
+  'component.dictCategoryTree.editor.create': '新增分組',
+  'component.dictCategoryTree.editor.edit': '編輯分組',
+  'component.dictCategoryTree.retry': '重試',
+  'component.dictCategoryTree.editor.parent': '上級分組',
+  'component.dictCategoryTree.editor.root': '無上級',
+  'component.dictCategoryTree.editor.submit': '儲存',
+  'component.dictCategoryTree.editor.discard': '放棄未儲存的修改？',
+  'component.dictCategoryTree.editor.discardMessage': '關閉後目前填寫的內容將不會儲存。',
+  'component.dictCategoryTree.editor.discardConfirm': '確認放棄',
+  'component.dictCategoryTree.editor.field.name': '名稱',
+  'component.dictCategoryTree.editor.field.code': '編碼',
+  'component.dictCategoryTree.editor.field.sort': '排序',
+  'component.dictCategoryTree.editor.field.remark': '備註',
+  'component.dictCategoryTree.feedback.error': '請求失敗，請核對設定或服務後重試。',
+  'component.dictCategoryTree.feedback.updated': '操作成功',
+  'component.dictCategoryTree.feedback.refreshFailed': '已儲存，清單重新整理失敗，請重新查詢。',
+  'component.dictCategoryTree.feedback.error.duplicate': '編碼或鍵值已存在',
+  'component.dictCategoryTree.feedback.error.missing': '記錄不存在或已刪除',
+  'component.dictCategoryTree.feedback.error.immutable': '編碼和鍵值建立後不可修改',
+  'component.dictCategoryTree.feedback.error.validation': '請求失敗，請核對設定或服務後重試。',
+  'component.dictCategoryTree.feedback.error.authentication': '請求失敗，請核對設定或服務後重試。',
+  'component.dictCategoryTree.feedback.error.requestCheck': '請求失敗，請核對設定或服務後重試。',
+  'component.dictCategoryTree.feedback.error.unavailable': '請求失敗，請核對設定或服務後重試。',
+  'component.dictCategoryTree.feedback.error.invalidResponse': '請求失敗，請核對設定或服務後重試。',
+
 
   // ---- 組織樹下拉選擇 OrgTreeSelect component.* ----
   'component.orgTreeSelect.search': '搜尋組織名稱', // 弹层搜索框占位符

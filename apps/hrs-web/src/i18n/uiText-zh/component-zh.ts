@@ -8,6 +8,8 @@ export const componentZh = {
   'component.searchConditions.less': '收起',
   'component.searchConditions.query': '查询',
   'component.searchConditions.reset': '重置',
+
+
   // ---- 第 5 类 组件 component ----
   // component.LiveCalendar.*
   'component.LiveCalendar.allDay': '全天', // 日历事件全天标识
@@ -42,6 +44,7 @@ export const componentZh = {
   'component.LiveCalendar.nextMonth': '下月', // List 视图导航：下月
   'component.LiveCalendar.prevMonth': '上月', // List 视图导航：上月
   'component.LiveCalendar.today': '今天', // 月份切换：回到今天
+
   // component.runFlow.*
   'component.runFlow.drawerTitle': '运行流', // 运行流抽屉标题
   'component.runFlow.durationMinutes': '{value} 分钟', // 分钟耗时显示
@@ -169,8 +172,10 @@ export const componentZh = {
 
 
 
-
-
+  // ---- 字典分组树选择器 DictCategoryTreeSelect ----
+  'component.dictCategoryTreeSelect.placeholder': '请选择分组', // 未选择分组时的占位提示
+  'component.dictCategoryTreeSelect.empty': '暂无可选分组', // 分组树没有可选节点
+  'component.dictCategoryTreeSelect.loadError': '字典分组加载失败，请重试', // 自行加载分组树失败时的提示
 
   // ---- 数据字典分组树组件 DictCategoryTree component.*（组件部分） ----
   'component.dictCategoryTree.search': '搜索名称、编码或拼音',
@@ -189,8 +194,35 @@ export const componentZh = {
   'component.dictCategoryTree.dropMenu.deleteDescription': '请确保该节点下没有子节点', // 下拉菜单：删除说明
   'component.dictCategoryTree.actions': '操作', // 节点操作菜单可访问名称后缀
   'component.dictCategoryTree.cancel': '取消', // 取消按钮
-  'component.dictCategoryTree.removeConfirm': '确认删除？存在关联时会被拒绝。', // 删除确认提示
-  'component.dictCategoryTree.error': '请求失败，请核对配置或服务后重试。', // 请求失败提示
+  'component.dictCategoryTree.removeConfirm': '确认删除？“分组节点”存在“下级节点”或存在“关联分类”时会被拒绝。', // 删除确认提示
+  'component.dictCategoryTree.delete.error': '删除失败，请核对功能配置或服务后重试。', // 删除树节点失败提示
+  'component.dictCategoryTree.delete.error.categoryInUse': '分组节点下仍有关联分类，不能删除', // 删除树节点：仍有关联分类
+  'component.dictCategoryTree.delete.error.hasChildren': '分组节点存在下级节点，不能删除', // 删除树节点：仍有下级节点
+  'component.dictCategoryTree.editor.create': '新增分组',
+  'component.dictCategoryTree.editor.edit': '编辑分组',
+  'component.dictCategoryTree.retry': '重试',
+  'component.dictCategoryTree.editor.parent': '上级分组',
+  'component.dictCategoryTree.editor.root': '无上级',
+  'component.dictCategoryTree.editor.submit': '保存',
+  'component.dictCategoryTree.editor.discard': '放弃未保存的修改？',
+  'component.dictCategoryTree.editor.discardMessage': '关闭后当前填写的内容将不会保存。',
+  'component.dictCategoryTree.editor.discardConfirm': '确认放弃',
+  'component.dictCategoryTree.editor.field.name': '名称',
+  'component.dictCategoryTree.editor.field.code': '编码',
+  'component.dictCategoryTree.editor.field.sort': '排序',
+  'component.dictCategoryTree.editor.field.remark': '备注',
+  'component.dictCategoryTree.feedback.error': '请求失败，请核对配置或服务后重试。',
+  'component.dictCategoryTree.feedback.updated': '操作成功',
+  'component.dictCategoryTree.feedback.refreshFailed': '已保存，列表刷新失败，请重新查询。',
+  'component.dictCategoryTree.feedback.error.duplicate': '编码或键值已存在',
+  'component.dictCategoryTree.feedback.error.missing': '记录不存在或已删除',
+  'component.dictCategoryTree.feedback.error.immutable': '编码和键值创建后不可修改',
+  'component.dictCategoryTree.feedback.error.validation': '请求失败，请核对配置或服务后重试。',
+  'component.dictCategoryTree.feedback.error.authentication': '请求失败，请核对配置或服务后重试。',
+  'component.dictCategoryTree.feedback.error.requestCheck': '请求失败，请核对配置或服务后重试。',
+  'component.dictCategoryTree.feedback.error.unavailable': '请求失败，请核对配置或服务后重试。',
+  'component.dictCategoryTree.feedback.error.invalidResponse': '请求失败，请核对配置或服务后重试。',
+
 
   // ---- 组织树下拉选择 OrgTreeSelect component.* ----
   'component.orgTreeSelect.search': '搜索组织名称', // 弹层搜索框占位符

@@ -12,6 +12,24 @@ export interface DictCategoryDef extends DictAuditDef {
   /** 完整子树。 */ children: DictCategoryDef[];
 }
 
+/** 分组表单可写字段。 */
+export type DictCategoryFieldsDef = Pick<DictCategoryDef,
+  'parentId' | 'dictCategoryName' | 'dictCategoryCode' | 'sort' | 'dictCategoryRemark'>;
+
+export interface DictCategoryEditorDef {
+  id: number | null;
+  fields: DictCategoryFieldsDef;
+}
+
+export interface DictCategoryEditorProps {
+  dictEditorData: DictCategoryEditorDef;
+  dictCategoriesData: DictCategoryDef[];
+  dictErrorData: unknown;
+  isDictWritingState: boolean;
+  submitDictFormFn: (dictFieldsData: DictCategoryFieldsDef) => void;
+  closeDictEditorFn: () => void;
+}
+
 /** 加载或分组写入后的只读业务通知；不包含内部操作方法。 */
 export interface DictCategoryTreeChangeDef {
   /** loaded为查询，其他值表示已经提交成功的分组操作。 */

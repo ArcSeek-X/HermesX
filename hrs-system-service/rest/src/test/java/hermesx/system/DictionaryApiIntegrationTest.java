@@ -44,11 +44,16 @@ class DictionaryApiIntegrationTest {
     @Test void treeMoveCycleAndDeletionProtection() throws Exception {
         long root=add("category",group(0,"root")),child=add("category",group(root,"child"));
         var cycle=group(child,"root");cycle.put("id",root);postCall("category","edit",cycle,400);
-        postCall("category","delete",Map.of("id",root),409);
+        assertThat(postCall("category","delete",Map.of("id",root),409).path("resultCode").asText()).isEqualTo("DICT_CATEGORY_HAS_CHILDREN");
         mvc.perform(get("/api/system/dict-category/get-dict-category-tree")).andExpect(status().isOk()).andExpect(jsonPath("$.resultData[0].children[0].id").value(child));
         var moved=group(0,"child");moved.put("id",child);postCall("category","edit",moved,200);
         postCall("category","delete",Map.of("id",root),200);
         postCall("category","add",group(0,"root"),409);
+    }
+    @Test void categoryDeletionRejectsLinkedTypeWithInUseCode() throws Exception {
+        long groupId=add("category",group(0,"linked_group"));
+        add("type",type(groupId,"linked_type"));
+        assertThat(postCall("category","delete",Map.of("id",groupId),409).path("resultCode").asText()).isEqualTo("DICT_CATEGORY_IN_USE");
     }
     @Test void defaultsAreAtomicAndOptionsExcludeDisabled() throws Exception {
         long g=add("category",group(0,"system")),t=add("type",type(g,"sample"));

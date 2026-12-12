@@ -13,13 +13,49 @@ import type {
   DictTypeDef,
   DictFormDef,
 } from "@/types/systemDictionary";
-import type { DictCategoryDef } from "@/pages/SystemMode/dictManagementPage/components/DictCategoryTree/dictCategoryTree.types";
-import type { DictCategoryTreeChangeDef } from "@/pages/SystemMode/dictManagementPage/components/DictCategoryTree/dictCategoryTree.types";
+import type { DictCategoryDef } from "@components/common/DictCategoryTree/dictCategoryTree.types";
+import type { DictCategoryTreeChangeDef } from "@components/common/DictCategoryTree/dictCategoryTree.types";
+
 type DictItemKindCode = "type" | "data";
-import {
-  buildDictFieldsFn,
-  createDictFieldsFn,
-} from "@/pages/SystemMode/dictManagementPage/components/dictFields";
+
+/** 创建分类或字典值的表单草稿。 */
+function createDictFieldsFn(
+  dictKindCode: DictItemKindCode,
+  dictParentIdCode = 0,
+): DictFormDef {
+  if (dictKindCode === "type")
+    return {
+      categoryId: dictParentIdCode,
+      dictTypeName: "",
+      dictTypeCode: "",
+      status: 1,
+      dictTypeRemark: null,
+    };
+  return {
+    dictTypeId: dictParentIdCode,
+    dictLabel: "",
+    dictValue: "",
+    sort: 0,
+    status: 1,
+    dictTag: "default",
+    isDefault: false,
+    dictRemark: null,
+  };
+}
+
+/** 从详情提取可写字段，保留 null、0 和 false。 */
+function buildDictFieldsFn(
+  dictKindCode: DictItemKindCode,
+  dictRowData: DictRowDef,
+): DictFormDef {
+  const dictFieldsData = createDictFieldsFn(dictKindCode);
+  for (const dictFieldCode of Object.keys(dictFieldsData))
+    dictFieldsData[dictFieldCode] = (dictRowData as unknown as DictFormDef)[
+      dictFieldCode
+    ];
+  return dictFieldsData;
+}
+
 /**
  * 生成一份全新的空分页。
  * 每次返回新对象，避免多个列表共享引用；查询失败时不拿它冒充成功结果。
@@ -201,7 +237,7 @@ export function useDictManagement(
 
   /**
    * 打开编辑器：编辑时先拉取详情，新增时按当前层级生成初始字段。
-   * 详情请求以 editor 代次校验，关闭弹窗或切换到另一条后旧详情不再写入。
+   * 详情就绪后才挂载弹窗，避免空表单闪现；关闭或切换后旧详情不再写入。
    */
   const openDictEditorFn = async (
     dictKindCode: DictItemKindCode,
@@ -219,6 +255,8 @@ export function useDictManagement(
         : null;
       // 弹窗已关闭或已切换到另一条时，丢弃旧详情。
       if (dictGenerationCode !== dictGenerationData.current.editor) return;
+      // 详情缺失或请求失败时不打开空弹窗。
+      if (dictRowData && !dictDetailData) return;
       setDictEditorFn({
         kind: dictKindCode,
         id: dictDetailData?.id ?? null,

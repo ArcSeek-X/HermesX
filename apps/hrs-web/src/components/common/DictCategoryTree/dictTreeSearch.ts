@@ -1,10 +1,26 @@
 /**
- * 字典树本地搜索：预建名称/编码/拼音索引，过滤时保留祖先及命中分组的完整子树。
+ * 字典分组树的节点适配与本地搜索，供分组管理树和下拉选择器共用。
  * 仅生成展示数据，不修改接口快照或当前业务选择。
  * @author Lensgcx (GaoCangxiong)
  */
+import type { Key } from 'react-aria-components';
+import type { TreeNodeDef } from '@components/basic/Tree';
 import { pinyin } from 'pinyin-pro';
 import type { DictCategoryDef } from './dictCategoryTree.types';
+
+/**
+ * 将分组记录转为 Tree 节点，附上原记录供节点操作读取。
+ * @param dictCategoriesData - 接口分组快照或搜索后的子树
+ * @returns 保持分组层级的树节点
+ */
+export function queryDictTreeNodesFn(dictCategoriesData: DictCategoryDef[]): TreeNodeDef<DictCategoryDef>[] {
+  return dictCategoriesData.map(dictCategoryData => ({
+    id: dictCategoryData.id,
+    label: dictCategoryData.dictCategoryName,
+    data: dictCategoryData,
+    children: queryDictTreeNodesFn(dictCategoryData.children),
+  }));
+}
 
 /** 忽略大小写、声调、全半角与拼音分隔符，支持包含匹配。 */
 export function normalizeDictSearchFn(dictSearchMsg: string): string {
@@ -37,8 +53,11 @@ export function filterDictCategoriesFn(dictCategoriesData: DictCategoryDef[], di
   });
 }
 
-/** 搜索结果展开所有可展开节点，让深层匹配直接可见。 */
-export function queryDictExpandedIdsFn(dictCategoriesData: DictCategoryDef[]): number[] {
-  return dictCategoriesData.flatMap(dictCategoryData => dictCategoryData.children.length
-    ? [dictCategoryData.id, ...queryDictExpandedIdsFn(dictCategoryData.children)] : []);
+/** 收集搜索结果中可展开的节点。 */
+export function queryDictExpandedIdsFn(dictCategoriesData: DictCategoryDef[], dictExpandedIds: Set<Key>): void {
+  for (const dictCategoryData of dictCategoriesData) {
+    if (!dictCategoryData.children.length) continue;
+    dictExpandedIds.add(dictCategoryData.id);
+    queryDictExpandedIdsFn(dictCategoryData.children, dictExpandedIds);
+  }
 }

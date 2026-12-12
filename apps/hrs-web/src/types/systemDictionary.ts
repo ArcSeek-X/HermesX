@@ -2,7 +2,7 @@
  * 字典页面与 API 共用的数据契约：分类、字典值、编辑上下文及分页筛选。
  * 分组树节点定义在 dictCategoryTree.types.ts，由字典树组件维护。
  */
-import type { DictCategoryDef } from '@/pages/SystemMode/dictManagementPage/components/DictCategoryTree/dictCategoryTree.types';
+import type { DictCategoryDef } from '@components/common/DictCategoryTree/dictCategoryTree.types';
 
 /** 固定标签样式，不依赖字典查询自身。 */
 export type DictTagCode =

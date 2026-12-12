@@ -6,7 +6,8 @@ import hermesx.common.rest.ResultCode;
 public enum SystemResultCodeEnum implements ResultCode {
     DICT_CATEGORY_NOT_FOUND("DICT_CATEGORY_NOT_FOUND","分组不存在或已删除。"),
     DICT_CATEGORY_EXISTS("DICT_CATEGORY_EXISTS","分组编码已存在。"),
-    DICT_CATEGORY_IN_USE("DICT_CATEGORY_IN_USE","分组仍有下级或分类。"),
+    DICT_CATEGORY_IN_USE("DICT_CATEGORY_IN_USE","分组仍有关联分类。"),
+    DICT_CATEGORY_HAS_CHILDREN("DICT_CATEGORY_HAS_CHILDREN","分组仍有下级节点。"),
     DICT_TYPE_NOT_FOUND("DICT_TYPE_NOT_FOUND","分类不存在或已删除。"),
     DICT_DATA_NOT_FOUND("DICT_DATA_NOT_FOUND","字典值不存在或已删除。"),
     DICT_TYPE_EXISTS("DICT_TYPE_EXISTS","分类编码已存在。"),

@@ -71,8 +71,10 @@ public class DictCategoryServiceImpl implements IDictCategoryService {
     /** 只允许删除没有下级和分类的分组。 */
     @Override @Transactional public void delete(long id) {
         String operator=currentUser.requireAdmin();find(id);
-        if(mapper.all().stream().anyMatch(row->row.parentId()==id) || types.all().stream().anyMatch(row->row.categoryId()==id))
-            throw ManagementException.conflict(SystemResultCodeEnum.DICT_CATEGORY_IN_USE,"分组仍有关联数据");
+        if(mapper.all().stream().anyMatch(row->row.parentId()==id))
+            throw ManagementException.conflict(SystemResultCodeEnum.DICT_CATEGORY_HAS_CHILDREN,"分组仍有下级节点");
+        if(types.all().stream().anyMatch(row->row.categoryId()==id))
+            throw ManagementException.conflict(SystemResultCodeEnum.DICT_CATEGORY_IN_USE,"分组仍有关联分类");
         mapper.delete(id,operator);
     }
     /** 先验证完整关系，排序及children都由服务端一次生成。 */

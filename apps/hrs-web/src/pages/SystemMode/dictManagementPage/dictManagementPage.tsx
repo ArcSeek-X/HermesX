@@ -3,7 +3,7 @@
  * @description 字典管理页面：顶部页头，下方左侧分组树、右侧筛选与分类表；字典值使用抽屉管理。
  * @author Lensgcx (GaoCangxiong)
  */
-import { dictionaryErrorMessageFn } from "./config/dictMsgMapper";
+import { dictionaryErrorMessageFn } from "@/utils/dictMsgMapper";
 import { useCallback, useMemo } from "react";
 import { Dot, ListOrdered, Pencil, Trash2 } from "lucide-react";
 import { AppPage } from "@components/layout/AppPage";
@@ -23,7 +23,7 @@ import { useDictManagement } from "@/hooks/useDictManagement";
 import type { DictTypeDef, DictDataDef } from "@/types/systemDictionary";
 import { SearchConditions, type SearchConditionDef } from "@components/common/SearchConditions";
 import { DictEditorDialog } from "./components/dictEditorDialog";
-import { DictCategoryTree } from "./components/DictCategoryTree";
+import { DictCategoryTree } from "@components/common/DictCategoryTree";
 
 /** 页面只组合基础组件；网络及业务状态在Hook中维护。 */
 export default function DictManagementPage() {
@@ -199,8 +199,8 @@ export default function DictManagementPage() {
     {
       key: "dictLabel",
       title: t("dictManagement.name"),
-      minWidth: 160,
-      defaultWidth: "25%",
+      minWidth: 220,
+      defaultWidth: "5fr",
       fixed: "left",
       align: "center",
       render: (dictValueData) => (
@@ -225,7 +225,7 @@ export default function DictManagementPage() {
       key: "dictValue",
       title: t("dictManagement.value"),
       minWidth: 170,
-      defaultWidth: "27%",
+      defaultWidth: "4fr",
       align: "center",
       render: (dictValueData) => (
         <span className="block min-w-0 w-full truncate">
@@ -236,16 +236,16 @@ export default function DictManagementPage() {
     {
       key: "sort",
       title: t("dictManagement.sort"),
-      minWidth: 70,
-      defaultWidth: 70,
+      minWidth: 64,
+      defaultWidth: 64,
       align: "center",
       render: (dictValueData) => dictValueData.sort ?? "—",
     },
     {
       key: "isDefault",
       title: t("dictManagement.default"),
-      minWidth: 80,
-      defaultWidth: 80,
+      minWidth: 76,
+      defaultWidth: 76,
       align: "center",
       render: (dictValueData) =>
         t(dictValueData.isDefault ? "dictManagement.yes" : "dictManagement.no"),
@@ -253,8 +253,8 @@ export default function DictManagementPage() {
     {
       key: "status",
       title: t("dictManagement.status"),
-      minWidth: 100,
-      defaultWidth: "12%",
+      minWidth: 92,
+      defaultWidth: 92,
       align: "center",
       render: (dictValueData) => {
         const isDictValueEnabled = dictValueData.status === 1;
@@ -274,8 +274,8 @@ export default function DictManagementPage() {
       key: "actions",
       title: t("dictManagement.actions"),
       fixed: "right",
-      minWidth: 80,
-      defaultWidth: "12%",
+      minWidth: 88,
+      defaultWidth: 88,
       align: "center",
       render: (dictValueData) => (
         <div className="flex items-center justify-center gap-1">
@@ -313,8 +313,8 @@ export default function DictManagementPage() {
     <AppPage fill className="flex flex-col gap-4">
       {/** 页头：标题、说明与“新增分类”入口。 */}
       <PageHeader
-        title={t("dictManagement.title")}
-        description={t("dictManagement.description")}
+        title={t("layout.nav.dictManagement.title")}
+        description={t("layout.nav.dictManagement.description")}
         rightSlot={
           <div className="flex gap-2">
             <HrsButton
