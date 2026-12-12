@@ -111,6 +111,8 @@ export const navZh = {
   'layout.nav.orgManagement.description': '管理部门与组织层级结构', // 组织管理导航项描述
   'layout.nav.menuManagement.title': '菜单管理', // 系统管理-菜单管理导航项
   'layout.nav.menuManagement.description': '维护系统菜单与页面入口', // 菜单管理导航项描述
+  'layout.nav.dictManagement.title': '数据字典', // 系统管理-数据字典导航项
+  'layout.nav.dictManagement.description': '维护分组、分类与字典值', // 数据字典导航项描述
 
   // 导航菜单（调试开发模式） layout.nav.development.*
   'layout.nav.development.docsCheckbox.title': '复选框', // 复选框组件文档导航项
@@ -123,8 +125,10 @@ export const navZh = {
   'layout.nav.development.docsDrawer.description': 'HrsDrawer 侧滑抽屉组件演示与用法', // 抽屉导航项描述
   'layout.nav.development.docsButton.title': '按钮', // 按钮组件文档导航项
   'layout.nav.development.docsButton.description': 'HrsButton 通用按钮组件演示与用法', // 按钮导航项描述
-  'layout.nav.development.docsSelect.title': '下拉选择', // 下拉选择组件文档导航项
-  'layout.nav.development.docsSelect.description': 'HrsSelect 下拉选择器组件演示与用法', // 下拉选择导航项描述
+  'layout.nav.development.docsSelect.title': '选择器', // 选择器组件文档导航项
+  'layout.nav.development.docsSelect.description': 'HrsSelect 选择器组件演示与用法', // 选择器导航项描述
+  'layout.nav.development.docsDictSelect.title': '字典选择器', // 字典选择器组件文档导航项
+  'layout.nav.development.docsDictSelect.description': 'HrsDictSelect 字典驱动的选择器组件演示与用法', // 字典选择器导航项描述
   'layout.nav.development.docsSeparator.title': '分割线', // 分割线组件文档导航项
   'layout.nav.development.docsSeparator.description': 'Separator 分割线组件演示与用法', // 分割线导航项描述
   'layout.nav.development.docsTree.title': '树形组件',
@@ -155,15 +159,17 @@ export const navZh = {
   'layout.nav.development.docsTextArea.description': 'HrsTextArea 多行文本输入组件演示与用法', // 文本域导航项描述
   'layout.nav.development.docsNumberField.title': '数字输入框', // 数字输入框组件文档导航项
   'layout.nav.development.docsNumberField.description': 'NumberField 数字输入组件演示与用法', // 数字输入框导航项描述
-  'layout.nav.development.docsCountryMarketSelect.title': '国家/市场选择', // 国家/市场选择组件文档导航项
-  'layout.nav.development.docsCountryMarketSelect.description': 'CountryMarketSelect 国家/市场单选与多选下拉组件演示与用法', // 国家市场选择导航项描述
-  'layout.nav.development.docsOrgTreeSelect.title': '组织树多选', // 组织树下拉多选组件文档导航项
-  'layout.nav.development.docsOrgTreeSelect.description': 'OrgTreeSelect 组织树下拉多选组件演示与用法', // 组织树下拉多选导航项描述
+  'layout.nav.development.docsCountryMarketSelect.title': '国家市场选择', // 国家市场选择组件文档导航项
+  'layout.nav.development.docsCountryMarketSelect.description': 'CountryMarketSelect 国家市场单选与多选组件演示与用法', // 国家市场选择导航项描述
+  'layout.nav.development.docsBasicTreeSelect.title': '基础树选择器',
+  'layout.nav.development.docsBasicTreeSelect.description': 'BasicTreeSelect 的受控单选、多选、初始值和节点搜索示例',
+  'layout.nav.development.docsOrgTreeSelect.title': '组织选择器', // 组织选择器组件文档导航项
+  'layout.nav.development.docsOrgTreeSelect.description': 'OrgTreeSelect 组织选择器组件演示与用法', // 组织选择器导航项描述
+  'layout.nav.development.docsDictCategoryTreeSelect.title': '字典分组树选择器', // 字典分组树选择器导航项
+  'layout.nav.development.docsDictCategoryTreeSelect.description': '在多级字典分组中搜索和单选，查看表单提交的分组主键。', // 字典分组树选择器导航项描述
   'layout.nav.development.docsChip.title': '标签芯片', // 标签芯片组件文档导航项
   'layout.nav.development.docsChip.description': 'Chip 圆角胶囊标签组件演示与用法', // 标签芯片导航项描述
   'layout.nav.development.docsEmptyState.title': '空状态', // 空状态组件文档导航项
   'layout.nav.development.docsEmptyState.description': 'EmptyState 空状态组件演示与用法', // 空状态导航项描述
 
-  'layout.nav.dictManagement.title': '数据字典', // 系统管理-数据字典导航项
-  'layout.nav.dictManagement.description': '维护分组、分类与字典值', // 数据字典导航项描述
 } as const;

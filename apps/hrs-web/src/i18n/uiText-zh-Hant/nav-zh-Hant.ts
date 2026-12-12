@@ -17,7 +17,7 @@ export const navZhHant = {
   'layout.nav.chat.title': '問股', // 問股導航項
   'layout.nav.chat.description': '多輪策略問答與歷史會話管理', // 问股导航项描述
   'layout.nav.codeTest.title': '測試', // 測試頁導航項
-  'layout.nav.codeTest.description': '元件展示與聯調測試頁', // 测试导航项描述
+  'layout.nav.codeTest.description': '組件展示與聯調測試頁', // 测试导航项描述
   'layout.nav.index.title': '總覽', // 行情總覽導航項
   'layout.nav.index.description': 'A股、港股、美股、日韓市場行情與核心指標總覽', // 行情總覽導航項描述
   'layout.nav.market.title': '行情', // 行情一級分組導航項
@@ -108,6 +108,8 @@ export const navZhHant = {
   'layout.nav.orgManagement.description': '管理部門與組織層級結構', // 組織管理導航項描述
   'layout.nav.menuManagement.title': '選單管理', // 系統管理-選單管理導航項
   'layout.nav.menuManagement.description': '維護系統選單與頁面入口', // 選單管理導航項描述
+  'layout.nav.dictManagement.title': '資料字典', // 系統管理-資料字典導航項
+  'layout.nav.dictManagement.description': '維護分組、分類與字典值', // 資料字典導航項描述
   'layout.nav.development.docsCheckbox.title': '複選框', // 複選框組件文檔導航項
   'layout.nav.development.docsCheckbox.description': 'HrsCheckbox 勾選框組件演示與用法', // 复选框导航项描述
   'layout.nav.development.docsRadio.title': '單選框', // 單選框組件文檔導航項
@@ -118,13 +120,15 @@ export const navZhHant = {
   'layout.nav.development.docsDrawer.description': 'HrsDrawer 側滑抽屜組件演示與用法', // 抽屉导航项描述
   'layout.nav.development.docsButton.title': '按鈕', // 按鈕組件文檔導航項
   'layout.nav.development.docsButton.description': 'HrsButton 通用按鈕組件演示與用法', // 按钮导航项描述
-  'layout.nav.development.docsSelect.title': '下拉選擇', // 下拉選擇組件文檔導航項
-  'layout.nav.development.docsSelect.description': 'HrsSelect 下拉選擇器組件演示與用法', // 下拉选择导航项描述
+  'layout.nav.development.docsSelect.title': '選擇器', // 選擇器組件文檔導航項
+  'layout.nav.development.docsSelect.description': 'HrsSelect 選擇器組件演示與用法', // 選擇器導航項描述
+  'layout.nav.development.docsDictSelect.title': '字典選擇器', // 字典選擇器組件文檔導航項
+  'layout.nav.development.docsDictSelect.description': 'HrsDictSelect 字典驅動的選擇器組件演示與用法', // 字典選擇器導航項描述
   'layout.nav.development.docsSeparator.title': '分隔線', // 分隔線組件文檔導航項
   'layout.nav.development.docsSeparator.description': 'Separator 分隔線組件演示與用法', // 分割线导航项描述
-  'layout.nav.development.docsTree.title': '樹形元件',
+  'layout.nav.development.docsTree.title': '樹形組件',
   'layout.nav.development.docsTree.description': 'Tree 資料驅動樹：選取、操作選單與拖放',
-  'layout.nav.development.docsDropdown.title': '下拉選單', // 下拉選單元件文件導航項
+  'layout.nav.development.docsDropdown.title': '下拉選單', // 下拉選單組件文件導航項
   'layout.nav.development.docsDropdown.description': 'HrsDropdown 資料驅動下拉選單演示與用法', // 下拉選單導航項描述
   'layout.nav.development.docsTable.title': '表格', // 表格組件文檔導航項
   'layout.nav.development.docsTable.description': 'Table 通用資料表格組件演示與用法', // 表格导航项描述
@@ -150,14 +154,16 @@ export const navZhHant = {
   'layout.nav.development.docsTextArea.description': 'HrsTextArea 多行文本輸入組件演示與用法', // 文本域導航項描述
   'layout.nav.development.docsNumberField.title': '數字輸入框', // 數字輸入框組件文檔導航項
   'layout.nav.development.docsNumberField.description': 'NumberField 數字輸入組件演示與用法', // 數字輸入框導航項描述
-  'layout.nav.development.docsCountryMarketSelect.title': '國家/市場選擇', // 國家/市場選擇組件文檔導航項
-  'layout.nav.development.docsCountryMarketSelect.description': 'CountryMarketSelect 國家/市場單選與多選下拉組件演示與用法', // 國家市場選擇導航項描述
-  'layout.nav.development.docsOrgTreeSelect.title': '組織樹多選', // 組織樹下拉多選組件文檔導航項
-  'layout.nav.development.docsOrgTreeSelect.description': 'OrgTreeSelect 組織樹下拉多選組件演示與用法', // 組織樹下拉多選導航項描述
+  'layout.nav.development.docsCountryMarketSelect.title': '國家市場選擇', // 國家市場選擇組件文檔導航項
+  'layout.nav.development.docsCountryMarketSelect.description': 'CountryMarketSelect 國家市場單選與多選組件演示與用法', // 國家市場選擇導航項描述
+  'layout.nav.development.docsBasicTreeSelect.title': '基礎樹選擇器',
+  'layout.nav.development.docsBasicTreeSelect.description': 'BasicTreeSelect 的受控單選、多選、初始值及節點搜尋範例',
+  'layout.nav.development.docsOrgTreeSelect.title': '組織選擇器', // 組織選擇器組件文檔導航項
+  'layout.nav.development.docsOrgTreeSelect.description': 'OrgTreeSelect 組織選擇器組件演示與用法', // 組織選擇器導航項描述
+  'layout.nav.development.docsDictCategoryTreeSelect.title': '字典分組樹選擇器', // 字典分组树选择器导航项
+  'layout.nav.development.docsDictCategoryTreeSelect.description': '在多層字典分組中搜尋及單選，查看表單提交的分組主鍵。', // 字典分组树选择器导航项描述
   'layout.nav.development.docsChip.title': '標籤芯片', // 標籤芯片組件文檔導航項
   'layout.nav.development.docsChip.description': 'Chip 圓角膠囊標籤組件演示與用法', // 標籤芯片導航項描述
   'layout.nav.development.docsEmptyState.title': '空狀態', // 空狀態組件文檔導航項
   'layout.nav.development.docsEmptyState.description': 'EmptyState 空狀態組件演示與用法', // 空狀態導航項描述
-  'layout.nav.dictManagement.title': '資料字典', // 系統管理-資料字典導航項
-  'layout.nav.dictManagement.description': '維護分組、分類與字典值', // 資料字典導航項描述
 } as const;

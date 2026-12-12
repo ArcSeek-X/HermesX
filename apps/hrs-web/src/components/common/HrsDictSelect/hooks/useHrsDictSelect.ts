@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Key } from '@heroui/react';
 import type { HrsSelectProps } from '@components/basic/HrsSelect';
-import { useDictOptions } from '@/hooks/useDictOptions';
+import { useDictOptions } from '@/hooks/common/useDictOptions';
 
 const STATUS_MESSAGES = {
   loading: 'common.loading',

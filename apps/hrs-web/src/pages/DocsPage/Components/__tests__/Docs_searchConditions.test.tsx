@@ -13,8 +13,8 @@ const countryOptions = vi.hoisted(() => [
   { countryMarketId: 'DE', countryMarketName: '德国' },
 ].map(country => ({ ...country, currency: '', currencyName: '', flagUri: `/flags/${country.countryMarketId}.svg` })));
 
-vi.mock('@/hooks/useSystemCountries', () => ({
-  useSystemCountries: () => ({ countryOptions, countriesDegraded: false, countriesError: null, isFetchingCountries: false }),
+vi.mock('@/hooks/common/useDictCountries', () => ({
+  useDictCountries: () => ({ countryOptions, countriesDegraded: false, countriesError: null, isFetchingCountries: false }),
 }));
 
 vi.mock('@/hooks/useStockIndex', () => {

@@ -1,9 +1,9 @@
 /**
- * HrsSelect 组件文档演示页：基础单选、分组选项、多选折叠、尺寸档位与校验态。
+ * HrsSelect 组件文档演示页：基础单选、分组选项、多选折叠、尺寸档位、校验态与空态自定义内容。
  */
 
 import React, { useState } from 'react';
-import { HrsSelect, type HrsSelectDataSourceDef, type HrsSelectSize } from '@components';
+import { HrsButton, HrsSelect, type HrsSelectDataSourceDef, type HrsSelectSize } from '@components';
 import { AppPage } from '@components/layout/AppPage';
 import { useUiLanguage } from '../../../contexts/UiLanguageContext';
 import { DocsSection } from '../DocsSection';
@@ -48,8 +48,18 @@ const MULTI_OPTIONS: HrsSelectDataSourceDef = [
 /** 尺寸档位（示例四展示） */
 const SELECT_SIZES: HrsSelectSize[] = ['xs', 'sm', 'md', 'lg'];
 
+/** 空态模拟阶段（示例七）：覆盖无候选时的全部状态分支 */
+type EmptyStage = 'loading' | 'error' | 'empty';
+
+/** 各阶段的假数据文案，模拟字典 / 接口返回 */
+const EMPTY_STAGE_TEXT: Record<EmptyStage, string> = {
+  loading: '正在加载',
+  error: '选项加载失败',
+  empty: '暂无可用选项',
+};
+
 /**
- * 下拉选择组件文档演示页。
+ * 选择器组件文档演示页。
  *
  * HrsSelect 基于 HeroUI v3 Select 声明式封装：统一通过 options 入参驱动
  * （扁平项与分组项由数据结构动态解析），value / onChange 遵循 HeroUI 规格。
@@ -68,6 +78,8 @@ export const DocsSelectPage: React.FC = () => {
   const [sizeValue, setSizeValue] = useState<string | null>(null);
   // 示例五：必填校验（未选择时 isInvalid + errorMessage）
   const [requiredMarket, setRequiredMarket] = useState<string | null>(null);
+  // 示例七：空态内容演示（options 恒为空，按阶段切换弹层内容）
+  const [emptyStage, setEmptyStage] = useState<EmptyStage>('loading');
 
   return (
     <AppPage>
@@ -75,7 +87,7 @@ export const DocsSelectPage: React.FC = () => {
         <header className="flex flex-col gap-1">
           <h1 className="text-lg font-semibold text-primary-text">{t('layout.nav.development.docsSelect.title')}</h1>
           <p className="text-xs text-muted">
-            基于 HeroUI v3 Select 声明式封装的下拉选择器（HrsSelect）。统一 options 数据入口（扁平 / 分组动态解析），
+            基于 HeroUI v3 Select 声明式封装的选择器（HrsSelect）。统一 options 数据入口（扁平 / 分组动态解析），
             支持单选 / 多选、四档尺寸、选项禁用、label / description / errorMessage 与 renderItem 自定义渲染。
           </p>
         </header>
@@ -203,6 +215,59 @@ export const DocsSelectPage: React.FC = () => {
                 )}
                 defaultValue="a"
               />
+            </div>
+          </div>
+        </DocsSection>
+
+        {/* 7. 空态自定义内容 */}
+        <DocsSection
+          title="示例七：空态内容（emptyContent）"
+          description="options 为空时不传 emptyContent 则以禁用项展示 placeholder；传入后弹层内容完全由调用方决定，可承载加载中、加载失败与重试。"
+        >
+          <div className="flex flex-wrap items-start gap-6">
+            <div className="flex w-64 flex-col gap-2">
+              <span className="text-xs text-muted">默认空态（不传 emptyContent）</span>
+              <HrsSelect label="市场" placeholder="请选择市场" options={[]} />
+            </div>
+            <div className="flex w-100 flex-col gap-2">
+              <span className="text-xs text-muted">自定义空态（当前：{EMPTY_STAGE_TEXT[emptyStage]}）</span>
+              <HrsSelect
+                label="市场"
+                placeholder="请选择市场"
+                options={[]}
+                emptyContent={(
+                  <span className="flex flex-col items-start gap-1 text-left">
+                    <span className="px-1.5" role="status">{EMPTY_STAGE_TEXT[emptyStage]}</span>
+                    {emptyStage === 'error' && (
+                      <HrsButton
+                        className="text-primary underline"
+                        type="button"
+                        size="xxs"
+                        variant="ghost"
+                        onClick={() => setEmptyStage('loading')}
+                      >
+                        请点击重试
+                      </HrsButton>
+                    )}
+                  </span>
+                )}
+              />
+              {/* 宽度随内容横向撑开，避免 w-64 容器把一行内容压成折行 */}
+              <div className="flex items-center gap-2 mt-3">
+                <span className="shrink-0 text-xs text-foreground-soft">点击切换状态：</span>
+                {(Object.keys(EMPTY_STAGE_TEXT) as EmptyStage[]).map((stage) => (
+                  <HrsButton
+                    key={stage}
+                    className="shrink-0 whitespace-nowrap"
+                    type="button"
+                    size="xxs"
+                    variant={emptyStage === stage ? 'primary' : 'ghost'}
+                    onClick={() => setEmptyStage(stage)}
+                  >
+                    {EMPTY_STAGE_TEXT[stage]}
+                  </HrsButton>
+                ))}
+              </div>
             </div>
           </div>
         </DocsSection>

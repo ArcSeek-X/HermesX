@@ -7,6 +7,7 @@ import { useRef, useState } from 'react';
 import type { Selection } from 'react-aria-components';
 import { AppPage } from '@components/layout/AppPage';
 import { HrsButton, Tree, type TreeNodeDef, type TreeMenuSectionDef } from '@components';
+import { useUiLanguage } from '../../../contexts/UiLanguageContext';
 import { DocsSection } from '../DocsSection';
 
 /** 初始示例数据；节点id独立于名称，编辑名称不会破坏选择或展开。 */
@@ -61,6 +62,7 @@ function updateTreeExampleFn(treeNodesData: TreeNodeDef[], treeIdCode: string | 
 
 /** 可直接操作的示例页；数据改变、选择和最近动作均在页面中可见。 */
 export default function DocsTreePage() {
+  const { t } = useUiLanguage();
   const [treeDemoNodesData, setTreeDemoNodesFn] = useState(treeExampleNodesData);
   const [treeSelectedIdsData, setTreeSelectedIdsFn] = useState<Selection>(new Set(['org-record']));
   const [treeSingleIdsData, setTreeSingleIdsFn] = useState<Selection>(new Set(['accounts']));
@@ -108,7 +110,7 @@ export default function DocsTreePage() {
     <AppPage>
       <div className="flex flex-col gap-6">
         <header>
-          <h1 className="text-lg font-semibold text-primary-text">Tree 树形组件</h1>
+          <h1 className="text-lg font-semibold text-primary-text">{t('layout.nav.development.docsTree.title')}</h1>
           <p className="mt-1 text-xs text-secondary-text">基于 HeroUI Pro FileTree。节点数据采用递归数组，交互状态由页面按需控制。</p>
         </header>
         <DocsSection title="嵌套数据、操作菜单、多选与拖放" description="悬停或键盘聚焦节点后打开“…”菜单；选中多项可一起移动。拖放只更新本页，不会写入字典接口。">

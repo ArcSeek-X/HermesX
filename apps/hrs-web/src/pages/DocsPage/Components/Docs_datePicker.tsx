@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { parseDate } from '@internationalized/date';
 import { HrsDatePicker, HrsSelect, JsonViewer, Switch, type HrsDatePickerProps, type HrsDatePickerSize, type HrsSelectDataSourceDef } from '@components';
 import { AppPage } from '@components/layout/AppPage';
+import { useUiLanguage } from '../../../contexts/UiLanguageContext';
 import { DocsSection } from '../DocsSection';
 
 /** 尺寸档位演示列表。 */
@@ -48,6 +49,7 @@ function formatDateOutputFn(dateValueData: string | number | null) {
 }
 
 export default function DocsDatePickerPage() {
+  const { t } = useUiLanguage();
   const [basicValue, setBasicValueFn] = useState<string | null>(null);
   const [sizeValue, setSizeValueFn] = useState<string | null>(null);
   const [labeledValue, setLabeledValueFn] = useState<string | null>('2026-11-30');
@@ -71,7 +73,7 @@ export default function DocsDatePickerPage() {
   return (
     <AppPage className="flex flex-col gap-4">
       <header>
-        <h1 className="text-lg font-semibold">HrsDatePicker 日期选择器</h1>
+        <h1 className="text-lg font-semibold">{t('layout.nav.development.docsDatePicker.title')}</h1>
         <p className="mt-1 text-xs text-foreground-dim">基于 HeroUI DatePicker 组合结构封装，支持四档尺寸、清除、标签描述、日期范围限制、day/hour/minute/second 时间粒度及显示格式/绑定格式分离；此页面不发送接口请求。</p>
       </header>
 

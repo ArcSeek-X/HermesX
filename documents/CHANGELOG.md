@@ -10,13 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 - [改进] 股票搜索框共享索引加载与归一化结果。输入更新后立即撤下旧候选，输入法确认后再搜索，下拉按视口空间调整方向和高度，键盘高亮自动滚入可视区。
-- [新功能] `SearchConditions` 新增 `formType: 'dictSelect'`，可直接按 `dictCode` 渲染 `HrsDictSelect`；单选输出键值（EQUAL），多选输出键值数组（IN），并共享字典状态提示与失败重试。
-- [改进] 字典选项查询复用同编码的在途请求，减少页面和弹窗同时读取同一字典时的重复请求。
+- [文档] 基础树选择器 Demo 新增父子关联的单选与多选、四档尺寸对比及禁用态示例。
+- [文档] 组织选择器 Demo 的父子关联示例并排展示单选与多选，并分别回显提交值。
+- [文档] 在开发调试的「组织选择器」前新增基础树选择器 Demo，展示节点搜索、受控单选、多选与初始值，以及树节点结构和选中结果的 JSON 回显。
 - [改进] 组织与字典分组选择器统一通过 `treeOption` 接收外部分组树，省略时由各自的 Hook 查询。字典分组选择器原 `categories` 参数迁移至 `treeOption`。
 - [改进] 组织和字典分组选择器共用基础树选择器，统一表单外观、搜索弹层和树交互。字典分组选择器独立使用时可自行加载候选并重试。
+- [文档] 在开发调试的「组织选择器」之后新增字典分组树选择器 Demo，展示分组搜索、单选和表单取值。
 - [改进] 字典分类表单的「所属分组」改用 `DictCategoryTreeSelect`，支持按名称、编码或拼音搜索，并在可展开的树中单选分组。
 - [改进] 数据字典新增和编辑分组时，「上级分组」使用分组下拉树。在某个节点下新增时固定为该节点，编辑时可改选上级或设为「无上级」，候选排除自身及后代。
 - [改进] 组织选择器组件统一命名为 `OrgTreeSelect`，开发调试示例地址更新为 `/docs/component/orgTreeSelect`。
+- [改进] 字典选项查询复用同编码的在途请求，减少页面和弹窗同时读取同一字典时的重复请求。
+- [新功能] `SearchConditions` 新增 `formType: 'dictSelect'`，可直接按 `dictCode` 渲染 `HrsDictSelect`；单选输出键值（EQUAL），多选输出键值数组（IN），并共享字典状态提示与失败重试。
 - [改进] 用户管理左侧组织树的性质和类型筛选改用 `HrsDictSelect`，支持字典空态提示和失败重试。
 - [改进] 字典选项单查和批查改为返回字符串 `state`，前端直接使用 `ready`、`empty`、`missing` 或 `disabled`。
 - [改进] 字典选择器文档新增请求失败示例，首次模拟失败，点击重试后请求真实选项。
@@ -47,15 +51,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - [改进] 用户管理页「包含下级」只影响右侧用户列表，不参与组织树请求；树筛选后若原选中组织已被排除，自动回落到「全部组织」，避免右侧继续按左侧不可见的组织过滤。
 - [改进] 用户管理页组织树筛选生效时，在树上方用 `InlineToast`（`variant="accent"`）提示「组织树已筛选 / 仅显示匹配筛选条件的组织」，替代原标题旁的「已筛选」徽标，避免使用者把裁剪后的树当成组织全集。
 - [新功能] `HrsInput` 和 `HrsTextArea` 支持 `description`，统一渲染并关联输入框下方的辅助说明。
-- [新功能] `HrsInput`、`HrsTextArea`、`CountryMarketSelect` 和 `StockSearch` 支持可见 `label`，与 `OrgTreeSelect` 共用表单标签样式。
+- [新功能] `HrsInput`、`HrsTextArea`、`CountryMarketSelect` 和 `StockSearch` 支持可见 `label`，与 `OrgSelectTree` 共用表单标签样式。
 - [改进] `HrsSwitch`、单选组、日期与日期范围选择器、数字框及旧版开关和下拉框统一复用 `HrsSelect` 的表单标签样式。
-- [改进] `OrgTreeSelect` 单选与多选统一显示复选框，`nodeCascade` 默认 `false`，父子独立勾选。设为 `true` 时，勾选父级会级联勾选可用后代，只回传父级 ID。选择回调同时回传 `nodeCascade`，供调用方构造服务端请求。
-- [文档] `OrgTreeSelect` 父子关联示例支持切换勾选模式，并实时展示提交值。
+- [改进] `OrgSelectTree` 单选与多选统一显示复选框，`nodeCascade` 默认 `false`，父子独立勾选。设为 `true` 时，勾选父级会级联勾选可用后代，只回传父级 ID。选择回调同时回传 `nodeCascade`，供调用方构造服务端请求。
+- [文档] `OrgSelectTree` 父子关联示例支持切换勾选模式，并实时展示提交值。
 - [改进] 组织类型按数据流向拆为三层：`OrganizationFormDef`（表单与新增/编辑请求体，13 个可写字段）、`OrganizationDetailDef`（完整记录，追加主键与审计字段、不含 `children`）、`OrganizationTreeItemDef`（树节点，追加递归 `children`）；详情接口不再强制校验并返回 `children`，避免把详情当树节点消费。
-- [改进] `OrgTreeSelect` 的数据与状态下沉到组件内 `hooks/useOrgTreeSelect`，组件只保留视图交互；搜索与展开下放到弹层内部，打字不再重渲染触发器，并新增 `isNodeDisabledFn` 支持按节点禁用（如停用组织不可选）。
-- [修复] `OrgTreeSelect` 的触发器与弹层按钮显式使用 `type="button"`，嵌在表单内时展开弹层或点击重试不再提交表单；并发加载与连点重试复用同一在途请求，避免重复拉取组织树。
-- [改进] 用户管理页解除组织树与 `useUserManagement` 的数据耦合：左侧组织树只发布选择通知，资料弹窗的「所属组织」改用单选 `OrgTreeSelect` 自请求数据，不再依赖页面回传的组织快照。
-- [改进] 组织管理的新增/编辑弹窗「上级组织」改用单选 `OrgTreeSelect`，可按组织名称搜索选择；留空即根组织。编辑时自身及其后代、非同企业节点不可选，由组件内 `isNodeDisabledFn` 在完整组织树上计算；页面打开弹窗不再预取候选树。
+- [改进] `OrgSelectTree` 的数据与状态下沉到组件内 `hooks/useOrgSelectTree`，组件只保留视图交互；搜索与展开下放到弹层内部，打字不再重渲染触发器，并新增 `isNodeDisabledFn` 支持按节点禁用（如停用组织不可选）。
+- [修复] `OrgSelectTree` 的触发器与弹层按钮显式使用 `type="button"`，嵌在表单内时展开弹层或点击重试不再提交表单；并发加载与连点重试复用同一在途请求，避免重复拉取组织树。
+- [改进] 用户管理页解除组织树与 `useUserManagement` 的数据耦合：左侧组织树只发布选择通知，资料弹窗的「所属组织」改用单选 `OrgSelectTree` 自请求数据，不再依赖页面回传的组织快照。
+- [改进] 组织管理的新增/编辑弹窗「上级组织」改用单选 `OrgSelectTree`，可按组织名称搜索选择；留空即根组织。编辑时自身及其后代、非同企业节点不可选，由组件内 `isNodeDisabledFn` 在完整组织树上计算；页面打开弹窗不再预取候选树。
 - [chore] 移除组织管理页的 `utils/organizationTree.ts`：其中四个纯函数均为单一调用方，已内联回 `useOrgManagement`、`OrgTable` 与 `OrgEditorDialog`，同步删除对应单测并把防环规则覆盖移到页面集成测试。
 - [改进] 信号扫描页左栏配置区改为随视口自适应（360–600px）并让卡片内容撑满容器，标签栏、TopN 档位与信号模板按钮（改用 HrsButton）宽度自适应、间距统一为 16px，点击区域更大。
 - [chore] 整理信号扫描页代码：抽出共享配置、按业务语义重命名、精简派生状态，并统一 JSX 属性顺序。

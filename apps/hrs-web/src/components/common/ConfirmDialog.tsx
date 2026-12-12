@@ -79,7 +79,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   const dialog = (
     // 遮罩层：fixed 全屏、半透明黑底 + 背景模糊，点击遮罩触发取消（除非取消被禁用）
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-all"
+      className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-all"
+      style={{ zIndex: 'var(--z-index-overlay, 50)' }}
       onClick={() => {
         if (!cancelDisabled) {
           onCancel();

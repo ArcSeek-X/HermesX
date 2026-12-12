@@ -4,7 +4,7 @@
  * @author Lensgcx (GaoCangxiong)
  */
 import { memo, useDeferredValue, useMemo, useState } from 'react';
-import { useSystemCountries } from '@/hooks/useSystemCountries';
+import { useDictCountries } from '@/hooks/common/useDictCountries';
 import { AppPage } from '@components/layout/AppPage';
 import { PageHeader } from '@components/layout/PageLayout/PageHeader';
 import { HrsCheckbox } from '@components/basic/HrsCheckbox';
@@ -18,7 +18,7 @@ const SearchJsonPreview = memo(JsonViewer);
 
 /** 股票分析报告检索的单个筛选器实例；变化条件和查询条件分别展示，便于理解提交时机。 */
 export default function DocsSearchConditionsPage() {
-  const { countryOptions, countriesDegraded, countriesError, isFetchingCountries } = useSystemCountries();
+  const { countryOptions, countriesDegraded, countriesError, isFetchingCountries } = useDictCountries();
   const searchDemoConditionsData = useMemo(() => buildSearchDemoConditions(countryOptions), [countryOptions]);
   const [searchDraftFiltersData, setSearchDraftFiltersFn] = useState<SearchFilterDef[]>([]);
   const [searchSubmittedFiltersData, setSearchSubmittedFiltersFn] = useState<SearchFilterDef[]>([]);

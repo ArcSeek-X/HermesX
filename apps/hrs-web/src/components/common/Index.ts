@@ -29,6 +29,6 @@ export * from './TreeSelect/OrgTreeSelect';
 export * from './OrgTree';
 export * from './DictCategoryTree';
 export * from './TreeSelect/DictCategoryTreeSelect';
+export * from './HrsDictSelect';
 
 export * from './SearchConditions';
-export * from './HrsDictSelect';

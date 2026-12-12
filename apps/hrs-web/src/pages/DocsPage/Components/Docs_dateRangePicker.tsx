@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { parseDate } from '@internationalized/date';
 import { HrsButton, HrsDateRangePicker, HrsSelect, Switch, type HrsDateRangePickerSize, type HrsDateRangePickerValue, type HrsDateRangePickerProps } from '@components';
 import { AppPage } from '@components/layout/AppPage';
+import { useUiLanguage } from '../../../contexts/UiLanguageContext';
 import { JsonViewer } from '@components';
 import { DocsSection } from '../DocsSection';
 
@@ -43,6 +44,7 @@ function formatRangeOutputFn(rangeValueData: HrsDateRangePickerValue<string | nu
 
 /** Demo 页面：独立维护每组业务值，便于操作和观察组件输出。 */
 export default function DocsDateRangePickerPage() {
+  const { t } = useUiLanguage();
   const [reportRangeData, setReportRangeFn] = useState<HrsDateRangePickerValue | null>(REPORT_DATE_RANGE);
   const [limitedRangeData, setLimitedRangeFn] = useState<HrsDateRangePickerValue | null>(null);
   const [reportTimeRangeData, setReportTimeRangeFn] = useState<HrsDateRangePickerValue<string> | null>(REPORT_TIME_RANGE);
@@ -64,7 +66,7 @@ export default function DocsDateRangePickerPage() {
   return (
     <AppPage className="flex min-w-0 flex-col gap-4">
       <header>
-        <h1 className="text-lg font-semibold">HrsDateRangePicker 日期范围选择器</h1>
+        <h1 className="text-lg font-semibold">{t('layout.nav.development.docsDateRangePicker.title')}</h1>
         <p className="mt-1 text-xs text-foreground-dim">基于 HeroUI DateRangePicker 与 RangeCalendar，沿用单日选择器的尺寸、主色和年份选择样式。</p>
       </header>
 

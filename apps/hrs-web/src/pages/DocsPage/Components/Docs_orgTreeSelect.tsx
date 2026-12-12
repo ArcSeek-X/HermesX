@@ -38,7 +38,7 @@ function flattenOrganizationNodesFn(organizationNodesData: OrganizationTreeItemD
 }
 
 /**
- * 组织树下拉选择组件文档演示页。
+ * 组织选择器组件文档演示页。
  *
  * OrgTreeSelect 自带组织树请求：点击触发器展开弹层，弹层顶部为搜索框，
  * 下方为组织树。selectionMode 切换单选与多选，onChange 回传组织主键数组、节点快照和 nodeCascade。
@@ -55,11 +55,11 @@ export const DocsOrgTreeSelectPage: React.FC = () => {  const { t } = useUiLangu
   const [presetIds, setPresetIds] = useState<number[]>([]);
   const [presetNodes, setPresetNodes] = useState<OrganizationTreeItemDef[]>([]);
   const [linksParentAndChild, setLinksParentAndChild] = useState(false);
-  const [parentChildSelection, setParentChildSelection] = useState<{
+  const [parentChildSelections, setParentChildSelections] = useState<Partial<Record<'single' | 'multiple', {
     nodeCascade: boolean;
     value: number[];
     selectedOrganizations: Pick<OrganizationTreeItemDef, 'organizationId' | 'name'>[];
-  }>({ nodeCascade: false, value: [], selectedOrganizations: [] });
+  }>>>({});
 
   /**
    * 初始值案例需要真实存在的主键：读取组织树后取前三个节点作为初始选中值。
@@ -115,7 +115,7 @@ export const DocsOrgTreeSelectPage: React.FC = () => {  const { t } = useUiLangu
       <div className="flex flex-col gap-6">
         <PageHeader
           title={t('layout.nav.development.docsOrgTreeSelect.title')}
-          description="组织树下拉组件（OrgTreeSelect）：示例覆盖单选、多选与初始值、等高 JSON、父子关联、尺寸、禁用与表单字段。"
+          description="组织选择器组件（OrgTreeSelect）：示例覆盖单选、多选与初始值、等高 JSON、父子关联、尺寸、禁用与表单字段。"
         />
 
         {/* 1. 单选 */}
@@ -208,41 +208,59 @@ export const DocsOrgTreeSelectPage: React.FC = () => {  const { t } = useUiLangu
           title="示例三：父子关联"
           description={(
             <>
-              <code>nodeCascade</code> 默认为 <code>false</code>，父子独立勾选，分别回传已选主键。设为 <code>true</code> 时，勾选父级会勾选所有可用后代，主键数组只保留父级。
-              <code>onChange</code> 的第三个参数是当前 <code>nodeCascade</code>，提交时可与主键数组一起传给服务端。切换模式时清空示例中的选择。
+              开启 <code>nodeCascade</code> 后，勾选父级会带选所有可用后代，回传的主键数组只保留父级主键。
+              单选只保留一个显式选中项，选择后收起，重新打开可查看带选项。多选可连续勾选多个组织。
+              两组选择独立，切换关联开关时会同时清空。<code>onChange</code> 的第三个参数是当前 <code>nodeCascade</code>。
             </>
           )}
         >
-          <div className="flex flex-col mt-3 gap-4 lg:flex-row lg:items-start">
-            <div className="flex shrink-0 flex-col gap-4">
-              <HrsSwitch
-                aria-label="父子节点选择关联"
-                label={linksParentAndChild ? '父子节点选择关联' : '父子节点选择不关联'}
-                value={linksParentAndChild}
-                onChange={isLinked => {
-                  setLinksParentAndChild(isLinked);
-                  setParentChildSelection({ nodeCascade: isLinked, value: [], selectedOrganizations: [] });
-                }}
-              />
-              <OrgTreeSelect
-                className="w-80"
-                value={parentChildSelection.value}
-                label={linksParentAndChild ? '选择组织（父子节点关联示例）' : '选择组织（父子节点不关联示例）'}
-                nodeCascade={linksParentAndChild}
-                onChange={(value, organizations, nodeCascade) => setParentChildSelection({
-                  nodeCascade,
-                  value,
-                  selectedOrganizations: organizations.map(({ organizationId, name }) => ({ organizationId, name })),
-                })}
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <JsonViewer
-                data={parentChildSelection}
-                isNullVisibleState
-                maxHeight="240px"
-                size="xs"
-              />
+          <div className="flex flex-col items-start gap-4">
+            <HrsSwitch
+              value={linksParentAndChild}
+              label={linksParentAndChild ? '父子节点选择关联' : '父子节点选择不关联'}
+              aria-label="父子节点选择关联"
+              onChange={isLinked => {
+                setLinksParentAndChild(isLinked);
+                setParentChildSelections({});
+              }}
+            />
+            {/* 共用关联开关，单选和多选分别保存提交值。 */}
+            <div className="grid w-full gap-4 lg:grid-cols-2">
+              {(['single', 'multiple'] as const).map(selectionMode => {
+                const label = selectionMode === 'single' ? '父子关联单选' : '父子关联多选';
+                const selection = parentChildSelections[selectionMode] ?? {
+                  nodeCascade: linksParentAndChild,
+                  value: [],
+                  selectedOrganizations: [],
+                };
+
+                return (
+                  <div key={selectionMode} className="flex min-w-0 flex-col gap-3" role="group" aria-label={label}>
+                    <OrgTreeSelect
+                      className="w-80 max-w-full"
+                      value={selection.value}
+                      label={label}
+                      selectionMode={selectionMode}
+                      nodeCascade={linksParentAndChild}
+                      onChange={(value, organizations, nodeCascade) => setParentChildSelections(current => ({
+                        ...current,
+                        [selectionMode]: {
+                          nodeCascade,
+                          value,
+                          selectedOrganizations: organizations.map(({ organizationId, name }) => ({ organizationId, name })),
+                        },
+                      }))}
+                    />
+                    <JsonViewer
+                      className="h-[240px] [&>div]:h-full"
+                      data={{ selectionMode, ...selection }}
+                      size="xs"
+                      maxHeight="240px"
+                      isNullVisibleState
+                    />
+                  </div>
+                );
+              })}
             </div>
           </div>
         </DocsSection>

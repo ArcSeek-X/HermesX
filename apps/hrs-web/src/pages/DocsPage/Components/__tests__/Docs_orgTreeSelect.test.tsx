@@ -117,23 +117,35 @@ it('opens the single-select popover and reflects the pick in JSON output', async
     .toContain('"name": "研发中心"'));
 });
 
-it('switches the parent-child demo to linked selection and shows the submitted parent in JSON', async () => {
+it.each([
+  ['父子关联单选', '父子关联多选', 'single'],
+  ['父子关联多选', '父子关联单选', 'multiple'],
+] as const)('演示%s的带选状态和独立提交值', async (label, otherLabel, selectionMode) => {
   vi.spyOn(organizationApi, 'getParentCandidates').mockResolvedValue(organizationTreeFixture());
   render(<MemoryRouter><DocsOrgTreeSelectPage /></MemoryRouter>);
 
+  const group = screen.getByRole('group', { name: label });
+  const otherGroup = screen.getByRole('group', { name: otherLabel });
+  const trigger = within(group).getByRole('button', { name: label });
   const linkSwitch = screen.getByRole('switch', { name: '父子节点选择关联' });
   expect(linkSwitch).not.toBeChecked();
-  expect(querySectionJsonTextFn('示例三：父子关联')).toContain('"nodeCascade": false');
+  expect(group.textContent).toContain('"nodeCascade": false');
   fireEvent.click(linkSwitch);
-  expect(linkSwitch).toBeChecked();
-  expect(querySectionJsonTextFn('示例三：父子关联')).toContain('"nodeCascade": true');
+  expect(group.textContent).toContain('"nodeCascade": true');
+  expect(otherGroup.textContent).toContain('"nodeCascade": true');
 
-  fireEvent.click(screen.getByRole('button', { name: '选择组织（父子节点关联示例）' }));
+  fireEvent.click(trigger);
   const parent = await screen.findByRole('row', { name: '总部' });
   fireEvent.click(within(parent).getByRole('checkbox'));
-  const child = within(screen.getByRole('row', { name: '研发中心' })).getByRole('checkbox');
+  if (selectionMode === 'single') {
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+    fireEvent.click(trigger);
+  } else {
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  }
+  const child = within(await screen.findByRole('row', { name: '研发中心' })).getByRole('checkbox');
   expect(child).toBeChecked();
-  const output = querySectionJsonTextFn('示例三：父子关联');
-  expect(output).toContain('"organizationId": 1');
-  expect(output).not.toContain('"organizationId": 2');
+  expect(group.textContent).toContain('"organizationId": 1');
+  expect(group.textContent).not.toContain('"organizationId": 2');
+  expect(otherGroup.textContent).not.toContain('"organizationId":');
 });
