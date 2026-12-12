@@ -20,6 +20,25 @@ import type { IndexLoadResult } from '@utils/stockIndexLoader';
 import { useState, useEffect } from 'react';
 import type { StockIndexItem } from '../types/stockIndex';
 
+/**
+ * 模块级共享加载：索引文件约 3.3MB，解包 3 万条数据的开销不随实例数增长。
+ * 头部搜索框和页面搜索框同时挂载时只应请求、解析一次。
+ */
+let stockIndexLoad: { hour: number; promise: Promise<IndexLoadResult> } | null = null;
+
+/** 按索引 URL 的小时版本共享加载。失败不缓存，后续挂载可以重试。 */
+function loadSharedStockIndex(): Promise<IndexLoadResult> {
+  const hour = Math.floor(Date.now() / 3600000);
+  if (stockIndexLoad?.hour === hour) return stockIndexLoad.promise;
+
+  const promise = loadStockIndex().then(result => {
+    if (!result.loaded && stockIndexLoad?.promise === promise) stockIndexLoad = null;
+    return result;
+  });
+  stockIndexLoad = { hour, promise };
+  return promise;
+}
+
 /** useStockIndex 返回的状态集合 */
 export interface UseStockIndexResult {
   /** 股票索引数据（StockIndexItem[]，见 types/stockIndex.ts） */
@@ -62,8 +81,9 @@ export function useStockIndex(enabled = true): UseStockIndexResult {
       setLoading(true);
       setError(null);
 
-      // 从 /stocks.index.json 读取并解析索引（压缩 tuple 格式会被自动解包）
-      const result: IndexLoadResult = await loadStockIndex();
+      // 从 /stocks.index.json 读取并解析索引（压缩 tuple 格式会被自动解包）；
+      // 同一小时内的实例共用下载与解包结果。
+      const result = await loadSharedStockIndex();
 
       // 组件仍在挂载中才提交状态，防止竞态与内存泄漏
       if (mounted) {

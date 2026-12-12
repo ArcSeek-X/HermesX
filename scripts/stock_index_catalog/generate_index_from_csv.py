@@ -9,7 +9,7 @@ generate_index_from_csv.py —— 前端股票自动补全索引生成器
     它是前端搜索框（StockSearch 组件）背后"股票字典"的离线生成工具。
     前端在用户输入股票代码/名称/拼音时，是在一个静态文件
     `apps/hrs-web/public/stocks.index.json` 里做本地模糊匹配的（见
-    loadStockIndex / useStockAutocomplete / searchStocks）。这个脚本的作用，
+    loadStockIndex / useStockAutoComplete / searchStocks）。这个脚本的作用，
     就是把"各数据源导出的股票列表 CSV"转换成那个静态索引文件。
 
     也就是说：前端搜索能查到哪些股票，完全取决于这个脚本最后一次生成的

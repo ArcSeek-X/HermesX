@@ -1,11 +1,11 @@
 /**
- * useStockAutocomplete hook tests.
+ * useStockAutoComplete hook tests.
  */
 
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useStockAutocomplete } from '../useStockAutocomplete';
-import type { StockIndexItem } from '../../types/stockIndex';
+import { useStockAutoComplete } from '../useStockAutoComplete';
+import type { StockIndexItem } from '../../../../../types/stockIndex';
 
 const searchStocksMock = vi.fn();
 
@@ -28,7 +28,7 @@ const mockIndex: StockIndexItem[] = [
   },
 ];
 
-describe('useStockAutocomplete', () => {
+describe('useStockAutoComplete', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
@@ -43,7 +43,7 @@ describe('useStockAutocomplete', () => {
       throw new Error('Search exploded');
     });
 
-    const { result } = renderHook(() => useStockAutocomplete(mockIndex, { debounceMs: 10 }));
+    const { result } = renderHook(() => useStockAutoComplete(mockIndex, { debounceMs: 10 }));
 
     act(() => {
       result.current.setQuery('600519');
@@ -72,7 +72,7 @@ describe('useStockAutocomplete', () => {
       },
     ]);
 
-    const { result } = renderHook(() => useStockAutocomplete(mockIndex, { debounceMs: 10 }));
+    const { result } = renderHook(() => useStockAutoComplete(mockIndex, { debounceMs: 10 }));
 
     act(() => {
       result.current.setQuery('600519');
@@ -85,5 +85,25 @@ describe('useStockAutocomplete', () => {
     expect(result.current.isOpen).toBe(true);
     expect(result.current.suggestions).toHaveLength(1);
     expect(result.current.highlightedIndex).toBe(-1);
+
+    act(() => result.current.setQuery('000001'));
+    expect(result.current.isOpen).toBe(false);
+    expect(result.current.suggestions).toEqual([]);
+  });
+
+  it.each([false, true])('only resumes an uncancelled query when the index arrives (closed: %s)', (closed) => {
+    searchStocksMock.mockReturnValue([]);
+    const initialProps: { index: StockIndexItem[] } = { index: [] };
+    const { result, rerender } = renderHook(
+      ({ index }) => useStockAutoComplete(index),
+      { initialProps },
+    );
+
+    act(() => result.current.setQuery('600519'));
+    if (closed) act(() => result.current.close());
+    rerender({ index: mockIndex });
+    act(() => vi.runOnlyPendingTimers());
+
+    expect(searchStocksMock).toHaveBeenCalledTimes(closed ? 0 : 1);
   });
 });

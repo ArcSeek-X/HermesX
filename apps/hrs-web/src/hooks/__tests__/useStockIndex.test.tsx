@@ -17,8 +17,8 @@ describe('useStockIndex', () => {
     });
   });
 
-  it('does not load the index until enabled', async () => {
-    const { rerender } = renderHook(
+  it('waits until enabled and shares the same index across instances', async () => {
+    const { result, rerender } = renderHook(
       ({ enabled }) => useStockIndex(enabled),
       { initialProps: { enabled: false } },
     );
@@ -26,7 +26,13 @@ describe('useStockIndex', () => {
     expect(loadStockIndex).not.toHaveBeenCalled();
 
     rerender({ enabled: true });
+    const second = renderHook(() => useStockIndex());
 
-    await waitFor(() => expect(loadStockIndex).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(result.current.loaded).toBe(true);
+      expect(second.result.current.loaded).toBe(true);
+    });
+    expect(loadStockIndex).toHaveBeenCalledOnce();
+    expect(second.result.current.index).toBe(result.current.index);
   });
 });

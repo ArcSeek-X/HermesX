@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 股票搜索框共享索引加载与归一化结果。输入更新后立即撤下旧候选，输入法确认后再搜索，下拉按视口空间调整方向和高度，键盘高亮自动滚入可视区。
 - [新功能] `SearchConditions` 新增 `formType: 'dictSelect'`，可直接按 `dictCode` 渲染 `HrsDictSelect`；单选输出键值（EQUAL），多选输出键值数组（IN），并共享字典状态提示与失败重试。
 - [改进] 字典选项查询复用同编码的在途请求，减少页面和弹窗同时读取同一字典时的重复请求。
 - [改进] 组织与字典分组选择器统一通过 `treeOption` 接收外部分组树，省略时由各自的 Hook 查询。字典分组选择器原 `categories` 参数迁移至 `treeOption`。

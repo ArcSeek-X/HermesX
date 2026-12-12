@@ -1,12 +1,13 @@
 /** StockSearch 组件测试 */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type React from 'react';
 import { StockSearch } from '../StockSearch';
 import { UiLanguageProvider } from '../../../../contexts/UiLanguageContext';
 import { UI_LANGUAGE_STORAGE_KEY } from '../../../../utils/uiLanguage';
 import type { StockIndexItem, StockSuggestion } from '../../../../types/stockIndex';
+import type { UseStockAutoCompleteResult } from '../hooks/useStockAutoComplete';
 
 let stockIndexHookImpl: () => {
   index: StockIndexItem[];
@@ -16,43 +17,57 @@ let stockIndexHookImpl: () => {
   loaded: boolean;
 };
 
-let autocompleteHookImpl: () => {
-  query: string;
-  setQuery: ReturnType<typeof vi.fn>;
-  suggestions: StockSuggestion[];
-  isOpen: boolean;
-  highlightedIndex: number;
-  setHighlightedIndex: ReturnType<typeof vi.fn>;
-  highlightPrevious: ReturnType<typeof vi.fn>;
-  highlightNext: ReturnType<typeof vi.fn>;
-  handleSelect: ReturnType<typeof vi.fn>;
-  close: ReturnType<typeof vi.fn>;
-  reset: ReturnType<typeof vi.fn>;
-  isComposing: boolean;
-  setIsComposing: ReturnType<typeof vi.fn>;
-  runtimeFallback: boolean;
-  error: Error | null;
-};
+let autocompleteHookImpl: () => UseStockAutoCompleteResult;
+
+/** 输入法组合态：mock 的 setIsComposing 只改这个标记，组件重渲染后才能读到新值 */
+let isImeComposingMock = false;
 
 // Mock the hooks
 vi.mock('../../../../hooks/useStockIndex', () => ({
   useStockIndex: () => stockIndexHookImpl(),
 }));
 
-vi.mock('../../../../hooks/useStockAutocomplete', () => ({
-  useStockAutocomplete: () => autocompleteHookImpl(),
+vi.mock('../hooks/useStockAutoComplete', () => ({
+  useStockAutoComplete: () => autocompleteHookImpl(),
 }));
+
+/** 自动补全 Hook 的默认返回状态；各用例只覆盖关心的字段 */
+function createAutocompleteState(
+  overrides: Partial<UseStockAutoCompleteResult> = {},
+): UseStockAutoCompleteResult {
+  return {
+    query: '',
+    setQuery: vi.fn(),
+    suggestions: [],
+    isOpen: false,
+    highlightedIndex: -1,
+    setHighlightedIndex: vi.fn(),
+    highlightPrevious: vi.fn(),
+    highlightNext: vi.fn(),
+    handleSelect: vi.fn(),
+    close: vi.fn(),
+    cancelPendingSearch: vi.fn(),
+    reset: vi.fn(),
+    isComposing: isImeComposingMock,
+    setIsComposing: vi.fn((composing: boolean) => {
+      isImeComposingMock = composing;
+    }),
+    runtimeFallback: false,
+    error: null,
+    ...overrides,
+  };
+}
 
 const mockIndex: StockIndexItem[] = [
   {
-    canonicalCode: "600519.SH",
-    displayCode: "600519",
-    name: "贵州茅台",
-    pinyinFull: "guizhoumaotai",
-    pinyinAbbr: "gzmt",
-    aliases: ["茅台"],
-    market: "CN",
-    assetType: "stock",
+    canonicalCode: '600519.SH',
+    displayCode: '600519',
+    name: '贵州茅台',
+    pinyinFull: 'guizhoumaotai',
+    pinyinAbbr: 'gzmt',
+    aliases: ['茅台'],
+    market: 'CN',
+    assetType: 'stock',
     active: true,
     popularity: 100,
   },
@@ -60,53 +75,53 @@ const mockIndex: StockIndexItem[] = [
 
 const mockSuggestions: StockSuggestion[] = [
   {
-    canonicalCode: "600519.SH",
-    displayCode: "600519",
-    name: "贵州茅台",
-    market: "CN",
-    matchType: "exact" as const,
-    matchField: "code" as const,
+    canonicalCode: '600519.SH',
+    displayCode: '600519',
+    name: '贵州茅台',
+    market: 'CN',
+    matchType: 'exact' as const,
+    matchField: 'code' as const,
     score: 100,
   },
 ];
 
 const hkSuggestion = {
-  canonicalCode: "00700.HK",
-  displayCode: "00700",
-  name: "腾讯控股",
-  market: "HK" as const,
-  matchType: "exact" as const,
-  matchField: "code" as const,
+  canonicalCode: '00700.HK',
+  displayCode: '00700',
+  name: '腾讯控股',
+  market: 'HK' as const,
+  matchType: 'exact' as const,
+  matchField: 'code' as const,
   score: 100,
 };
 
 const bseSuggestion = {
-  canonicalCode: "920493.BJ",
-  displayCode: "920493",
-  name: "示例北交所股票",
-  market: "BSE" as const,
-  matchType: "exact" as const,
-  matchField: "code" as const,
+  canonicalCode: '920493.BJ',
+  displayCode: '920493',
+  name: '示例北交所股票',
+  market: 'BSE' as const,
+  matchType: 'exact' as const,
+  matchField: 'code' as const,
   score: 100,
 };
 
 const krSuggestion = {
-  canonicalCode: "000660.KS",
-  displayCode: "000660.KS",
-  name: "SK Hynix",
-  market: "KR" as const,
-  matchType: "contains" as const,
-  matchField: "code" as const,
+  canonicalCode: '000660.KS',
+  displayCode: '000660.KS',
+  name: 'SK Hynix',
+  market: 'KR' as const,
+  matchType: 'contains' as const,
+  matchField: 'code' as const,
   score: 60,
 };
 
 const jpSuggestion = {
-  canonicalCode: "7203.T",
-  displayCode: "7203.T",
-  name: "ソニーグループ",
-  market: "JP" as const,
-  matchType: "contains" as const,
-  matchField: "code" as const,
+  canonicalCode: '7203.T',
+  displayCode: '7203.T',
+  name: 'ソニーグループ',
+  market: 'JP' as const,
+  matchType: 'contains' as const,
+  matchField: 'code' as const,
   score: 60,
 };
 
@@ -116,6 +131,7 @@ describe('StockSearch', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    isImeComposingMock = false;
     stockIndexHookImpl = () => ({
       index: mockIndex,
       loading: false,
@@ -123,23 +139,7 @@ describe('StockSearch', () => {
       error: null,
       loaded: true,
     });
-    autocompleteHookImpl = () => ({
-      query: '',
-      setQuery: vi.fn(),
-      suggestions: mockSuggestions,
-      isOpen: false,
-      highlightedIndex: -1,
-      setHighlightedIndex: vi.fn(),
-      highlightPrevious: vi.fn(),
-      highlightNext: vi.fn(),
-      handleSelect: vi.fn(),
-      close: vi.fn(),
-      reset: vi.fn(),
-      isComposing: false,
-      setIsComposing: vi.fn(),
-      runtimeFallback: false,
-      error: null,
-    });
+    autocompleteHookImpl = () => createAutocompleteState({ suggestions: mockSuggestions });
   });
 
   it('uses its visible label as the search field name', () => {
@@ -259,8 +259,40 @@ describe('StockSearch', () => {
     );
 
     const input = screen.getByRole('combobox');
-    expect(input).toHaveAttribute('aria-autocomplete', 'none');
+    expect(input).toHaveAttribute('aria-autocomplete', 'list');
+    expect(input).toHaveAttribute('aria-expanded', 'false');
     expect(input).toHaveAttribute('role', 'combobox');
+  });
+
+  it('exposes list autocomplete semantics and the active option while the dropdown is open', () => {
+    autocompleteHookImpl = () => createAutocompleteState({
+      suggestions: mockSuggestions,
+      isOpen: true,
+      highlightedIndex: 0,
+    });
+
+    render(
+      <StockSearch
+        value="6005"
+        onChange={mockOnChange}
+        onSubmit={mockOnSubmit}
+      />
+    );
+
+    const input = screen.getByDisplayValue('6005');
+    fireEvent.focus(input);
+
+    expect(input).toHaveAttribute('aria-autocomplete', 'list');
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+
+    // 下拉容器与高亮项通过同一个实例级 id 关联，避免同页多个搜索框 id 冲突
+    const listbox = screen.getByRole('listbox');
+    expect(input).toHaveAttribute('aria-controls', listbox.id);
+    expect(input).toHaveAttribute('aria-activedescendant', `${listbox.id}-option-0`);
+    expect(screen.getByRole('option', { selected: true })).toHaveAttribute(
+      'id',
+      `${listbox.id}-option-0`,
+    );
   });
 
   it('exposes the i18n placeholder as the input accessible label', () => {
@@ -299,20 +331,7 @@ describe('StockSearch', () => {
     });
 
     it('renders a plain input when autocomplete runtime fallback is active', () => {
-      autocompleteHookImpl = () => ({
-        query: '',
-        setQuery: vi.fn(),
-        suggestions: [],
-        isOpen: false,
-        highlightedIndex: -1,
-        setHighlightedIndex: vi.fn(),
-        highlightPrevious: vi.fn(),
-        highlightNext: vi.fn(),
-        handleSelect: vi.fn(),
-        close: vi.fn(),
-        reset: vi.fn(),
-        isComposing: false,
-        setIsComposing: vi.fn(),
+      autocompleteHookImpl = () => createAutocompleteState({
         runtimeFallback: true,
         error: new Error('Search crashed'),
       });
@@ -330,20 +349,7 @@ describe('StockSearch', () => {
     });
 
     it('submits manually when fallback input receives Enter', () => {
-      autocompleteHookImpl = () => ({
-        query: '',
-        setQuery: vi.fn(),
-        suggestions: [],
-        isOpen: false,
-        highlightedIndex: -1,
-        setHighlightedIndex: vi.fn(),
-        highlightPrevious: vi.fn(),
-        highlightNext: vi.fn(),
-        handleSelect: vi.fn(),
-        close: vi.fn(),
-        reset: vi.fn(),
-        isComposing: false,
-        setIsComposing: vi.fn(),
+      autocompleteHookImpl = () => createAutocompleteState({
         runtimeFallback: true,
         error: new Error('Search crashed'),
       });
@@ -367,52 +373,9 @@ describe('StockSearch', () => {
       });
     });
 
-    it('exposes the i18n placeholder as the input accessible label', () => {
-      autocompleteHookImpl = () => ({
-        query: '',
-        setQuery: vi.fn(),
-        suggestions: [],
-        isOpen: false,
-        highlightedIndex: -1,
-        setHighlightedIndex: vi.fn(),
-        highlightPrevious: vi.fn(),
-        highlightNext: vi.fn(),
-        handleSelect: vi.fn(),
-        close: vi.fn(),
-        reset: vi.fn(),
-        isComposing: false,
-        setIsComposing: vi.fn(),
-        runtimeFallback: false,
-        error: null,
-      });
-
-      render(
-        <StockSearch
-          value=""
-          onChange={mockOnChange}
-          onSubmit={mockOnSubmit}
-        />
-      );
-
-      expect(screen.getByRole('combobox')).toHaveAttribute('aria-label', '输入股票代码或名称');
-    });
-
     it('prevents duplicate form submission when fallback input receives Enter', () => {
       const formSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
-      autocompleteHookImpl = () => ({
-        query: '',
-        setQuery: vi.fn(),
-        suggestions: [],
-        isOpen: false,
-        highlightedIndex: -1,
-        setHighlightedIndex: vi.fn(),
-        highlightPrevious: vi.fn(),
-        highlightNext: vi.fn(),
-        handleSelect: vi.fn(),
-        close: vi.fn(),
-        reset: vi.fn(),
-        isComposing: false,
-        setIsComposing: vi.fn(),
+      autocompleteHookImpl = () => createAutocompleteState({
         runtimeFallback: true,
         error: new Error('Search crashed'),
       });
@@ -452,26 +415,48 @@ describe('StockSearch', () => {
       // The events should be handled without throwing.
       expect(input).toBeInTheDocument();
     });
+
+    it('skips searching while composing and searches the final text when composition ends', () => {
+      const setQuery = vi.fn();
+      autocompleteHookImpl = () => createAutocompleteState({ setQuery });
+
+      const { rerender } = render(
+        <StockSearch
+          value=""
+          onChange={mockOnChange}
+          onSubmit={mockOnSubmit}
+        />
+      );
+
+      const input = screen.getByRole('combobox');
+
+      fireEvent.compositionStart(input);
+      // Hook 被 mock 后组合态不会自己触发渲染，这里手动重渲染让组件读到 isComposing
+      rerender(
+        <StockSearch
+          value=""
+          onChange={mockOnChange}
+          onSubmit={mockOnSubmit}
+        />
+      );
+      fireEvent.change(input, { target: { value: 'maotai' } });
+
+      // 组合中的拼音串不是最终查询，不应触发搜索
+      expect(setQuery).not.toHaveBeenCalled();
+      expect(mockOnChange).toHaveBeenCalledWith('maotai');
+
+      fireEvent.compositionEnd(input);
+
+      // 组合结束后用输入框最终文本补一次搜索
+      expect(setQuery).toHaveBeenCalledWith('maotai');
+    });
   });
 
   describe('keyboard submission', () => {
     it('submits the first suggestion when suggestions are open but nothing is highlighted', () => {
-      autocompleteHookImpl = () => ({
-        query: '',
-        setQuery: vi.fn(),
+      autocompleteHookImpl = () => createAutocompleteState({
         suggestions: mockSuggestions,
         isOpen: true,
-        highlightedIndex: -1,
-        setHighlightedIndex: vi.fn(),
-        highlightPrevious: vi.fn(),
-        highlightNext: vi.fn(),
-        handleSelect: vi.fn(),
-        close: vi.fn(),
-        reset: vi.fn(),
-        isComposing: false,
-        setIsComposing: vi.fn(),
-        runtimeFallback: false,
-        error: null,
       });
 
       render(
@@ -497,22 +482,10 @@ describe('StockSearch', () => {
     });
 
     it('submits the highlighted suggestion when one is explicitly selected', () => {
-      autocompleteHookImpl = () => ({
-        query: '',
-        setQuery: vi.fn(),
+      autocompleteHookImpl = () => createAutocompleteState({
         suggestions: mockSuggestions,
         isOpen: true,
         highlightedIndex: 0,
-        setHighlightedIndex: vi.fn(),
-        highlightPrevious: vi.fn(),
-        highlightNext: vi.fn(),
-        handleSelect: vi.fn(),
-        close: vi.fn(),
-        reset: vi.fn(),
-        isComposing: false,
-        setIsComposing: vi.fn(),
-        runtimeFallback: false,
-        error: null,
       });
 
       render(
@@ -538,22 +511,10 @@ describe('StockSearch', () => {
     });
 
     it('submits the highlighted HK suggestion using the canonical .HK code', () => {
-      autocompleteHookImpl = () => ({
-        query: '',
-        setQuery: vi.fn(),
+      autocompleteHookImpl = () => createAutocompleteState({
         suggestions: [hkSuggestion],
         isOpen: true,
         highlightedIndex: 0,
-        setHighlightedIndex: vi.fn(),
-        highlightPrevious: vi.fn(),
-        highlightNext: vi.fn(),
-        handleSelect: vi.fn(),
-        close: vi.fn(),
-        reset: vi.fn(),
-        isComposing: false,
-        setIsComposing: vi.fn(),
-        runtimeFallback: false,
-        error: null,
       });
 
       render(
@@ -579,22 +540,10 @@ describe('StockSearch', () => {
     });
 
     it('submits the highlighted BSE suggestion using the canonical .BJ code', () => {
-      autocompleteHookImpl = () => ({
-        query: '',
-        setQuery: vi.fn(),
+      autocompleteHookImpl = () => createAutocompleteState({
         suggestions: [bseSuggestion],
         isOpen: true,
         highlightedIndex: 0,
-        setHighlightedIndex: vi.fn(),
-        highlightPrevious: vi.fn(),
-        highlightNext: vi.fn(),
-        handleSelect: vi.fn(),
-        close: vi.fn(),
-        reset: vi.fn(),
-        isComposing: false,
-        setIsComposing: vi.fn(),
-        runtimeFallback: false,
-        error: null,
       });
 
       render(
@@ -622,22 +571,9 @@ describe('StockSearch', () => {
 
   describe('runtime boundary', () => {
     it('renders KR suggestions without falling back to plain input', () => {
-      autocompleteHookImpl = () => ({
-        query: '',
-        setQuery: vi.fn(),
+      autocompleteHookImpl = () => createAutocompleteState({
         suggestions: [krSuggestion],
         isOpen: true,
-        highlightedIndex: -1,
-        setHighlightedIndex: vi.fn(),
-        highlightPrevious: vi.fn(),
-        highlightNext: vi.fn(),
-        handleSelect: vi.fn(),
-        close: vi.fn(),
-        reset: vi.fn(),
-        isComposing: false,
-        setIsComposing: vi.fn(),
-        runtimeFallback: false,
-        error: null,
       });
 
       render(
@@ -655,22 +591,10 @@ describe('StockSearch', () => {
     });
 
     it('renders KR and JP market badges in the suggestion list', () => {
-      autocompleteHookImpl = () => ({
-        query: '',
-        setQuery: vi.fn(),
+      autocompleteHookImpl = () => createAutocompleteState({
         suggestions: [krSuggestion, jpSuggestion],
         isOpen: true,
         highlightedIndex: 0,
-        setHighlightedIndex: vi.fn(),
-        highlightPrevious: vi.fn(),
-        highlightNext: vi.fn(),
-        handleSelect: vi.fn(),
-        close: vi.fn(),
-        reset: vi.fn(),
-        isComposing: false,
-        setIsComposing: vi.fn(),
-        runtimeFallback: false,
-        error: null,
       });
 
       render(
@@ -709,9 +633,7 @@ describe('StockSearch', () => {
 
     it('degrades gracefully when a suggestion uses an unsupported market', () => {
       const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      autocompleteHookImpl = () => ({
-        query: '',
-        setQuery: vi.fn(),
+      autocompleteHookImpl = () => createAutocompleteState({
         suggestions: [
           {
             canonicalCode: 'TEST.OTC',
@@ -725,16 +647,6 @@ describe('StockSearch', () => {
         ],
         isOpen: true,
         highlightedIndex: 0,
-        setHighlightedIndex: vi.fn(),
-        highlightPrevious: vi.fn(),
-        highlightNext: vi.fn(),
-        handleSelect: vi.fn(),
-        close: vi.fn(),
-        reset: vi.fn(),
-        isComposing: false,
-        setIsComposing: vi.fn(),
-        runtimeFallback: false,
-        error: null,
       });
 
       render(
