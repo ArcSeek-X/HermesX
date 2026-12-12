@@ -15,6 +15,8 @@ public interface DictTypeMapper {
     Optional<DictTypeEntity> find(@Param("id") long id);
     /** 获取未删除记录，分组树及关联校验使用。 */
     List<DictTypeEntity> all();
+    /** 按完整编码精确查找未删除分类。 */
+    List<DictTypeEntity> findByCodes(@Param("codes") List<String> codes);
     /** 数据库分配主键并返回，参与Spring事务。 */
     long insert(@Param("data") DictTypeWriteDTO data, @Param("operator") String operator);
     /** 按完整字段更新，空备注可被真正清空。 */

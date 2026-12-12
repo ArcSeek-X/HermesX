@@ -14,6 +14,7 @@ import hermesx.system.exception.ManagementException;
 import hermesx.system.security.CurrentUser;
 import hermesx.system.utils.DictionaryRules;
 import hermesx.common.dto.PageQueryDTO;
+import hermesx.common.rest.ResultCodeEnum;
 import hermesx.common.vo.ListPageVO;
 import jakarta.validation.Valid;
 import java.util.*;
@@ -55,10 +56,15 @@ public class DictDataServiceImpl implements IDictDataService {
         if(data.isDefault()) mapper.clearDefault(data.dictTypeId(),operator);
         mapper.update(id,data,operator);return view(find(id));
     }
-    /** 停用默认值是矛盾输入；UI应在停用时同时取消默认。 */
+    /** 停用时必须清除默认状态，组织字典键值必须适配组织字段长度。 */
     private void validate(long id,DictDataWriteDTO data) {
-        types.find(data.dictTypeId()).orElseThrow(()->ManagementException.missing(SystemResultCodeEnum.DICT_TYPE_NOT_FOUND,"分类不存在"));
+        var type = types.find(data.dictTypeId())
+                .orElseThrow(() -> ManagementException.missing(SystemResultCodeEnum.DICT_TYPE_NOT_FOUND,"分类不存在"));
         if(data.status()==0 && data.isDefault()) throw DictionaryRules.invalid();
+        if (data.dictValue().length() > 32 && (DictionaryRules.ORGANIZATIONAL_NATURE_CODE.equals(type.dictTypeCode())
+                || DictionaryRules.ORGANIZATION_TYPE_CODE.equals(type.dictTypeCode()))) {
+            throw ManagementException.invalid(ResultCodeEnum.INVALID_REQUEST,"组织性质和组织类型的字典键值最多32字符");
+        }
     }
     @Override @Transactional public void delete(long id) {
         String operator=currentUser.requireAdmin();var old=find(id);

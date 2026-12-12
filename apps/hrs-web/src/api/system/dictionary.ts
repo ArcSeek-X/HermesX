@@ -12,6 +12,7 @@ import type {
   DictRowDef,
   DictFormDef,
   DictOptionsDef,
+  DictBatchOptionsDef,
 } from "@/types/systemDictionary";
 import type { DictCategoryDef } from "@components/common/DictCategoryTree/dictCategoryTree.types";
 /** 保留服务端业务码，展示层可映射三语消息。 */
@@ -275,35 +276,47 @@ export const dictionaryApi = {
       throw new DictionaryApiError("INVALID_RESPONSE", "Invalid dict code");
     return dictCodeData;
   },
-  /** 业务选项入口；组织枚举确定前不自动配置或选中。 */
+  /** 保留单查 GET 及其不存在时的业务错误。 */
   async queryOptionsFn(dictTypeCode: string): Promise<DictOptionsDef> {
-    const dictOptionsData = requireDictRecordFn(
-      await queryDictRequestFn(
-        `dict-type/get-dict-options/${encodeURIComponent(dictTypeCode)}`,
-      ),
-    );
-    if (
-      dictOptionsData.dictTypeCode !== dictTypeCode ||
-      typeof dictOptionsData.dictTypeName !== "string" ||
-      (dictOptionsData.status !== 0 && dictOptionsData.status !== 1) ||
-      !Array.isArray(dictOptionsData.options)
-    )
-      throw new DictionaryApiError("INVALID_RESPONSE", "Invalid options");
-    for (const dictOptionValueData of dictOptionsData.options) {
-      const dictOptionData = requireDictRecordFn(dictOptionValueData);
-      if (
-        typeof dictOptionData.dictLabel !== "string" ||
-        typeof dictOptionData.dictValue !== "string" ||
-        typeof dictOptionData.isDefault !== "boolean" ||
-        !Number.isSafeInteger(dictOptionData.sort) ||
-        !["default", "primary", "success", "warning", "danger"].includes(
-          String(dictOptionData.dictTag),
-        )
-      )
-        throw new DictionaryApiError("INVALID_RESPONSE", "Invalid option");
-    }
-    if (dictOptionsData.status === 0 && dictOptionsData.options.length)
-      throw new DictionaryApiError("INVALID_RESPONSE", "Disabled options");
-    return dictOptionsData as unknown as DictOptionsDef;
+    const result = parseDictOptionsFn(await queryDictRequestFn(
+      `dict-type/get-dict-options/${encodeURIComponent(dictTypeCode)}`,
+    ), dictTypeCode);
+    if (result.state === 'missing')
+      throw new DictionaryApiError("INVALID_RESPONSE", "Missing dictionary in single response");
+    return result;
+  },
+  /** 批查按请求顺序返回，重复和缺失编码各保留自己的位置。 */
+  async queryOptionsBatchFn(dictCodes: string[]): Promise<DictBatchOptionsDef[]> {
+    const result = await queryDictRequestFn("dict-type/get-dict-options-batch", { dictCodes });
+    if (!Array.isArray(result) || result.length !== dictCodes.length)
+      throw new DictionaryApiError("INVALID_RESPONSE", "Invalid options batch");
+    return result.map((entry, index) => parseDictOptionsFn(entry, dictCodes[index]));
   },
 };
+
+/** 校验分类状态、编码以及每个有效选项。 */
+function parseDictOptionsFn(data: unknown, dictTypeCode: string): DictBatchOptionsDef {
+  const record = requireDictRecordFn(data);
+  const { dictTypeName, state, options } = record;
+  if (record.dictTypeCode !== dictTypeCode || !Array.isArray(options))
+    throw new DictionaryApiError("INVALID_RESPONSE", "Invalid options");
+  if (state === 'missing' && dictTypeName === null && options.length === 0)
+    return { dictTypeCode, dictTypeName, state, options: [] };
+  if (typeof dictTypeName !== "string" || (state !== 'ready' && state !== 'empty' && state !== 'disabled'))
+    throw new DictionaryApiError("INVALID_RESPONSE", "Invalid option state");
+  if ((state === 'ready') !== (options.length > 0))
+    throw new DictionaryApiError("INVALID_RESPONSE", "Options do not match state");
+  for (const option of options) {
+    const { dictLabel, dictValue, isDefault, sort, dictTag } = requireDictRecordFn(option);
+    if (
+      typeof dictLabel !== "string" ||
+      typeof dictValue !== "string" ||
+      typeof isDefault !== "boolean" ||
+      !Number.isSafeInteger(sort) ||
+      typeof dictTag !== "string" ||
+      !["default", "primary", "success", "warning", "danger"].includes(dictTag)
+    )
+      throw new DictionaryApiError("INVALID_RESPONSE", "Invalid option");
+  }
+  return record as unknown as DictOptionsDef;
+}

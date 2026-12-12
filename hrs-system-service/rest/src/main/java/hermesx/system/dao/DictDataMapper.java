@@ -13,8 +13,11 @@ import java.util.*;
 public interface DictDataMapper {
     /** 获取未删除记录。 */
     Optional<DictDataEntity> find(@Param("id") long id);
-    /** 获取未删除记录，分组树及关联校验使用。 */
-    List<DictDataEntity> all();
+    /** 获取这些分类下启用且未删除的选项，按 sort、id 排序。 */
+    List<DictDataEntity> enabledForTypes(@Param("typeIds") List<Long> typeIds);
+    boolean hasData(@Param("typeId") long typeId);
+    /** 分类和选项都必须启用且未删除。 */
+    boolean hasEnabledValue(@Param("code") String code,@Param("value") String value);
     /** 数据库分配主键并返回，参与Spring事务。 */
     long insert(@Param("data") DictDataWriteDTO data, @Param("operator") String operator);
     /** 按完整字段更新，空备注可被真正清空。 */

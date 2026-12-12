@@ -84,37 +84,62 @@ it("loads options without stale client cache", async () => {
       resultCode: "200",
       resultMsg: "ok",
       resultData: {
-        dictTypeCode: "organization_nature",
+        dictTypeCode: "dt_organization_nature",
         dictTypeName: "nature",
-        status: 1,
+        state: "empty",
         options: [],
       },
     },
   });
-  await dictionaryApi.queryOptionsFn("organization_nature");
+  await dictionaryApi.queryOptionsFn("dt_organization_nature");
   expect(apiClient.request).toHaveBeenCalledWith(
     expect.objectContaining({
       method: "get",
       skipCache: true,
       handleErrorLocally: true,
-      url: "/api/system/dict-type/get-dict-options/organization_nature",
+      url: "/api/system/dict-type/get-dict-options/dt_organization_nature",
     }),
   );
 });
 
-/** 分组编码属于分类分页的顶层字段；空值和省略均显式发送空编码。 */
-it('posts group codes beside filterList and clears the scope for all groups', async () => {
-  vi.mocked(apiClient.request).mockResolvedValue({ data: {
-    resultCode: '200', resultMsg: '操作成功。',
-    resultData: { list: [], total: 0, pages: 0, pageNum: 1, pageSize: 20 },
+it('posts the batch in input order and preserves duplicate, missing and disabled dictionaries', async () => {
+  const dictCodes = ['active', 'missing', 'disabled', 'active'];
+  const active = {
+    dictTypeCode: 'active', dictTypeName: 'Active', state: 'ready',
+    options: [{ dictValue: 'a', dictLabel: 'A', dictTag: 'default', isDefault: true, sort: 1 }],
+  };
+  const resultData = [
+    active,
+    { dictTypeCode: 'missing', dictTypeName: null, state: 'missing', options: [] },
+    { dictTypeCode: 'disabled', dictTypeName: 'Disabled', state: 'disabled', options: [] },
+    active,
+  ];
+  vi.mocked(apiClient.request).mockResolvedValueOnce({ data: {
+    resultCode: '200', resultMsg: 'ok', resultData,
   } });
-  for (const dictCategoryCode of ['organization', '', undefined]) {
-    await dictionaryApi.queryPageFn('type', 1, [], dictCategoryCode);
-    expect(apiClient.request).toHaveBeenLastCalledWith(expect.objectContaining({
-      method: 'post', url: '/api/system/dict-type/list-dict-type', skipCache: true,
-      data: { pageNum: 1, pageSize: 20, dictCategoryCode: dictCategoryCode ?? '', filterList: [] },
-    }));
-  }
+  await expect(dictionaryApi.queryOptionsBatchFn(dictCodes)).resolves.toEqual(resultData);
+  expect(apiClient.request).toHaveBeenCalledWith(expect.objectContaining({
+    method: 'post',
+    url: '/api/system/dict-type/get-dict-options-batch',
+    data: { dictCodes },
+    skipCache: true,
+    handleErrorLocally: true,
+  }));
+});
+
+it.each([
+  { resultData: [] },
+  { resultData: [{ dictTypeCode: 'other', dictTypeName: null, state: 'missing', options: [] }] },
+  { resultData: [{ dictTypeCode: 'test', dictTypeName: null, state: 'disabled', options: [] }] },
+  { resultData: [{ dictTypeCode: 'test', dictTypeName: 'Test', status: 1, options: [] }] },
+  { resultData: [{ dictTypeCode: 'test', dictTypeName: 'Test', state: 'ready', options: [] }] },
+])('rejects an invalid batch payload %#', async ({ resultData }) => {
+  vi.mocked(apiClient.request).mockResolvedValueOnce({ data: {
+    resultCode: '200', resultMsg: 'ok', resultData,
+  } });
+  await expect(dictionaryApi.queryOptionsBatchFn(['test'])).rejects.toMatchObject({
+    resultCode: 'INVALID_RESPONSE',
+  });
 });
 
 /** 翻译编码按 kind+name 请求，返回不带业务前缀的字符串；空响应视为契约错误。 */
@@ -146,3 +171,16 @@ it("requests a translation code from the name", async () => {
 });
 
 /** 分组编码属于分类分页的顶层字段；空值和省略均显式发送空编码。 */
+it('posts group codes beside filterList and clears the scope for all groups', async () => {
+  vi.mocked(apiClient.request).mockResolvedValue({ data: {
+    resultCode: '200', resultMsg: '操作成功。',
+    resultData: { list: [], total: 0, pages: 0, pageNum: 1, pageSize: 20 },
+  } });
+  for (const dictCategoryCode of ['dc_organization', '', undefined]) {
+    await dictionaryApi.queryPageFn('type', 1, [], dictCategoryCode);
+    expect(apiClient.request).toHaveBeenLastCalledWith(expect.objectContaining({
+      method: 'post', url: '/api/system/dict-type/list-dict-type', skipCache: true,
+      data: { pageNum: 1, pageSize: 20, dictCategoryCode: dictCategoryCode ?? '', filterList: [] },
+    }));
+  }
+});

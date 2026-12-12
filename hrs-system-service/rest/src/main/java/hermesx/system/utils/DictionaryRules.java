@@ -16,6 +16,8 @@ public final class DictionaryRules {
     public static final String CATEGORY_PREFIX = "dc_";
     /** 分类编码前缀。 */
     public static final String TYPE_PREFIX = "dt_";
+    public static final String ORGANIZATIONAL_NATURE_CODE = "dt_organizational_nature";
+    public static final String ORGANIZATION_TYPE_CODE = "dt_organization_type";
     /** 无效输入统一走common参数错误。 */
     public static ManagementException invalid() { return ManagementException.invalid(ResultCodeEnum.INVALID_REQUEST,"字典字段、条件或分页参数不合法"); }
     /** 可选备注的空输入规范为NULL。 */

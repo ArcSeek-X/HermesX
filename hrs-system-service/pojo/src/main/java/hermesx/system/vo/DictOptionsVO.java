@@ -4,6 +4,16 @@
  * @author Lensgcx (GaoCangxiong)
  */
 package hermesx.system.vo;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
-/** 区分停用分类、空选项与不存在的分类。 */
-public record DictOptionsVO(String dictTypeCode,String dictTypeName,Integer status,List<DictOptionVO> options) {}
+
+/** 字典分类的业务选项及查询结果。 */
+public record DictOptionsVO(String dictTypeCode, String dictTypeName, State state, List<DictOptionVO> options) {
+    public enum State {
+        @JsonProperty("ready") READY,
+        @JsonProperty("empty") EMPTY,
+        @JsonProperty("disabled") DISABLED,
+        @JsonProperty("missing") MISSING
+    }
+}

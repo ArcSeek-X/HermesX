@@ -33,4 +33,8 @@ public class DictTypeController {
     @PostMapping("/list-dict-type") public RestResult<ListPageVO<DictTypeVO>> query(@Valid @RequestBody DictTypeQueryDTO query) { return RestResult.success(service.query(query)); }
     /** 业务下拉按稳定分类编码获取有效值。 */
     @GetMapping("/get-dict-options/{dictTypeCode}") public RestResult<DictOptionsVO> options(@PathVariable("dictTypeCode") String code) { return RestResult.success(service.options(code)); }
+    @PostMapping("/get-dict-options-batch")
+    public RestResult<List<DictOptionsVO>> optionsBatch(@Valid @RequestBody DictOptionsBatchDTO request) {
+        return RestResult.success(service.optionsBatch(request));
+    }
 }

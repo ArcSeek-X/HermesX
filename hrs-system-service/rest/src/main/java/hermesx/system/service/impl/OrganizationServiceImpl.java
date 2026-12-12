@@ -1,5 +1,6 @@
 package hermesx.system.service.impl;
 
+import hermesx.system.dao.DictDataMapper;
 import hermesx.system.dao.OrganizationMapper;
 import hermesx.system.dao.UserMapper;
 import hermesx.system.dto.OrganizationWriteDTO;
@@ -20,6 +21,8 @@ import hermesx.common.enums.FilterOperatorEnum;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+import static hermesx.system.utils.DictionaryRules.ORGANIZATIONAL_NATURE_CODE;
+import static hermesx.system.utils.DictionaryRules.ORGANIZATION_TYPE_CODE;
 
 /** 部门用例：parentId是结构，ancestors是结构的派生路径，不能由前端任意写入。 */
 @Service
@@ -27,14 +30,17 @@ import org.springframework.validation.annotation.Validated;
 public class OrganizationServiceImpl implements IOrganizationService {
     private final OrganizationMapper mapper;
     private final UserMapper userMapper;
+    private final DictDataMapper dictionary;
     private final CurrentUser currentUser;
-    public OrganizationServiceImpl(OrganizationMapper mapper, UserMapper userMapper, CurrentUser currentUser) {
-        this.mapper=mapper; this.userMapper=userMapper; this.currentUser=currentUser;
+    public OrganizationServiceImpl(OrganizationMapper mapper, UserMapper userMapper, DictDataMapper dictionary, CurrentUser currentUser) {
+        this.mapper=mapper; this.userMapper=userMapper; this.dictionary=dictionary; this.currentUser=currentUser;
     }
     @Override @Transactional
     public OrganizationVO create(OrganizationWriteDTO input) {
         String operator=currentUser.requireAdmin();
         OrganizationWriteDTO data=normalize(input);
+        validateDictionaryValue(ORGANIZATIONAL_NATURE_CODE,"组织性质",data.nature(),null);
+        validateDictionaryValue(ORGANIZATION_TYPE_CODE,"组织类型",data.type(),null);
         String ancestors=ancestorsFor(0, data.parentId(), data.enterpriseId());
         return view(find(mapper.insert(data,ancestors,operator)));
     }
@@ -103,6 +109,8 @@ public class OrganizationServiceImpl implements IOrganizationService {
         OrganizationEntity old=find(id);
         OrganizationWriteDTO data=normalize(input);
         sameEnterprise(old.enterpriseId(),data.enterpriseId());
+        validateDictionaryValue(ORGANIZATIONAL_NATURE_CODE,"组织性质",data.nature(),old.nature());
+        validateDictionaryValue(ORGANIZATION_TYPE_CODE,"组织类型",data.type(),old.type());
         String ancestors=ancestorsFor(id,data.parentId(),data.enterpriseId());
         mapper.update(id,data,ancestors,operator);
         // 组织改名时在同一事务内同步成员的组织名称快照；未改名不产生额外写入。
@@ -162,11 +170,18 @@ public class OrganizationServiceImpl implements IOrganizationService {
         if (!Objects.equals(parentEnterpriseId,organizationEnterpriseId))
             throw conflict(SystemResultCodeEnum.SCOPE_MISMATCH,"节点、父节点及关联用户必须同企业；现有节点不支持修改企业归属");
     }
+    private void validateDictionaryValue(String code,String field,String value,String previous) {
+        if (value!=null && !value.equals(previous) && !dictionary.hasEnabledValue(code,value)) {
+            throw ManagementException.invalid(SystemResultCodeEnum.DICT_VALUE_UNAVAILABLE,field+"的字典选项不存在或已停用");
+        }
+    }
     private OrganizationWriteDTO normalize(OrganizationWriteDTO d) {
         return new OrganizationWriteDTO(d.parentId()==null?0:d.parentId(),d.name().trim(),optionalText(d.shortName()),
-                optionalText(d.code()),optionalText(d.email()),optionalText(d.phone()),optionalText(d.leader()),optionalText(d.nature()),
-                optionalText(d.type()),optionalText(d.remark()),d.sort()==null?0:d.sort(),d.status()==null?1:d.status(),d.enterpriseId());
+                optionalText(d.code()),optionalText(d.email()),optionalText(d.phone()),optionalText(d.leader()),
+                nullableDictionaryValue(d.nature()),nullableDictionaryValue(d.type()),optionalText(d.remark()),
+                d.sort()==null?0:d.sort(),d.status()==null?1:d.status(),d.enterpriseId());
     }
+    private String nullableDictionaryValue(String value) { return value==null || value.isBlank() ? null : value; }
     private String optionalText(String organizationText) { return organizationText==null || organizationText.isBlank() ? null : organizationText.trim(); }
     private OrganizationEntity find(long id) {
         return mapper.find(id).orElseThrow(()->ManagementException.missing(SystemResultCodeEnum.ORGANIZATION_NOT_FOUND,"部门不存在或已删除"));

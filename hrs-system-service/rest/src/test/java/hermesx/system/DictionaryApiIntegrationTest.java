@@ -30,7 +30,12 @@ class DictionaryApiIntegrationTest {
         r.add("HRS_SYSTEM_DB_URL",()->"jdbc:sqlite:"+DATABASE);r.add("HRS_SYSTEM_ADMIN_USERNAME",()->"dict-test");r.add("HRS_SYSTEM_ADMIN_PASSWORD",()->"test-only-dictionary-password");
     }
     @Autowired MockMvc mvc; @Autowired ObjectMapper json; @Autowired JdbcTemplate jdbc;
-    @BeforeEach void clear() { for(String table:List.of("data","type","category")) jdbc.update("DELETE FROM hrs_system_dict_"+table); }
+    static final String BATCH_OPTIONS="/api/system/dict-type/get-dict-options-batch";
+    static final String ORGANIZATIONS="/api/system/organization/";
+    @BeforeEach void clear() {
+        for(String table:List.of("data","type","category")) jdbc.update("DELETE FROM hrs_system_dict_"+table);
+        jdbc.update("DELETE FROM hrs_system_organization");
+    }
     /** HTTP helper preserves expected common envelope and status. */
     JsonNode postCall(String kind,String op,Object body,int status) throws Exception {
         var response=mvc.perform(post("/api/system/dict-"+kind+"/"+op+"-dict-"+kind).with(csrf()).contentType("application/json").content(json.writeValueAsString(body))).andExpect(status().is(status)).andExpect(jsonPath("$.resultCode").exists()).andReturn();
@@ -66,8 +71,145 @@ class DictionaryApiIntegrationTest {
         mvc.perform(get("/api/system/dict-type/get-dict-options/dt_sample")).andExpect(status().isOk()).andExpect(jsonPath("$.resultData.options.length()").value(1)).andExpect(jsonPath("$.resultData.options[0].dictValue").value("001"));
         postCall("type","delete",Map.of("id",t),409);
         var off=type(g,"sample");off.put("id",t);off.put("status",0);postCall("type","edit",off,200);
-        mvc.perform(get("/api/system/dict-type/get-dict-options/dt_sample")).andExpect(jsonPath("$.resultData.status").value(0)).andExpect(jsonPath("$.resultData.options.length()").value(0));
+        mvc.perform(get("/api/system/dict-type/get-dict-options/dt_sample")).andExpect(jsonPath("$.resultData.state").value("disabled")).andExpect(jsonPath("$.resultData.options.length()").value(0));
     }
+    @Test void batchOptionsPreserveCodesOrderDuplicatesAndUnavailableStates() throws Exception {
+        long group=add("category",group(0,"batch"));
+        long enabled=add("type",type(group,"enabled"));
+        var disabledType=type(group,"disabled");disabledType.put("status",0);
+        long disabled=add("type",disabledType);
+        long removed=add("type",type(group,"removed"));
+        add("type",type(group,"empty"));
+        postCall("type","delete",Map.of("id",removed),200);
+        var last=value(enabled,"010",false);last.put("sort",10);add("data",last);
+        add("data",value(enabled,"002",true));
+        add("data",value(enabled,"001",false));
+        var disabledItem=value(enabled,"disabled",false);disabledItem.put("status",0);add("data",disabledItem);
+        long removedItem=add("data",value(enabled,"removed",false));
+        postCall("data","delete",Map.of("id",removedItem),200);
+        add("data",value(disabled,"hidden",false));
+
+        var codes=List.of("dt_enabled","dt_missing","dt_disabled","dt_removed","dt_enabled","enabled"," dt_enabled","DT_ENABLED","dt_empty");
+        var result=mvc.perform(post(BATCH_OPTIONS).with(csrf()).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("dictCodes",codes))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.resultCode").value("200")).andReturn();
+        var batch=json.readTree(result.getResponse().getContentAsString()).get("resultData");
+        assertThat(batch).extracting(row -> row.get("dictTypeCode").asText()).containsExactlyElementsOf(codes);
+        assertThat(batch.get(0).get("dictTypeName").asText()).isEqualTo("enabled");
+        assertThat(batch.get(0).get("state").asText()).isEqualTo("ready");
+        assertThat(batch.get(0).has("status")).isFalse();
+        assertThat(batch.get(0).get("options")).extracting(option -> option.get("dictValue").asText())
+                .containsExactly("002","001","010");
+        assertThat(batch.get(0).get("options").get(0).get("isDefault").asBoolean()).isTrue();
+        assertThat(batch.get(4)).isEqualTo(batch.get(0));
+        assertThat(batch.get(2).get("state").asText()).isEqualTo("disabled");
+        assertThat(batch.get(2).get("options").isEmpty()).isTrue();
+        assertThat(batch.get(8).get("state").asText()).isEqualTo("empty");
+        assertThat(batch.get(8).get("options").isEmpty()).isTrue();
+        for (int index : List.of(1,3,5,6,7)) {
+            assertThat(batch.get(index).get("dictTypeName").isNull()).isTrue();
+            assertThat(batch.get(index).get("state").asText()).isEqualTo("missing");
+            assertThat(batch.get(index).get("options").isEmpty()).isTrue();
+        }
+        mvc.perform(get("/api/system/dict-type/get-dict-options/dt_removed"))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.resultCode").value("DICT_TYPE_NOT_FOUND"));
+    }
+
+    @Test void batchOptionsValidatePayloadAndRequireExistingSecurity() throws Exception {
+        for (String body : List.of("{}","{\"dictCodes\":null}","{\"dictCodes\":[]}","{\"dictCodes\":[null]}",
+                "{\"dictCodes\":[\" \" ]}","{\"dictCodes\":[1]}","{\"dictCodes\":[true]}","{\"dictCodes\":\"dt_enabled\"}")) {
+            mvc.perform(post(BATCH_OPTIONS).with(csrf()).contentType("application/json").content(body))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.resultCode").value("INVALID_REQUEST"));
+        }
+        String body="{\"dictCodes\":[\"dt_sample\"]}";
+        mvc.perform(post(BATCH_OPTIONS).contentType("application/json").content(body))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.resultCode").value("CSRF_INVALID"));
+        mvc.perform(post(BATCH_OPTIONS).with(csrf()).with(anonymous()).contentType("application/json").content(body))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post(BATCH_OPTIONS).with(csrf()).with(user("ordinary").roles("USER")).contentType("application/json").content(body))
+                .andExpect(status().isForbidden());
+    }
+
+    JsonNode organizationCall(String operation,Map<String,?> fields,int expectedStatus) throws Exception {
+        var result=mvc.perform(post(ORGANIZATIONS+operation+"-organization").with(csrf()).contentType("application/json")
+                .content(json.writeValueAsString(fields))).andExpect(status().is(expectedStatus)).andReturn();
+        return json.readTree(result.getResponse().getContentAsString());
+    }
+
+    @Test void organizationDictionaryAssignmentsRequireEnabledExactStringKeysAndRetainHistory() throws Exception {
+        long group=add("category",group(0,"org_assignments"));
+        long natureType=add("type",type(group,"organizational_nature"));
+        long orgType=add("type",type(group,"organization_type"));
+        long oldType=add("type",type(group,"organization_nature"));
+        long nature=add("data",value(natureType,"001",false));
+        add("data",value(natureType,"1",false));
+        add("data",value(orgType,"002",false));
+        add("data",value(orgType,"003",false));
+        add("data",value(oldType,"legacy-only",false));
+        long removed=add("data",value(natureType,"removed",false));
+        postCall("data","delete",Map.of("id",removed),200);
+        for (String invalid : List.of("002","removed","legacy-only","unknown"," 001")) {
+            assertThat(organizationCall("add",Map.of("name","invalid","nature",invalid),400).get("resultCode").asText())
+                    .isEqualTo("DICT_VALUE_UNAVAILABLE");
+        }
+        assertThat(organizationCall("add",Map.of("name","invalid","nature",1),400).get("resultCode").asText())
+                .isEqualTo("INVALID_REQUEST");
+        var added=organizationCall("add",Map.of("name","组织","nature","001","type","002"),201).get("resultData");
+        long orgId=added.get("organizationId").asLong();
+        assertThat(added.get("nature").textValue()).isEqualTo("001");
+        assertThat(added.get("type").textValue()).isEqualTo("002");
+        assertThat(jdbc.queryForObject("SELECT organization_nature FROM hrs_system_organization WHERE organization_id=?",String.class,orgId))
+                .isEqualTo("001");
+
+        var disabled=value(natureType,"001",false);disabled.put("id",nature);disabled.put("status",0);
+        postCall("data","edit",disabled,200);
+        assertThat(organizationCall("add",Map.of("name","invalid","nature","001"),400).get("resultCode").asText())
+                .isEqualTo("DICT_VALUE_UNAVAILABLE");
+        var retained=organizationCall("edit",Map.of("organizationId",orgId,"name","组织改名","nature","001","type","003"),200).get("resultData");
+        assertThat(retained.get("nature").textValue()).isEqualTo("001");
+        assertThat(retained.get("type").textValue()).isEqualTo("003");
+        var off=type(group,"organization_type");off.put("id",orgType);off.put("status",0);
+        postCall("type","edit",off,200);
+        assertThat(organizationCall("edit",Map.of("organizationId",orgId,"name","invalid","nature","001","type","002"),400).get("resultCode").asText())
+                .isEqualTo("DICT_VALUE_UNAVAILABLE");
+        assertThat(organizationCall("edit",Map.of("organizationId",orgId,"name","invalid","nature",true),400).get("resultCode").asText())
+                .isEqualTo("INVALID_REQUEST");
+        // 历史值即使从未存在于字典中，编辑其他字段时仍按原样保存。
+        jdbc.update("UPDATE hrs_system_organization SET organization_nature='old raw value ' WHERE organization_id=?",orgId);
+        var legacy=organizationCall("edit",Map.of("organizationId",orgId,"name","保留历史","nature","old raw value ","type","003"),200).get("resultData");
+        assertThat(legacy.get("nature").textValue()).isEqualTo("old raw value ");
+        var cleared=organizationCall("edit",Map.of("organizationId",orgId,"name","清空字典字段","nature",""),200).get("resultData");
+        assertThat(cleared.get("nature").isNull()).isTrue();
+        assertThat(cleared.get("type").isNull()).isTrue();
+    }
+
+    @Test void organizationDictionaryLimitsAndDeletionProtectionUseCanonicalCodes() throws Exception {
+        long group=add("category",group(0,"org_references"));
+        long natureType=add("type",type(group,"organizational_nature"));
+        long orgType=add("type",type(group,"organization_type"));
+        long oldType=add("type",type(group,"organization_profile_nature"));
+        String maxKey="k".repeat(32);
+        for (long typeId : List.of(natureType,orgType)) {
+            postCall("data","add",value(typeId,maxKey+"k",false),400);
+            add("data",value(typeId,maxKey,false));
+        }
+        add("data",value(oldType,maxKey+"k",false));
+        long legacy=add("data",value(oldType,maxKey,false));
+        long orgId=organizationCall("add",Map.of("name","停用组织","nature",maxKey,"type",maxKey,"status",0),201)
+                .get("resultData").get("organizationId").asLong();
+        postCall("data","delete",Map.of("id",legacy),200);
+        for (long typeId : List.of(natureType,orgType)) {
+            long item=jdbc.queryForObject("SELECT id FROM hrs_system_dict_data WHERE dict_type_id=?",Long.class,typeId);
+            assertThat(postCall("data","delete",Map.of("id",item),409).get("resultCode").asText()).isEqualTo("DICT_DATA_IN_USE");
+            // 模拟升级前已软删的字典项，验证无剩余字典项的分类仍受组织引用保护。
+            jdbc.update("UPDATE hrs_system_dict_data SET delete_flag=1 WHERE id=?",item);
+            assertThat(postCall("type","delete",Map.of("id",typeId),409).get("resultCode").asText()).isEqualTo("DICT_DATA_IN_USE");
+        }
+        organizationCall("delete",Map.of("organizationId",orgId),200);
+        postCall("type","delete",Map.of("id",natureType),200);
+        postCall("type","delete",Map.of("id",orgType),200);
+    }
+
     @Test void pagingIdentityAndValidation() throws Exception {
         long g=add("category",group(0,"system")),t=add("type",type(g,"sample"));long d=add("data",value(t,"001",false));
         for(String kind:List.of("category","type","data")) mvc.perform(get("/api/system/dict-"+kind+"/detail-dict-"+kind+"/"+(kind.equals("category")?g:kind.equals("type")?t:d))).andExpect(status().isOk()).andExpect(jsonPath("$.resultData.deleteFlag").doesNotExist());

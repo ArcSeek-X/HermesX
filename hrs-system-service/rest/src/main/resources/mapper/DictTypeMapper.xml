@@ -17,6 +17,10 @@
 </constructor></resultMap>
 <select id="find" resultMap="entity">SELECT * FROM hrs_system_dict_type WHERE id=#{id} AND delete_flag=0</select>
 <select id="all" resultMap="entity">SELECT * FROM hrs_system_dict_type WHERE delete_flag=0 ORDER BY id DESC</select>
+<select id="findByCodes" resultMap="entity">
+    SELECT * FROM hrs_system_dict_type WHERE delete_flag=0 AND dict_type_code IN
+    <foreach collection="codes" item="code" open="(" separator="," close=")">#{code}</foreach>
+</select>
 <select id="insert" resultType="long" affectData="true" flushCache="true" useCache="false">INSERT INTO hrs_system_dict_type(category_id,dict_type_name,dict_type_code,status,dict_type_remark,create_by,update_by) VALUES (#{data.categoryId,jdbcType=BIGINT},#{data.dictTypeName,jdbcType=VARCHAR},#{data.dictTypeCode,jdbcType=VARCHAR},#{data.status,jdbcType=INTEGER},#{data.dictTypeRemark,jdbcType=VARCHAR},#{operator},#{operator}) RETURNING id</select>
 <update id="update">UPDATE hrs_system_dict_type SET category_id=#{data.categoryId,jdbcType=BIGINT},dict_type_name=#{data.dictTypeName,jdbcType=VARCHAR},dict_type_code=#{data.dictTypeCode,jdbcType=VARCHAR},status=#{data.status,jdbcType=INTEGER},dict_type_remark=#{data.dictTypeRemark,jdbcType=VARCHAR},update_by=#{operator},update_time=CURRENT_TIMESTAMP WHERE id=#{id} AND delete_flag=0</update>
 <update id="delete">UPDATE hrs_system_dict_type SET delete_flag=1,update_by=#{operator},update_time=CURRENT_TIMESTAMP WHERE id=#{id} AND delete_flag=0</update>

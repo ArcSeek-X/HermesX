@@ -379,7 +379,7 @@ TreeItemMenu的触发按钮、下拉容器和普通菜单项同样使用text-xs�
 | --- | --- | --- |
 | 分类启用，项启用，均未删除 | 可见 | 返回该项 |
 | 分类启用，项停用 | 可见，允许重新启用 | 不返回该项 |
-| 分类停用，项仍启用 | 分类及字典值都可管理 | 返回该分类状态 0、options=[] |
+| 分类停用，项仍启用 | 分类及字典值都可管理 | 返回 `state: "disabled"` 和空选项 |
 | 分类不存在 / 已删除 | 对应分类操作 404 | 404，不能假装成功空字典 |
 | 项已删除 | 不返回该项 | 不返回该项 |
 
@@ -447,7 +447,7 @@ UI 将字典值设为停用时同步把 isDefault 设为 false；服务端拒绝
 | 详情 / 编辑 | 200 | 对应完整 VO |
 | 新增 | 201 | 对应完整 VO；Location 指向详情地址，body 的 resultCode 仍为 "200" |
 | 删除 | 200 | true；不使用 204 空体 |
-| 业务选项 | 200 | `DictOptionsVO`：dictTypeCode、dictTypeName、status、options |
+| 业务选项 | 200 | `DictOptionsVO`：dictTypeCode、dictTypeName、state、options |
 
 分类 VO 包含第三节字段映射后的全部字段，排除 deleteFlag。字典值 VO 同样排除 deleteFlag；不重复存储 dictTypeCode 编码，由 dictTypeId 关联分类。统一使用 camelCase JSON；分页 total 是该列表的记录数，不是组织根数；空结果 pages=0。
 
@@ -596,7 +596,7 @@ kind 只接受 category/type；name 最长 100 字符。接口只返回不带业
   "resultData": {
     "dictTypeCode": "organization_nature",
     "dictTypeName": "组织性质",
-    "status": 1,
+    "state": "ready",
     "options": [
       { "dictLabel": "示例性质 A", "dictValue": "example_a", "sort": 0, "dictTag": "default", "isDefault": false }
     ]
@@ -838,6 +838,14 @@ sequenceDiagram
 
 ### 9.1 组织管理首批使用方式
 
+`POST /api/system/dict-type/get-dict-options-batch` 接收 JSON 请求体，至少传入一个完整分类编码。
+
+```json
+{"dictCodes":["dt_organizational_nature","dt_organization_type"]}
+```
+
+成功时 `resultData` 为数组，与入参一一对应并保留顺序及重复位置。每项含 `dictTypeCode`、`dictTypeName`、`state` 和 `options`。分类缺失或已删除时返回 `missing`、请求编码、`null` 名称和空选项。分类停用返回 `disabled`。启用分类按有无有效选项返回 `ready` 或 `empty`，选项按 `sort, id` 排序。`state` 由服务端根据查询结果计算。该 POST 沿用管理员认证和 CSRF 校验。
+
 | 组织位置 | 字典编码 | 控件与保存值 |
 | --- | --- | --- |
 | 性质筛选 | organization_nature | 单选；生成 fieldName 为 nature 的 EQUAL 条件，保持既有字段名 |
@@ -851,7 +859,7 @@ sequenceDiagram
 ```mermaid
 flowchart LR
     A["组织页 / 编辑弹窗"] --> H["useDictOptions：按分类编码请求"]
-    H --> J["GET get-dict-options：Java过滤有效项"]
+    H --> J["POST get-dict-options-batch：Java过滤有效项"]
     J --> V["dictValue → dictLabel 映射"]
     V --> Q["筛选：nature EQUAL / type IN"]
     V --> F["编辑单选：保存nature/type字符串"]
@@ -861,14 +869,14 @@ flowchart LR
 | --- | --- |
 | 启用且有有效项 | 下拉可选；名称和值分别处理 |
 | 无有效项 / 分类停用 | 无可选项时禁用对应下拉，显示尚未配置/已停用；保留已有表单值 |
-| 分类不存在或请求失败 | 视为配置错误/加载错误，Toast提示；不能伪装成成功空数组；不阻塞组织列表本身读取 |
+| 分类不存在或请求失败 | 组件分别显示分类缺失与请求失败，请求失败时可重试。组织列表独立读取 |
 | 编辑组织带有历史值 | 显示原值并提示当前不可选，允许不改该字段保存其他资料，不强制清空 |
 | 新增或变更组织字典字段 | 非空值必须属于对应启用分类的启用项，Java校验；原有可空语义保留 |
 | 修改组织时值未改变 | 保留既有停用/历史值，避免修改电话时被字典状态阻断；这是明确的历史值保留规则 |
 
 旧值不在有效options中时，在当前表单独立回显原编码，或使用仅供该草稿保留的只读选项；不能把旧值补入通用有效选项列表，让其他组织误选。
 
-组织联动批次才增加上述 Service 校验及对应引用删除保护，不在只完成字典管理时宣称组织已接入。先确认具体字典值，不为了让下拉可选而自动插入未经确认的性质/类型枚举。
+组织服务校验新增或变更的非空值。上述两个分类的字典键值最长 32 字符，被未删除组织引用的字典项或分类受删除保护。部署前需配置两个分类及其启用项。
 
 ### 9.2 Python 国家字典与跨语言关系
 
@@ -1020,7 +1028,7 @@ DICT-0～4是本专题批次，不改变工程架构P0/P1/P2定义；本次已�
 | 备份 | data/backups/hrs-system-service_20261126T141651615105Z_589ad5f7.db，为本次升级前一致性备份，不提交Git |
 | 当前服务 | 私有local/hrs-system-service/runtime.json记录新PID/端口；从local/hrs-system-service/system.jar运行构建产物副本，避免后续Maven重打包影响运行中的JAR；凭据仍只在私有runtime.env |
 | 开发代理 | 已刷新Vite开发目标，经localhost:1022访问字典列表返回200；Java原有保护保留，正式登录/Token/网关未实现 |
-| 后续配置 | 用户可先创建分组、分类与字典值；组织性质/类型的具体值及业务接入尚未确认，因此组织控件保持原先的禁用占位，没有编造选项或擅自改变组织写入契约 |
+| 业务配置 | 组织性质与类型从已配置的分类读取。分类缺失、停用或无启用项时，对应下拉不可选 |
 | 回退 | 源码回退不能撤销真实数据；停止写入，核对是否已有字典新数据，再从备份恢复或追加前向修复；已登记段禁止直接删除/改写。运行副本、数据库、备份、日志均不提交Git |
 
 ### 11.6 演示数据与布局调整（2026-11-26）

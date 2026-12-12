@@ -23,4 +23,6 @@ void delete(long id);
 ListPageVO<DictTypeVO> query(@Valid DictTypeQueryDTO query);
 /** 仅返回启用分类下的启用值，含分类状态。 */
 DictOptionsVO options(String code);
+/** 按请求顺序返回分类状态和启用选项，保留缺失或重复编码对应的结果。 */
+List<DictOptionsVO> optionsBatch(@Valid DictOptionsBatchDTO request);
 }
