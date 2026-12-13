@@ -40,6 +40,8 @@ export interface TableColumnDef<T> {
   key: string;
   /** 列标题 */
   title: string;
+  /** 非排序列的自定义表头内容，省略时显示 title。 */
+  headerContent?: React.ReactNode;
   /** 是否可排序，默认 false */
   allowsSorting?: boolean;
   /** 最小宽度（px），HeroUI 要求必填 */
@@ -348,11 +350,11 @@ export function Table<T extends object>({
                         >
                           {columnDef.title}
                         </HeroTable.SortableColumnHeader>
-                      ) : (
+                      ) : (columnDef.headerContent ?? (
                         <span className={cn('block w-full', TABLE_ALIGN_TEXT_CLASS[align])}>
                           {columnDef.title}
                         </span>
-                      )}
+                      ))}
                     </HeroTable.Column>
                   );
                 })}
