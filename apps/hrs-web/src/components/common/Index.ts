@@ -32,3 +32,4 @@ export * from './TreeSelect/DictCategoryTreeSelect';
 export * from './HrsDictSelect';
 
 export * from './SearchConditions';
+export * from './UserChoise';
