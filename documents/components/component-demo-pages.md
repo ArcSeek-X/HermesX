@@ -58,9 +58,10 @@
 | [开关](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_hrsSwitch.tsx) | `/docs/component/hrsSwitch` | 受控布尔值、自定义开关值与 JSON 回显、非受控初值、校验、尺寸、禁用及滑块图标。 |
 | [国家市场选择](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_countryMarketSelect.tsx) | `/docs/component/countryMarketSelect` | 基于系统国家字典展示单选、多选折叠、尺寸、选中 ID 回显、拼音分组与平铺。 |
 | [字典选择器](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_dictSelect.tsx) | `/docs/component/dictSelect` | 按字典编码加载、回显历史值、停用与缺失提示、失败重试、多选、尺寸、禁用及提交字典值。 |
-| [基础树选择器](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_basicTreeSelect.tsx) | `/docs/component/basicTreeSelect` | 本地多层节点搜索、受控单选、多选及初始值、树结构与选中结果的 JSON 回显、单选与多选的父子关联、尺寸及禁用。 |
-| [组织选择器](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_orgTreeSelect.tsx) | `/docs/component/orgTreeSelect` | 单选、多选与初始值、选中值 JSON 回显、父子关联的单选与多选对照、尺寸、禁用及表单字段校验。 |
-| [字典分组树选择器](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_dictCategoryTreeSelect.tsx) | `/docs/component/dictCategoryTreeSelect` | 多级分组搜索、受控单选与表单提交、非受控初始值、尺寸、禁用与空树。 |
+| [基础树选择器](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_basicTreeSelect.tsx) | `/docs/component/basicTreeSelect` | 本地多层节点搜索、受控单选、多选及初始值、树结构与选中结果的 JSON 回显、单选与多选的父子关联、尺寸及禁用；`value` 传节点主键数组，`onChange` 依次返回节点主键、本次新增节点和全部选中节点。 |
+| [组织选择器](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_orgTreeSelect.tsx) | `/docs/component/orgTreeSelect` | 单选、多选与初始值、选中 ID 与不含子节点的组织快照回显、父子关联的单选与多选对照、尺寸、禁用及表单字段校验；`onChange` 依次返回组织主键、本次新增组织、全部选中节点和 `nodeCascade`。 |
+| [字典分组树选择器](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_dictCategoryTreeSelect.tsx) | `/docs/component/dictCategoryTreeSelect` | 多级分组搜索、受控单选与表单提交、非受控初始值、尺寸、禁用与空树；`onChange` 依次返回分组主键、本次新增分组和全部选中分组。 |
+| [选人组件](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_userChoise.tsx) | `/docs/component/userChoise` | 在弹窗中按组织与条件筛选，演示单选、跨页多选，以及用户主键、本次操作行和选中表格行三份 JSON 结果。 |
 | [公共筛选器](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_searchConditions.tsx) | `/docs/component/searchConditions` | 以股票分析报告筛选为例展示多个控件联动、尺寸与禁用，以及配置、实时条件和查询请求的 JSON。 |
 
 ### <a id="sec3-3"></a>3.3 数据展示
@@ -87,6 +88,7 @@
 | [动画卡片](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_animCard.tsx) | `/docs/component/animCard` | 错位入场、浅灰与渐变边框、渐变角度、主题背景及组合效果。 |
 | [快讯卡片](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_newsCard.tsx) | `/docs/component/newsCard` | 普通与重要快讯混排、重要标记、长正文截断与展开。 |
 | [列表卡片](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_listCard.tsx) | `/docs/component/listCard` | 图标、标题、描述与计数、选中高亮、编辑与删除操作，以及分类导航组合。 |
+| [用户身份卡](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_userIdentityCard.tsx) | `/docs/component/userIdentityCard` | 单元格和默认头像、8 张可独立关闭的小卡片与入场动画重播、详细卡片占位。 |
 | [空状态](../../apps/hrs-web/src/pages/DocsPage/Components/Docs_emptyState.tsx) | `/docs/component/empty-state` | 文本与卡片形态、强调色、图标、描述及操作按钮。 |
 
 ### <a id="sec3-6"></a>3.6 浮层
