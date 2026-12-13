@@ -11,6 +11,7 @@ import { Table, type TableColumnDef } from '@components/basic/Table';
 import { Chip } from '@components/basic/Chip';
 import { HrsButton } from '@components/basic/HrsButton';
 import { Tooltip } from '@components/basic/Tooltip';
+import { UserIdentityCard } from '@components/common/Card/UserIdentityCard';
 import { useUiLanguage } from '@/contexts/UiLanguageContext';
 import type { UserPageDef, UserRowDef } from '@/types/systemUser';
 
@@ -37,8 +38,6 @@ interface UserTableProps {
 
 /** 空值占位符：列表统一用破折号表示无值。 */
 const EMPTY_TEXT_PLACEHOLDER = '—';
-/** 头像兜底：地址缺失或加载失败时显示姓名首字，避免出现破图。 */
-const AVATAR_INITIAL_PLACEHOLDER = '?';
 
 /** 行内操作的忙碌态：只驱动操作列重渲染，不进入列定义依赖。 */
 interface UserRowBusyDef {
@@ -139,39 +138,6 @@ const UserRowActions = memo(function UserRowActions(props: UserRowActionsProps) 
   );
 });
 
-interface UserAvatarProps {
-  /** 头像图片地址，可空 */
-  userAvatar: string | null;
-  /** 用户姓名，用于生成兜底首字与替代文本 */
-  userName: string;
-}
-
-/**
- * 列表头像：固定尺寸圆形，加载失败或地址缺失时回退为首字。
- * 用原生 img 而非图片组件，避免为单点需求引入额外依赖。
- */
-function UserAvatar(props: UserAvatarProps) {
-  const userAvatarInitialText = props.userName.trim().charAt(0) || AVATAR_INITIAL_PLACEHOLDER;
-  if (!props.userAvatar) {
-    return (
-      <span
-        aria-hidden="true"
-        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-faint text-xs font-medium text-primary"
-      >
-        {userAvatarInitialText}
-      </span>
-    );
-  }
-  return (
-    <img
-      alt={props.userName}
-      className="size-8 shrink-0 rounded-full object-cover"
-      loading="lazy"
-      src={props.userAvatar}
-    />
-  );
-}
-
 export const UserTable = memo(function UserTable(props: UserTableProps) {
   const { t } = useUiLanguage();
   const {
@@ -225,15 +191,8 @@ export const UserTable = memo(function UserTable(props: UserTableProps) {
         defaultWidth: 220,
         isRowHeader: true,
         fixed: 'left',
-        render: user => (
-          // 头像与姓名/账号左右布局：头像固定尺寸，文字区可截断，避免撑破列宽。
-          <div className="flex min-w-0 items-center gap-2">
-            <UserAvatar userAvatar={user.userAvatar} userName={user.userName} />
-            <div className="min-w-0">
-              <span className="block truncate font-medium">{user.userName}</span>
-              <span className="block truncate text-xs text-muted-text">{user.userAccount}</span>
-            </div>
-          </div>
+        render: ({ userAvatar, userName, userAccount, userSex }) => (
+          <UserIdentityCard userAvatar={userAvatar} userName={userName} userAccount={userAccount} userSex={userSex} />
         ),
       },
       buildTextColumn('userNickname', t('userManagement.column.userNickname'), 100),
