@@ -6,6 +6,7 @@
 export const commonEn = {
   'common.cancel': 'Cancel',
   'common.clear': 'Clear',
+  'common.allClear': 'Clear all',
   'common.close': 'Close',
   'common.closeDrawer': 'Close drawer',
   'common.confirm': 'OK',

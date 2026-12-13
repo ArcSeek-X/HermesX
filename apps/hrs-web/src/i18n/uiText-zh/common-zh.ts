@@ -6,7 +6,8 @@
 export const commonZh = {
   // ---- 第 1 类 全局 common ----
   'common.cancel': '取消', // 通用取消按钮文案
-  'common.clear': '清除', // 通用清除文案
+  'common.clear': '清除', // 通用清除的文案
+  'common.allClear': '全部清除', // 通用全部清除的文案
   'common.close': '关闭', // 通用关闭按钮文案
   'common.closeDrawer': '关闭抽屉', // 关闭抽屉组件
   'common.confirm': '确定', // 通用确认按钮文案

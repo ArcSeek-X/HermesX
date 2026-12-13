@@ -220,6 +220,18 @@ export const componentZhHant = {
   'component.HrsDictSelect.status.missing': '此字典不存在', // 分类缺失提示
   'component.HrsDictSelect.value.historical': '目前值：{values}', // 当前未出现在选项中的编码
 
+  // ---- 使用者/員工選擇元件 UserChoise component.* ----
+  'component.userChoise.title': '選擇使用者/員工', // 選人彈窗標題及欄位預設提示
+  'component.userChoise.selectedCount': '已選：{count}', // 已選人數
+  'component.userChoise.selection': '選擇', // 表格勾選欄標題
+  'component.userChoise.remove': '移除', // 已選人員卡片移除按鈕
+  'component.userChoise.queryError': '人員清單載入失敗。', // 人員查詢失敗提示
+  'component.userChoise.resolveError': '部分已選使用者載入失敗，請重新選擇後再確認。', // 已選使用者回填失敗提示
+  'component.userChoise.discardTitle': '放棄本次選擇？', // 放棄確認彈窗標題
+  'component.userChoise.discardDescription': '點擊關閉後，本次選擇的內容將不會保留', // 放棄確認說明
+  'component.userChoise.keepSelecting': '繼續選擇', // 返回選人彈窗的按鈕
+  'component.userChoise.discardConfirm': '放棄並關閉', // 放棄本次選擇的確認按鈕
+
   // ---- 組織樹下拉選擇 OrgTreeSelect component.* ----
   'component.orgTreeSelect.search': '搜尋組織名稱', // 弹层搜索框占位符
   'component.orgTreeSelect.clearSearch': '清除組織搜尋', // 搜索框清除按钮

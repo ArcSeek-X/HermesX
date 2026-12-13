@@ -220,6 +220,18 @@ export const componentEn = {
   'component.HrsDictSelect.status.missing': 'This dictionary does not exist', // 分类缺失提示
   'component.HrsDictSelect.value.historical': 'Current value: {values}', // 当前未出现在选项中的编码
 
+  // ---- User and employee picker (UserChoise) ----
+  'component.userChoise.title': 'Select users/employees', // Picker title and default field placeholder
+  'component.userChoise.selectedCount': 'Selected: {count}', // Number of selected users
+  'component.userChoise.selection': 'Select', // Selection column heading
+  'component.userChoise.remove': 'Remove', // Remove action on a selected user card
+  'component.userChoise.queryError': 'Could not load users.', // User query failure message
+  'component.userChoise.resolveError': 'Some selected users could not be loaded. Reselect them and confirm again.', // Selected user resolve failure
+  'component.userChoise.discardTitle': 'Discard this selection?', // Discard confirmation title
+  'component.userChoise.discardDescription': 'If you close the picker, your current selection will be lost.', // Discard confirmation message
+  'component.userChoise.keepSelecting': 'Keep selecting', // Return to the picker
+  'component.userChoise.discardConfirm': 'Discard and close', // Confirm discarding the selection
+
   // ---- Organization tree select (OrgTreeSelect) ----
   'component.orgTreeSelect.search': 'Search organizations', // 弹层搜索框占位符
   'component.orgTreeSelect.clearSearch': 'Clear organization search', // 搜索框清除按钮

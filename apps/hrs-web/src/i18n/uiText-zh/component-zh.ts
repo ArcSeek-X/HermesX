@@ -230,6 +230,19 @@ export const componentZh = {
   'component.HrsDictSelect.status.missing': '该字典不存在', // 分类缺失提示
   'component.HrsDictSelect.value.historical': '当前值：{values}', // 当前未出现在选项中的编码
 
+
+  // ---- 用户/员工选择组件 UserChoise component.* ----
+  'component.userChoise.title': '选择用户/员工', // 选人弹窗标题及字段默认占位
+  'component.userChoise.selectedCount': '已选：{count}', // 已选人数
+  'component.userChoise.selection': '选择', // 表格勾选列表头
+  'component.userChoise.remove': '移除', // 已选人员卡片移除按钮
+  'component.userChoise.queryError': '人员列表加载失败。', // 人员查询失败提示
+  'component.userChoise.resolveError': '部分已选用户加载失败，请重新选择后再确认。', // 已选用户回填失败提示
+  'component.userChoise.discardTitle': '放弃本次选择？', // 放弃确认弹窗标题
+  'component.userChoise.discardDescription': '点击关闭后，本次选择的内容将不会保留', // 放弃确认说明
+  'component.userChoise.keepSelecting': '继续选择', // 返回选人弹窗的按钮
+  'component.userChoise.discardConfirm': '放弃并关闭', // 放弃本次选择的确认按钮
+
   // ---- 组织树下拉选择 OrgTreeSelect component.* ----
   'component.orgTreeSelect.search': '搜索组织名称', // 弹层搜索框占位符
   'component.orgTreeSelect.clearSearch': '清除组织搜索', // 搜索框清除按钮

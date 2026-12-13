@@ -6,6 +6,7 @@
 export const commonZhHant = {
   'common.cancel': '取消', // 通用取消按鈕文案
   'common.clear': '清除', // 通用清除文案
+  'common.allClear': '全部清除',
   'common.close': '關閉', // 通用關閉按鈕文案
   'common.closeDrawer': '關閉抽屉', // 關閉抽屉組件
   'common.confirm': '確定', // 通用確認按鈕文案
