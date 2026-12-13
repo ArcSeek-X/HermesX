@@ -10,12 +10,12 @@ const flatten = (nodes: NavMenuNode[]): NavMenuNode[] =>
 const nodes = flatten(MENU_MANIFEST);
 
 describe('统一菜单清单契约', () => {
-  it('保留三个模块、13 个分组和 56 个页面，统一使用 menuCode/menuType', () => {
+  it('保留三个模块、13 个分组和 58 个页面，统一使用 menuCode/menuType', () => {
     expect(MENU_MANIFEST.map((node) => [node.menuCode, node.menuType])).toEqual([
       ['productMode', 'module'], ['developmentMode', 'module'], ['systemMode', 'module'],
     ]);
     expect(nodes.filter((node) => node.menuType === 'group')).toHaveLength(13);
-    expect(nodes.filter((node) => node.menuType === 'page')).toHaveLength(56);
+    expect(nodes.filter((node) => node.menuType === 'page')).toHaveLength(58);
     expect(new Set(nodes.map((node) => node.menuCode)).size).toBe(nodes.length);
     for (const node of nodes) {
       expect(['module', 'group', 'page']).toContain(node.menuType);
@@ -57,6 +57,18 @@ describe('统一菜单清单契约', () => {
     });
   });
 
+  it('布局分组中的用户身份卡紧跟列表卡片', () => {
+    const layoutPages = nodes.find(node => node.menuCode === 'Layout')?.children ?? [];
+    const listCardIndex = layoutPages.findIndex(node => node.menuCode === 'docs-list-card');
+    expect(listCardIndex).toBeGreaterThanOrEqual(0);
+    expect(layoutPages[listCardIndex + 1]).toMatchObject({
+      menuCode: 'docs-user-identity-card',
+      menuRoutePath: '/docs/component/userIdentityCard',
+      menuSort: layoutPages[listCardIndex].menuSort + 1,
+    });
+    expect(layoutPages.map(node => node.menuSort)).toEqual(layoutPages.map((_, index) => index));
+  });
+
   it('表单分组按业务顺序排列，menuSort 与物理顺序一致', () => {
     const formGroup = MENU_MANIFEST
       .flatMap((node) => node.children ?? [])
@@ -65,9 +77,9 @@ describe('统一菜单清单契约', () => {
       'docs-input', 'docs-text-area', 'docs-select', 'docs-checkbox', 'docs-radio',
       'docs-number-field', 'docs-date-picker', 'docs-date-range-picker', 'docs-hrs-switch',
       'docs-country-market-select', 'docs-dict-select', 'docs-basic-tree-select', 'docs-org-tree-select',
-      'docs-dict-category-tree-select', 'docs-search-conditions',
+      'docs-dict-category-tree-select', 'docs-user-choise', 'docs-search-conditions',
     ]);
-    expect(formGroup?.children?.map((node) => node.menuSort)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(formGroup?.children?.map((node) => node.menuSort)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
   });
 
   it('选择器类菜单在三语下使用一致的名称', () => {

@@ -149,6 +149,8 @@ export const navZh = {
   'layout.nav.development.docsNewsCard.description': 'NewsCard 财经快讯卡片组件演示与用法', // 快讯卡片导航项描述
   'layout.nav.development.docsListCard.title': '列表卡片', // 列表卡片组件文档导航项
   'layout.nav.development.docsListCard.description': 'ListCard 通用列表卡片组件演示与用法', // 列表卡片导航项描述
+  'layout.nav.development.docsUserIdentityCard.title': '用户身份卡',
+  'layout.nav.development.docsUserIdentityCard.description': '展示用户头像、姓名和账号，演示单元格、可关闭的小卡片及详细卡片占位。',
   'layout.nav.development.docsTabNav.title': '标签页', // 标签页组件文档导航项
   'layout.nav.development.docsTabNav.description': 'TabNav 标签页导航组件演示与用法', // 标签页导航项描述
   'layout.nav.development.docsSideBar.title': '侧边栏', // 侧边栏组件文档导航项
@@ -167,6 +169,8 @@ export const navZh = {
   'layout.nav.development.docsOrgTreeSelect.description': 'OrgTreeSelect 组织选择器组件演示与用法', // 组织选择器导航项描述
   'layout.nav.development.docsDictCategoryTreeSelect.title': '字典分组树选择器', // 字典分组树选择器导航项
   'layout.nav.development.docsDictCategoryTreeSelect.description': '在多级字典分组中搜索和单选，查看表单提交的分组主键。', // 字典分组树选择器导航项描述
+  'layout.nav.development.docsUserChoise.title': '选人组件',
+  'layout.nav.development.docsUserChoise.description': '在弹窗中按组织和条件筛选人员，演示单选、多选与确认结果。',
   'layout.nav.development.docsChip.title': '标签芯片', // 标签芯片组件文档导航项
   'layout.nav.development.docsChip.description': 'Chip 圆角胶囊标签组件演示与用法', // 标签芯片导航项描述
   'layout.nav.development.docsEmptyState.title': '空状态', // 空状态组件文档导航项

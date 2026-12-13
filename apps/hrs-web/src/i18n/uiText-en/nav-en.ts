@@ -144,6 +144,8 @@ export const navEn = {
   'layout.nav.development.docsNewsCard.description': 'NewsCard live news card component demo and usage',
   'layout.nav.development.docsListCard.title': 'List Card',
   'layout.nav.development.docsListCard.description': 'ListCard list card component demo and usage',
+  'layout.nav.development.docsUserIdentityCard.title': 'User Identity Card',
+  'layout.nav.development.docsUserIdentityCard.description': 'Preview avatars, names, and accounts in a table cell, a dismissible card, or a placeholder for the detailed card.',
   'layout.nav.development.docsTabNav.title': 'Tabs',
   'layout.nav.development.docsTabNav.description': 'TabNav tabs navigation component demo and usage',
   'layout.nav.development.docsSideBar.title': 'Sidebar',
@@ -162,6 +164,8 @@ export const navEn = {
   'layout.nav.development.docsOrgTreeSelect.description': 'OrgTreeSelect organization selector component demo and usage',
   'layout.nav.development.docsDictCategoryTreeSelect.title': 'Dictionary Group Tree Selector', // 字典分组树选择器导航项
   'layout.nav.development.docsDictCategoryTreeSelect.description': 'Search a nested dictionary group tree, select a group, and inspect the group ID submitted by the form.', // 字典分组树选择器导航项描述
+  'layout.nav.development.docsUserChoise.title': 'User Picker',
+  'layout.nav.development.docsUserChoise.description': 'Filter users by organization and other criteria, then confirm a single or multiple selection.',
   'layout.nav.development.docsChip.title': 'Chip',
   'layout.nav.development.docsChip.description': 'Chip rounded capsule tag component demo and usage',
   'layout.nav.development.docsEmptyState.title': 'Empty State',
