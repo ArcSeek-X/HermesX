@@ -6,6 +6,7 @@
 export { default as AnimCard } from './AnimCard/AnimCard';
 export { NewsCard } from './NewsCard/NewsCard';
 export { ListCard } from './ListCard/ListCard';
+export { UserIdentityCard, type UserIdentityCardProps } from './UserIdentityCard';
 export { StatCard } from './StatCard/StatCard';
 export type { StatCardProps } from './StatCard/StatCard';
 export { KeyValueCard } from './keyValueCard/keyValueCard';
