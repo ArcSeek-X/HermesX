@@ -40,6 +40,13 @@ const DEMO_CATEGORIES = [
   ]),
 ];
 
+/** 选择回调的原始输出，示例页按同一结构展示。 */
+type CategorySelectionEvent = {
+  categoryIds: number[];
+  currentCategory: Omit<DictCategoryDef, 'children'> | null;
+  categories: Omit<DictCategoryDef, 'children'>[];
+};
+
 const DEMO_SIZES = ['xs', 'sm', 'md', 'lg'] as const;
 
 /** 展示表单如何接收分组主键，以及选择器的初始值和展示状态。 */
@@ -51,6 +58,11 @@ export default function DocsDictCategoryTreeSelectPage() {
   const [searchedCategoryId, setSearchedCategoryId] = useState<number | null>(null);
   const [formCategoryId, setFormCategoryId] = useState<number | null>(null);
   const [submittedCategoryId, setSubmittedCategoryId] = useState<number | null>(null);
+  const [singleEvent, setSingleEvent] = useState<CategorySelectionEvent | null>(null);
+  const [uncontrolledEvent, setUncontrolledEvent] = useState<CategorySelectionEvent | null>(null);
+  const [presetEvent, setPresetEvent] = useState<CategorySelectionEvent | null>(null);
+  const [searchedEvent, setSearchedEvent] = useState<CategorySelectionEvent | null>(null);
+  const [formEvent, setFormEvent] = useState<CategorySelectionEvent | null>(null);
 
   /**
    * 记录本次表单提交的分组主键。
@@ -71,21 +83,30 @@ export default function DocsDictCategoryTreeSelectPage() {
 
         <DocsSection
           title="示例一：单选"
-          description={<>用 <code>value</code> 控制已选分组，<code>null</code> 表示未选。勾选分组后收起弹层，<code>onChange</code> 返回数字主键。</>}
+          description={<>用 <code>value</code> 控制已选分组，空数组表示未选。勾选分组后收起弹层，<code>onChange</code> 依次返回分组主键数组、本次新增分组和全部选中分组。</>}
         >
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
             <div className="shrink-0">
               <DictCategoryTreeSelect
                 className="max-w-sm"
                 treeOption={DEMO_CATEGORIES}
-                value={singleCategoryId}
+                value={singleCategoryId === null ? [] : [singleCategoryId]}
                 label="所属分组（单选）"
-                onChange={setSingleCategoryId}
+                onChange={(categoryIds, currentCategory, categories) => {
+                  setSingleCategoryId(categoryIds[0] ?? null);
+                  setSingleEvent({ categoryIds, currentCategory, categories });
+                }}
               />
             </div>
             <div className="min-w-0 flex-1">
               <JsonViewer
-                data={{ categoryId: singleCategoryId }}
+                data={{
+                  selectionMode: 'single',
+                  value: singleCategoryId === null ? [] : [singleCategoryId],
+                  currentCategory: singleEvent?.currentCategory ?? null,
+                  selectedNodes: singleEvent?.categories ?? [],
+                  onChange: singleEvent,
+                }}
                 maxHeight="200px"
                 size="xs"
                 isNullVisibleState
@@ -104,11 +125,20 @@ export default function DocsDictCategoryTreeSelectPage() {
                 className="w-full max-w-80"
                 treeOption={DEMO_CATEGORIES}
                 label="所属分组（初始未选）"
-                onChange={setUncontrolledCategoryId}
+                onChange={(categoryIds, currentCategory, categories) => {
+                  setUncontrolledCategoryId(categoryIds[0] ?? null);
+                  setUncontrolledEvent({ categoryIds, currentCategory, categories });
+                }}
               />
               <JsonViewer
                 className="h-[200px] [&>div]:h-full"
-                data={{ categoryId: uncontrolledCategoryId }}
+                data={{
+                  selectionMode: 'single',
+                  value: uncontrolledCategoryId === null ? [] : [uncontrolledCategoryId],
+                  currentCategory: uncontrolledEvent?.currentCategory ?? null,
+                  selectedNodes: uncontrolledEvent?.categories ?? [],
+                  onChange: uncontrolledEvent,
+                }}
                 maxHeight="200px"
                 size="xs"
                 isNullVisibleState
@@ -118,13 +148,22 @@ export default function DocsDictCategoryTreeSelectPage() {
               <DictCategoryTreeSelect
                 className="w-full max-w-80"
                 treeOption={DEMO_CATEGORIES}
-                defaultValue={DEFAULT_CATEGORY_ID}
+                defaultValue={[DEFAULT_CATEGORY_ID]}
                 label="所属分组（预选证件类型）"
-                onChange={setPresetCategoryId}
+                onChange={(categoryIds, currentCategory, categories) => {
+                  setPresetCategoryId(categoryIds[0] ?? DEFAULT_CATEGORY_ID);
+                  setPresetEvent({ categoryIds, currentCategory, categories });
+                }}
               />
               <JsonViewer
                 className="h-[200px] [&>div]:h-full"
-                data={{ categoryId: presetCategoryId }}
+                data={{
+                  selectionMode: 'single',
+                  value: presetCategoryId === null ? [] : [presetCategoryId],
+                  currentCategory: presetEvent?.currentCategory ?? null,
+                  selectedNodes: presetEvent?.categories ?? [],
+                  onChange: presetEvent,
+                }}
                 maxHeight="200px"
                 size="xs"
                 isNullVisibleState
@@ -142,14 +181,23 @@ export default function DocsDictCategoryTreeSelectPage() {
               <DictCategoryTreeSelect
                 className="w-full max-w-80"
                 treeOption={DEMO_CATEGORIES}
-                value={searchedCategoryId}
+                value={searchedCategoryId === null ? [] : [searchedCategoryId]}
                 label="搜索并选择分组"
-                onChange={setSearchedCategoryId}
+                onChange={(categoryIds, currentCategory, categories) => {
+                  setSearchedCategoryId(categoryIds[0] ?? null);
+                  setSearchedEvent({ categoryIds, currentCategory, categories });
+                }}
               />
             </div>
             <div className="min-w-0 flex-1">
               <JsonViewer
-                data={{ categoryId: searchedCategoryId }}
+                data={{
+                  selectionMode: 'single',
+                  value: searchedCategoryId === null ? [] : [searchedCategoryId],
+                  currentCategory: searchedEvent?.currentCategory ?? null,
+                  selectedNodes: searchedEvent?.categories ?? [],
+                  onChange: searchedEvent,
+                }}
                 maxHeight="240px"
                 size="xs"
                 isNullVisibleState
@@ -177,7 +225,7 @@ export default function DocsDictCategoryTreeSelectPage() {
             <DictCategoryTreeSelect
               className="w-64"
               treeOption={DEMO_CATEGORIES}
-              defaultValue={DEFAULT_CATEGORY_ID}
+              defaultValue={[DEFAULT_CATEGORY_ID]}
               label="所属分组（禁用）"
               isDisabled
             />
@@ -194,9 +242,12 @@ export default function DocsDictCategoryTreeSelectPage() {
               <DictCategoryTreeSelect
                 className="w-64"
                 treeOption={DEMO_CATEGORIES}
-                value={formCategoryId}
+                value={formCategoryId === null ? [] : [formCategoryId]}
                 label="所属分组"
-                onChange={setFormCategoryId}
+                onChange={(categoryIds, currentCategory, categories) => {
+                  setFormCategoryId(categoryIds[0] ?? null);
+                  setFormEvent({ categoryIds, currentCategory, categories });
+                }}
               />
               <div className="flex flex-wrap gap-2">
                 <HrsButton type="submit" isDisabled={formCategoryId === null}>提交示例</HrsButton>
@@ -205,7 +256,14 @@ export default function DocsDictCategoryTreeSelectPage() {
             </form>
             <div className="min-w-0 flex-1">
               <JsonViewer
-                data={{ categoryId: formCategoryId, submitted: submittedCategoryId === null ? null : { categoryId: submittedCategoryId } }}
+                data={{
+                  selectionMode: 'single',
+                  value: formCategoryId === null ? [] : [formCategoryId],
+                  currentCategory: formEvent?.currentCategory ?? null,
+                  selectedNodes: formEvent?.categories ?? [],
+                  onChange: formEvent,
+                  submitted: submittedCategoryId === null ? null : { categoryId: submittedCategoryId },
+                }}
                 maxHeight="200px"
                 size="xs"
                 isNullVisibleState

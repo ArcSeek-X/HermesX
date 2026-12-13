@@ -25,8 +25,13 @@ it('搜索深层节点并在单选后关闭弹层、更新 JSON', async () => {
   const selectionJson = screen.getByRole('heading', { name: '选中结果' }).closest('section')?.querySelector('pre');
   expect(JSON.parse(selectionJson?.textContent ?? '')).toEqual({
     selectionMode: 'single',
-    selectedKeys: ['getting-started'],
+    value: ['getting-started'],
     selectedNodes: [{ id: 'getting-started', label: '快速开始' }],
+    onChange: {
+      ids: ['getting-started'],
+      currentNode: { id: 'getting-started', label: '快速开始' },
+      selectedNodes: [{ id: 'getting-started', label: '快速开始' }],
+    },
   });
 
   const nodesJson = screen.getByRole('heading', { name: 'nodes 下拉树的节点渲染数据结构示例' }).closest('section')?.querySelector('pre');
@@ -72,7 +77,7 @@ it.each([
   const json = panel.querySelector('pre');
   expect(linkSwitch).not.toBeChecked();
   expect(Object.keys(JSON.parse(json?.textContent ?? ''))).toEqual([
-    'selectionMode', 'nodeCascade', 'selectedKeys', 'selectedNodes', 'checkedKeys',
+    'selectionMode', 'nodeCascade', 'value', 'selectedNodes', 'onChange',
   ]);
   fireEvent.click(linkSwitch);
   fireEvent.click(trigger);
@@ -81,10 +86,10 @@ it.each([
   expect(JSON.parse(json?.textContent ?? '')).toMatchObject({
     selectionMode,
     nodeCascade: true,
-    selectedKeys: ['design'],
-    checkedKeys: ['design', 'icons', 'templates'],
+    value: ['design'],
+    onChange: { ids: ['design'], currentNode: { id: 'design', label: '设计资源' } },
   });
-  expect(JSON.parse(otherPanel.querySelector('pre')?.textContent ?? '')).toMatchObject({ selectedKeys: [] });
+  expect(JSON.parse(otherPanel.querySelector('pre')?.textContent ?? '')).toMatchObject({ value: [] });
   if (selectionMode === 'single') {
     await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
     fireEvent.click(trigger);
@@ -94,13 +99,13 @@ it.each([
   expect(within(await screen.findByRole('row', { name: '图标库' })).getByRole('checkbox')).toBeChecked();
   fireEvent.click(within(screen.getByRole('row', { name: '项目文档' })).getByRole('checkbox'));
   expect(JSON.parse(json?.textContent ?? '')).toMatchObject({
-    selectedKeys: selectionMode === 'single' ? ['docs'] : ['design', 'docs'],
+    value: selectionMode === 'single' ? ['docs'] : ['design', 'docs'],
   });
 
   if (selectionMode === 'multiple') fireEvent.click(trigger);
   await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
   fireEvent.click(linkSwitch);
-  expect(JSON.parse(json?.textContent ?? '')).toMatchObject({ nodeCascade: false, selectedKeys: [], checkedKeys: [] });
+  expect(JSON.parse(json?.textContent ?? '')).toMatchObject({ nodeCascade: false, value: [], onChange: null });
 });
 
 it('展示四档尺寸及已选值的禁用态', async () => {

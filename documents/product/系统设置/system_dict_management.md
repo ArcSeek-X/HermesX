@@ -120,6 +120,8 @@ flowchart LR
 
 原生form/fieldset/label等元素只提供表单语义，布局使用Tailwind和现有主题token；不额外引入表单库，不新增专属global.scss规则。Tree负责层级选择，Table负责平铺分类和值表，Pagination不增加统计显隐开关；Drawer/Modal复用原有焦点管理。实际API、Hook、页面业务组件仍按第七节分层实现。
 
+`DictCategoryTreeSelect` 的 `value` 和 `defaultValue` 传分组主键数组，单选取第一项，空数组表示未选。`onChange(categoryIds, currentCategory, categories)` 依次回传分组主键、本次新增的分组和全部选中分组（后两者移除 `children`）；选择虚拟「无上级」时主键为 `0`，`currentCategory` 与 `categories` 都不返回分组数据。
+
 `DictCategoryTreeSelect` 和 `OrgTreeSelect` 共用 `components/common/TreeSelect/basicTreeSelect` 的表单外观、弹层和树交互。字典分组 Hook 优先使用调用方通过 `treeOption` 提供的分组快照，传入空数组表示没有候选分组。省略 `treeOption` 时由 Hook 查询分组树，并在弹层内提供失败重试。
 
 <a id="sec-3"></a>

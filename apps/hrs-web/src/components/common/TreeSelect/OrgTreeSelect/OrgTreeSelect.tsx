@@ -32,7 +32,7 @@ export interface OrgTreeSelectProps extends BasicTreeSelectFieldProps {
   nodeCascade?: boolean;
   /** 节点禁用规则，省略时沿用数据默认值。 */
   isNodeDisabledFn?: OrgNodeDisabledFn;
-  /** 回传显式选中主键、节点快照和当前级联配置。 */
+  /** 回传显式选中主键、对应节点（不含 `children`）和当前级联配置。 */
   onChange?: OrgSelectChangeFn;
 }
 
@@ -72,9 +72,12 @@ export function OrgTreeSelect({
 
   /** 将通用树键交给组织选择规则处理。 */
   const changeSelection = useCallback(
-    (keys: Set<Key>) => changeOrgCheckedKeysFn(new Set([...keys].map(Number))),
+    (keys: Key[]) => changeOrgCheckedKeysFn(new Set(keys.map(Number))),
     [changeOrgCheckedKeysFn],
   );
+
+  /** 基础树按数组接收勾选值，集合转数组并保持引用稳定。 */
+  const orgCheckedKeyListData = useMemo(() => [...orgCheckedKeysData], [orgCheckedKeysData]);
 
   const retryQueryOrgTreeFn = useCallback(() => { void queryOrgTreeFn(); }, [queryOrgTreeFn]);
 
@@ -90,7 +93,7 @@ export function OrgTreeSelect({
   return (
     <BasicTreeSelect
       nodes={orgTreeNodesData}
-      selectedKeys={orgCheckedKeysData}
+      value={orgCheckedKeyListData}
       selectedLabel={orgFirstSelectedNameMsg || undefined}
       additionalSelectedCount={restSelectedCountData}
       placeholder={placeholder || t('component.orgTreeSelect.placeholder')}
@@ -103,7 +106,7 @@ export function OrgTreeSelect({
       loadErrorMessage={t('component.orgTreeSelect.loadError')}
       emptyMessage={t('component.orgTreeSelect.empty')}
       ariaLabel={ariaLabel ?? t('component.orgTreeSelect.triggerAria')}
-      onSelectionChange={changeSelection}
+      onChange={changeSelection}
       onRetry={retryQueryOrgTreeFn}
       onRemoveFirst={selectionMode === 'multiple' ? removeOrgFirstFn : undefined}
       {...fieldProps}

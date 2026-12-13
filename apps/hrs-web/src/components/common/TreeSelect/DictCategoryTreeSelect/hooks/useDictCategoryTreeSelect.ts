@@ -27,12 +27,16 @@ interface DictCategorySelectionOptions {
   treeOption?: DictCategoryDef[];
   /** 可选的无上级选项文案，对应主键 0。 */
   rootOptionLabel?: string;
-  /** 受控主键，null 表示未选。 */
-  value?: number | null;
-  /** 非受控的初始主键。 */
-  defaultValue?: number | null;
-  /** 回传显式选择的分组主键。 */
-  onChange?: (categoryId: number) => void;
+  /** 受控主键数组，单选取第一项，空数组表示未选。 */
+  value?: readonly number[];
+  /** 非受控的初始主键数组。 */
+  defaultValue?: readonly number[];
+  /** 回传显式选择的分组主键、本次新增的分组和全部选中分组；分组不含 `children`，虚拟「无上级」只有主键。 */
+  onChange?: (
+    categoryIds: number[],
+    currentCategory: Omit<DictCategoryDef, 'children'> | null,
+    categories: Omit<DictCategoryDef, 'children'>[],
+  ) => void;
 }
 
 /**
@@ -48,6 +52,20 @@ function findCategoryPath(categories: DictCategoryDef[], categoryId: number): Di
     if (childPath.length) return [category, ...childPath];
   }
   return [];
+}
+
+/**
+ * 按分组主键建立索引，去掉子节点，供选择回调使用。
+ * @param categories - 候选分组树
+ * @returns 分组主键到分组自身字段的映射
+ */
+function collectCategoryNodes(categories: DictCategoryDef[], index = new Map<number, Omit<DictCategoryDef, 'children'>>()) {
+  for (const category of categories) {
+    const { children, ...categoryFields } = category;
+    index.set(category.id, categoryFields);
+    collectCategoryNodes(children, index);
+  }
+  return index;
 }
 
 /**
@@ -72,8 +90,8 @@ function collectCategoryIds(categories: DictCategoryDef[]): number[] {
  * @param options - 可选的外部数据、受控值、初始值和选择回调
  * @returns 可渲染节点、搜索与选中结果，以及加载状态和重试入口
  */
-export function useDictCategoryTreeSelect({ treeOption, rootOptionLabel, value, defaultValue = null, onChange }: DictCategorySelectionOptions) {
-  const [categoryId, setCategoryId] = useState(defaultValue);
+export function useDictCategoryTreeSelect({ treeOption, rootOptionLabel, value, defaultValue = [], onChange }: DictCategorySelectionOptions) {
+  const [categoryId, setCategoryId] = useState<number | null>(defaultValue[0] ?? null);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<CategoryRequestResult>();
   const usesProvidedCategories = treeOption !== undefined;
@@ -102,7 +120,7 @@ export function useDictCategoryTreeSelect({ treeOption, rootOptionLabel, value, 
     const categoryNodes = queryDictTreeNodesFn(availableCategories);
     return rootOption ? [rootOption, ...categoryNodes] : categoryNodes;
   }, [availableCategories, rootOption]);
-  const selectedId = value === undefined ? categoryId : value;
+  const selectedId = value === undefined ? categoryId : value[0] ?? null;
   const isRootSelected = selectedId === 0 && rootOption !== null;
   const selectedPath = useMemo(
     () => selectedId == null ? [] : findCategoryPath(availableCategories, selectedId),
@@ -111,6 +129,8 @@ export function useDictCategoryTreeSelect({ treeOption, rootOptionLabel, value, 
 
   /** 仅用于校验选中主键是否属于当前快照，不触发拼音索引。 */
   const categoryIdSet = useMemo(() => new Set(collectCategoryIds(availableCategories)), [availableCategories]);
+  /** 回调里回传分组自身字段，不含整棵子树。 */
+  const categoryNodeIndex = useMemo(() => collectCategoryNodes(availableCategories), [availableCategories]);
 
   /** 拼音索引只在首次搜索时构建，同一份快照内复用。 */
   const searchIndexRef = useRef<{ source: DictCategoryDef[]; index: Map<number, string[]> } | undefined>(undefined);
@@ -124,13 +144,15 @@ export function useDictCategoryTreeSelect({ treeOption, rootOptionLabel, value, 
   }, [availableCategories, rootOption]);
 
   /** 接受当前快照中的数字主键，以及启用时的无上级选项。 */
-  const selectCategory = useCallback((keys: Set<Key>) => {
-    const nextId = keys.values().next().value;
+  const selectCategory = useCallback((keys: Key[]) => {
+    const [nextId] = keys;
     if (typeof nextId !== 'number' || !(categoryIdSet.has(nextId) || (nextId === 0 && rootOption))) return false;
     if (value === undefined) setCategoryId(nextId);
-    onChange?.(nextId);
+    const selectedCategoryNode = categoryNodeIndex.get(nextId);
+    // 虚拟「无上级」没有分组记录，只有主键，此时不提供当前分组。
+    onChange?.([nextId], selectedCategoryNode ?? null, selectedCategoryNode ? [selectedCategoryNode] : []);
     return true;
-  }, [categoryIdSet, onChange, rootOption, value]);
+  }, [categoryIdSet, categoryNodeIndex, onChange, rootOption, value]);
 
   /** 发起下一次读取，上一代请求完成后不会覆盖它。 */
   const retry = useCallback(() => {

@@ -47,7 +47,12 @@ it('loads once in StrictMode, retries after an error and emits the selected cate
   const tree = await screen.findByRole('treegrid', { name: '所属分组' });
   fireEvent.click(within(tree).getByRole('checkbox'));
   expect(query).toHaveBeenCalledTimes(2);
-  expect(changeCategory).toHaveBeenCalledExactlyOnceWith(7);
+  expect(changeCategory).toHaveBeenCalledExactlyOnceWith(
+    [7],
+    expect.objectContaining({ id: 7, dictCategoryName: '账号配置' }),
+    [expect.objectContaining({ id: 7, dictCategoryName: '账号配置' })],
+  );
+  expect(changeCategory.mock.calls[0][2][0]).not.toHaveProperty('children');
   expect(trigger).toHaveTextContent('账号配置');
   expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });

@@ -151,10 +151,10 @@ export function DictEditorDialog(dictPropsData: DictEditorProps) {
                       <DictCategoryTreeSelect
                         key={dictFieldCode}
                         treeOption={dictPropsData.dictCategoriesData}
-                        value={typeof dictFieldValueData === "number" ? dictFieldValueData : null}
+                        value={typeof dictFieldValueData === "number" ? [dictFieldValueData] : []}
                         label={dictLabelMsg}
                         isDisabled={dictPropsData.isDictWritingState}
-                        onChange={changeDictFieldFn}
+                        onChange={categoryIds => changeDictFieldFn(categoryIds[0] ?? null)}
                       />
                     );
                   if (

@@ -24,10 +24,11 @@ export type OrgNodeDisabledFn = (organizationNodeData: OrganizationTreeItemDef) 
 /** 组织树加载状态：loading 加载中、error 失败可重试、ready 可展示。 */
 export type OrgLoadStateCode = 'loading' | 'error' | 'ready';
 
-/** 回传显式选中的组织主键、对应节点和当前父子勾选模式。 */
+/** 回传显式选中的组织主键、本次新增的节点、全部选中节点和当前父子勾选模式；节点不含 `children`。 */
 export type OrgSelectChangeFn = (
   organizationIdsData: number[],
-  organizationNodesData: OrganizationTreeItemDef[],
+  currentOrganizationData: Omit<OrganizationTreeItemDef, 'children'> | null,
+  organizationNodesData: Omit<OrganizationTreeItemDef, 'children'>[],
   nodeCascade: boolean,
 ) => void;
 
@@ -247,13 +248,20 @@ export function useOrgTreeSelect({
     const nextIdsData = resolveOrgSelectedIdsFn(organizationIdsData);
     if (nextIdsData.length === orgSelectedKeysData.size && nextIdsData.every(id => orgSelectedKeysData.has(id))) return false;
     if (!isOrgControlledState) setOrgSelectedIdsFn(nextIdsData);
-    orgChangeRefData.current?.(
-      nextIdsData,
-      nextIdsData
-        .map(organizationId => orgNodeIndexData.get(organizationId)?.nodeData.data)
-        .filter((organizationNodeData): organizationNodeData is OrganizationTreeItemDef => organizationNodeData != null),
-      nodeCascade,
-    );
+    // 只回传显式选中的节点自身字段，避免把整棵子树带给调用方。
+    const selectedNodesData = nextIdsData.flatMap(organizationId => {
+      const organizationNodeData = orgNodeIndexData.get(organizationId)?.nodeData.data;
+      if (!organizationNodeData) return [];
+      const organizationNodeFields: Partial<OrganizationTreeItemDef> = { ...organizationNodeData };
+      delete organizationNodeFields.children;
+      return [organizationNodeFields as Omit<OrganizationTreeItemDef, 'children'>];
+    });
+    // 只有本次恰好新增一个组织时，才能确定「当前选中的节点」；级联过滤掉的子节点不计入。
+    const addedIdsData = nextIdsData.filter(id => !orgSelectedKeysData.has(id));
+    const currentOrganizationData = addedIdsData.length === 1
+      ? selectedNodesData.find(organizationNodeData => organizationNodeData.organizationId === addedIdsData[0]) ?? null
+      : null;
+    orgChangeRefData.current?.(nextIdsData, currentOrganizationData, selectedNodesData, nodeCascade);
     return true;
   }, [nodeCascade, isDisabled, isOrgControlledState, orgNodeIndexData, orgSelectedKeysData, resolveOrgSelectedIdsFn]);
 

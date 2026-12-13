@@ -92,6 +92,8 @@ describe('useOrgTreeSelect', () => {
 
     expect(changeFn).toHaveBeenCalledWith(
       [2, 3],
+      // 一次新增两个节点，无法确定唯一的当前节点。
+      null,
       [
         expect.objectContaining({ organizationId: 2, name: '研发中心' }),
         expect.objectContaining({ organizationId: 3, name: '已停用分部' }),
@@ -116,7 +118,12 @@ describe('useOrgTreeSelect', () => {
 
     rerender({ isDisabled: false });
     act(() => result.current.changeOrgIdsFn([2]));
-    expect(changeFn).toHaveBeenCalledWith([2], [expect.objectContaining({ organizationId: 2 })], false);
+    expect(changeFn).toHaveBeenCalledWith(
+      [2],
+      expect.objectContaining({ organizationId: 2 }),
+      [expect.objectContaining({ organizationId: 2 })],
+      false,
+    );
     // 受控值由调用方决定，内部不接管。
     expect(result.current.orgSelectedKeysData.has(1)).toBe(true);
   });

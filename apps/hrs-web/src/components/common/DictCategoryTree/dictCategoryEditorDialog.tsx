@@ -113,12 +113,12 @@ export function DictCategoryEditorDialog({
             )}
             <fieldset className="space-y-4" disabled={isDictWritingState}>
               <DictCategoryTreeSelect
-                value={dictDraftData.parentId}
+                value={dictDraftData.parentId === null ? [] : [dictDraftData.parentId]}
                 treeOption={dictParentCategories}
                 rootOptionLabel={dictRootLabel}
                 label={t('component.dictCategoryTree.editor.parent')}
                 isDisabled={isDictWritingState || isParentLocked}
-                onChange={isParentLocked ? undefined : parentId => changeDictFieldFn('parentId', parentId)}
+                onChange={isParentLocked ? undefined : categoryIds => changeDictFieldFn('parentId', categoryIds[0] ?? null)}
               />
               <label className="block space-y-1 text-sm">
                 {dictNameLabel}

@@ -57,17 +57,36 @@ const NODE_SEARCH_CONFIG: TreeSelectSearchConfig = {
   filterNodes: query => filterNodes(TREE_NODES, query),
 };
 
+/** 选择回调的原始输出，示例页按同一结构展示。 */
+type TreeSelectionEvent = {
+  ids: Key[];
+  currentNode: Omit<TreeNodeDef, 'children'> | null;
+  selectedNodes: Omit<TreeNodeDef, 'children'>[];
+};
+
 /**
  * 生成示例的触发器文案与 JSON 数据。
  * @param selectionMode - 单选或多选模式
  * @param selectedKeys - 当前选中的节点 ID
- * @returns 选中项文案和数据
+ * @param event - 最近一次选择回调的输出，未触发时为空
+ * @returns 选中项文案和统一结构的 JSON 数据
  */
-function describeSelection(selectionMode: 'single' | 'multiple', selectedKeys: Key[]) {
-  const selectedNodes = selectedKeys.map(id => ({ id, label: NODE_INDEX.get(id)?.nodeData.label }));
+function describeSelection(selectionMode: 'single' | 'multiple', selectedKeys: Key[], event: TreeSelectionEvent | null) {
+  const selectedNodes = selectedKeys.flatMap(key => {
+    const node = NODE_INDEX.get(key)?.nodeData;
+    if (!node) return [];
+    const nodeFields: Partial<TreeNodeDef> = { ...node };
+    delete nodeFields.children;
+    return [nodeFields as Omit<TreeNodeDef, 'children'>];
+  });
   return {
     label: selectedNodes.map(node => node.label).join('、') || undefined,
-    data: { selectionMode, selectedKeys, selectedNodes },
+    data: {
+      selectionMode,
+      value: selectedKeys,
+      selectedNodes,
+      onChange: event,
+    },
   };
 }
 
@@ -116,12 +135,16 @@ export default function DocsBasicTreeSelectPage() {
   const [singleKeys, setSingleKeys] = useState<Key[]>([]);
   const [multipleKeys, setMultipleKeys] = useState<Key[]>([]);
   const [presetKeys, setPresetKeys] = useState<Key[]>(PRESET_KEYS);
+  const [singleEvent, setSingleEvent] = useState<TreeSelectionEvent | null>(null);
+  const [multipleEvent, setMultipleEvent] = useState<TreeSelectionEvent | null>(null);
+  const [presetEvent, setPresetEvent] = useState<TreeSelectionEvent | null>(null);
   const [linksParentAndChild, setLinksParentAndChild] = useState(false);
   const [cascadeSelections, setCascadeSelections] = useState<Partial<Record<CascadeMode, Key[]>>>({});
+  const [cascadeEvents, setCascadeEvents] = useState<Partial<Record<CascadeMode, TreeSelectionEvent>>>({});
   const [sizeSelections, setSizeSelections] = useState<Partial<Record<FormSize, Key[]>>>({});
-  const singleSelection = describeSelection('single', singleKeys);
-  const multipleSelection = describeSelection('multiple', multipleKeys);
-  const presetSelection = describeSelection('multiple', presetKeys);
+  const singleSelection = describeSelection('single', singleKeys, singleEvent);
+  const multipleSelection = describeSelection('multiple', multipleKeys, multipleEvent);
+  const presetSelection = describeSelection('multiple', presetKeys, presetEvent);
 
   return (
     <AppPage>
@@ -140,13 +163,16 @@ export default function DocsBasicTreeSelectPage() {
             <BasicTreeSelect
               className="w-80 max-w-full shrink-0"
               nodes={TREE_NODES}
-              selectedKeys={singleKeys}
+              value={singleKeys}
               selectedLabel={singleSelection.label}
               label="选择一个节点"
               placeholder="请选择节点"
               selectionMode="single"
               nodeSearchConfig={NODE_SEARCH_CONFIG}
-              onSelectionChange={keys => setSingleKeys([...keys])}
+              onChange={(ids, currentNode, selectedNodes) => {
+                setSingleKeys(ids);
+                setSingleEvent({ ids, currentNode, selectedNodes });
+              }}
             />
             <div className="grid gap-4 lg:grid-cols-2 mt-3">
               <section className="flex min-w-0 flex-col gap-2">
@@ -174,7 +200,7 @@ export default function DocsBasicTreeSelectPage() {
         {/* 示例二：多选与初始值 */}
         <DocsSection
           title="示例二：多选与初始值"
-          description={<>多选时弹层保持展开，可以连续勾选。右侧示例通过 <code>selectedKeys</code> 预选三个节点，两组选择独立更新。</>}
+          description={<>多选时弹层保持展开，可以连续勾选。右侧示例通过 <code>value</code> 预选三个节点，两组选择独立更新。</>}
         >
           <div className="grid gap-4 lg:grid-cols-2">
             {/* 默认多选：初始选中集合为空。 */}
@@ -182,13 +208,16 @@ export default function DocsBasicTreeSelectPage() {
               <BasicTreeSelect
                 className="w-80 max-w-full shrink-0"
                 nodes={TREE_NODES}
-                selectedKeys={multipleKeys}
+                value={multipleKeys}
                 selectedLabel={multipleSelection.label}
                 label="默认多选"
                 placeholder="请选择节点（多选）"
                 selectionMode="multiple"
                 nodeSearchConfig={NODE_SEARCH_CONFIG}
-                onSelectionChange={keys => setMultipleKeys([...keys])}
+                onChange={(ids, currentNode, selectedNodes) => {
+                setMultipleKeys(ids);
+                setMultipleEvent({ ids, currentNode, selectedNodes });
+              }}
               />
               <JsonViewer className="h-[200px] [&>div]:h-full" data={multipleSelection.data} size="xs" maxHeight="200px" />
             </div>
@@ -198,13 +227,16 @@ export default function DocsBasicTreeSelectPage() {
               <BasicTreeSelect
                 className="w-80 max-w-full shrink-0"
                 nodes={TREE_NODES}
-                selectedKeys={presetKeys}
+                value={presetKeys}
                 selectedLabel={presetSelection.label}
                 label="多选带初始值"
                 placeholder="请选择节点（多选）"
                 selectionMode="multiple"
                 nodeSearchConfig={NODE_SEARCH_CONFIG}
-                onSelectionChange={keys => setPresetKeys([...keys])}
+                onChange={(ids, currentNode, selectedNodes) => {
+                setPresetKeys(ids);
+                setPresetEvent({ ids, currentNode, selectedNodes });
+              }}
               />
               <JsonViewer className="h-[200px] [&>div]:h-full" data={presetSelection.data} size="xs" maxHeight="200px" />
             </div>
@@ -214,7 +246,7 @@ export default function DocsBasicTreeSelectPage() {
         {/* 示例三：父子关联 */}
         <DocsSection
           title="示例三：父子关联"
-          description={<>开启关联后，选中父级会带选可用后代。JSON 中的 <code>selectedKeys</code> 是显式选择，<code>checkedKeys</code> 是弹层中的勾选集合。单选后弹层收起，重新打开可查看带选项。切换开关会清空两组选择。</>}
+          description={<>开启关联后，选中父级会带选可用后代。<code>value</code> 是显式选择，<code>onChange</code> 记录弹层回传的勾选主键。单选后弹层收起，重新打开可查看带选项。切换开关会清空两组选择。</>}
         >
           <div className="flex flex-col items-start gap-4">
             <HrsSwitch
@@ -223,6 +255,7 @@ export default function DocsBasicTreeSelectPage() {
               onChange={isLinked => {
                 setLinksParentAndChild(isLinked);
                 setCascadeSelections({});
+                setCascadeEvents({});
               }}
             />
             <div className="grid w-full gap-4 lg:grid-cols-2">
@@ -230,23 +263,27 @@ export default function DocsBasicTreeSelectPage() {
                 const label = selectionMode === 'single' ? '父子关联单选' : '父子关联多选';
                 const selectedKeys = cascadeSelections[selectionMode] ?? [];
                 const checkedKeys = getCheckedKeys(selectedKeys, linksParentAndChild);
-                const selection = describeSelection(selectionMode, selectedKeys);
+                const selection = describeSelection(selectionMode, selectedKeys, cascadeEvents[selectionMode] ?? null);
 
                 return (
                   <div key={selectionMode} className="flex min-w-0 flex-col gap-3" role="group" aria-label={label}>
                     <BasicTreeSelect
                       className="w-80 max-w-full"
                       nodes={TREE_NODES}
-                      selectedKeys={checkedKeys}
+                      value={[...checkedKeys]}
                       selectedLabel={selection.label}
                       label={label}
                       selectionMode={linksParentAndChild ? 'multiple' : selectionMode}
                       closeOnSelection={selectionMode === 'single'}
                       nodeSearchConfig={NODE_SEARCH_CONFIG}
-                      onSelectionChange={nextCheckedKeys => {
+                      onChange={(nextIds, nextCurrentNode, nextCheckedNodes) => {
+                        setCascadeEvents(current => ({
+                          ...current,
+                          [selectionMode]: { ids: nextIds, currentNode: nextCurrentNode, selectedNodes: nextCheckedNodes },
+                        }));
                         const nextSelectedKeys = linksParentAndChild
-                          ? resolveCascadeSelection(selectionMode, selectedKeys, checkedKeys, nextCheckedKeys)
-                          : [...nextCheckedKeys];
+                          ? resolveCascadeSelection(selectionMode, selectedKeys, checkedKeys, new Set(nextIds))
+                          : nextIds;
                         if (nextSelectedKeys.length === selectedKeys.length && nextSelectedKeys.every((key, index) => key === selectedKeys[index])) {
                           return false;
                         }
@@ -258,9 +295,9 @@ export default function DocsBasicTreeSelectPage() {
                       data={{
                         selectionMode,
                         nodeCascade: linksParentAndChild,
-                        selectedKeys,
+                        value: selectedKeys,
                         selectedNodes: selection.data.selectedNodes,
-                        checkedKeys: [...checkedKeys],
+                        onChange: selection.data.onChange,
                       }}
                       size="xs"
                       maxHeight="240px"
@@ -286,11 +323,11 @@ export default function DocsBasicTreeSelectPage() {
                   key={size}
                   className="w-48 max-w-full"
                   nodes={TREE_NODES}
-                  selectedKeys={selectedKeys}
+                  value={selectedKeys}
                   selectedLabel={selectedKey === undefined ? undefined : NODE_INDEX.get(selectedKey)?.nodeData.label}
                   label={size === 'sm' ? 'sm（默认）' : size}
                   size={size}
-                  onSelectionChange={keys => setSizeSelections(current => ({ ...current, [size]: [...keys] }))}
+                  onChange={ids => setSizeSelections(current => ({ ...current, [size]: ids }))}
                 />
               );
             })}
@@ -305,11 +342,11 @@ export default function DocsBasicTreeSelectPage() {
           <BasicTreeSelect
             className="w-64 max-w-full"
             nodes={TREE_NODES}
-            selectedKeys={['icons']}
+            value={['icons']}
             selectedLabel="图标库"
             label="已禁用"
             isDisabled
-            onSelectionChange={() => undefined}
+            onChange={() => undefined}
           />
         </DocsSection>
       </div>

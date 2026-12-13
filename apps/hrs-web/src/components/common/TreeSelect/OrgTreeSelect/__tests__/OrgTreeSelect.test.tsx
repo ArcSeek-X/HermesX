@@ -70,7 +70,13 @@ it('uses supplied organization snapshots and loads only when treeOption is omitt
   fireEvent.click(trigger);
   const organizationRow = await screen.findByRole('row', { name: '外部组织' });
   fireEvent.click(within(organizationRow).getByRole('checkbox'));
-  expect(onChange).toHaveBeenCalledExactlyOnceWith([7], [suppliedOrganization], false);
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(
+    [7],
+    expect.objectContaining({ organizationId: 7, name: '外部组织' }),
+    [expect.objectContaining({ organizationId: 7, name: '外部组织' })],
+    false,
+  );
+  expect(onChange.mock.calls[0][2][0]).not.toHaveProperty('children');
   expect(trigger).toHaveTextContent('外部组织');
 
   rerender(<OrgTreeSelect treeOption={[]} ariaLabel="选择组织" selectionMode="single" onChange={onChange} />);
@@ -97,12 +103,18 @@ it('opens the popover and returns every checked organization', async () => {
   fireEvent.click(organizationResearchRow.querySelector('input')!);
   await waitFor(() => expect(changeOrganizationFn).toHaveBeenLastCalledWith(
     [2],
+    expect.objectContaining({ organizationId: 2, name: '研发中心' }),
     [expect.objectContaining({ organizationId: 2, name: '研发中心' })],
     false,
   ));
 
   fireEvent.click(screen.getByRole('row', { name: '市场部' }).querySelector('input')!);
-  await waitFor(() => expect(changeOrganizationFn).toHaveBeenLastCalledWith([2, 3], expect.any(Array), false));
+  await waitFor(() => expect(changeOrganizationFn).toHaveBeenLastCalledWith(
+    [2, 3],
+    expect.objectContaining({ organizationId: 3, name: '市场部' }),
+    expect.any(Array),
+    false,
+  ));
   // 与 HrsSelect 一致：首个选中项以 Chip 展示，其余项折叠为 +N。
   expect(organizationTrigger).toHaveTextContent('研发中心');
   expect(organizationTrigger).toHaveTextContent('+ 1');
@@ -128,6 +140,8 @@ it('removes the first selected organization from the trigger chip', async () => 
   fireEvent.click(screen.getByRole('button', { name: '关闭' }));
   await waitFor(() => expect(changeOrganizationFn).toHaveBeenLastCalledWith(
     [3],
+    // 移除首个已选项没有新增节点，当前节点为空。
+    null,
     [expect.objectContaining({ organizationId: 3, name: '市场部' })],
     false,
   ));
@@ -210,6 +224,7 @@ it('supports single selection with a plain trigger label and closes after pickin
 
   await waitFor(() => expect(changeOrganizationFn).toHaveBeenLastCalledWith(
     [2],
+    expect.objectContaining({ organizationId: 2, name: '研发中心' }),
     [expect.objectContaining({ organizationId: 2, name: '研发中心' })],
     false,
   ));
@@ -222,7 +237,7 @@ it('supports single selection with a plain trigger label and closes after pickin
   const selectedCheckbox = within(await screen.findByRole('row', { name: '研发中心' })).getByRole('checkbox');
   expect(selectedCheckbox).toBeChecked();
   fireEvent.click(selectedCheckbox);
-  expect(changeOrganizationFn).toHaveBeenLastCalledWith([], [], false);
+  expect(changeOrganizationFn).toHaveBeenLastCalledWith([], null, [], false);
 });
 
 it('keeps parent and child checkboxes independent by default', async () => {
@@ -237,10 +252,17 @@ it('keeps parent and child checkboxes independent by default', async () => {
   expect(parent).toBeChecked();
   expect(child).not.toBeChecked();
   fireEvent.click(child);
-  expect(onChange).toHaveBeenLastCalledWith([1, 2], expect.any(Array), false);
+  expect(onChange).toHaveBeenLastCalledWith(
+    [1, 2],
+    expect.objectContaining({ organizationId: 2, name: '研发中心' }),
+    expect.any(Array),
+    false,
+  );
   fireEvent.click(parent);
   expect(child).toBeChecked();
   expect(onChange.mock.lastCall?.[0]).toEqual([2]);
+  // 取消勾选没有新增节点，当前节点为空。
+  expect(onChange.mock.lastCall?.[1]).toBeNull();
 });
 
 it('cascades across the full tree and submits only the selected ancestor', async () => {
@@ -265,7 +287,12 @@ it('cascades across the full tree and submits only the selected ancestor', async
   expect(within(await screen.findByRole('row', { name: '开发组' })).getByRole('checkbox')).toBeChecked();
   expect(screen.queryByRole('row', { name: '市场部' })).not.toBeInTheDocument();
   fireEvent.click(parent());
-  expect(onChange).toHaveBeenLastCalledWith([1], [expect.objectContaining({ organizationId: 1 })], true);
+  expect(onChange).toHaveBeenLastCalledWith(
+    [1],
+    expect.objectContaining({ organizationId: 1 }),
+    [expect.objectContaining({ organizationId: 1 })],
+    true,
+  );
 
   fireEvent.change(search, { target: { value: '' } });
   const market = within(await screen.findByRole('row', { name: '市场部' })).getByRole('checkbox');
@@ -275,7 +302,7 @@ it('cascades across the full tree and submits only the selected ancestor', async
   expect(onChange).toHaveBeenCalledTimes(2);
   fireEvent.click(parent());
   expect(market).not.toBeChecked();
-  expect(onChange).toHaveBeenLastCalledWith([], [], true);
+  expect(onChange).toHaveBeenLastCalledWith([], null, [], true);
 });
 
 it('keeps one explicit selection in cascade single mode and skips disabled descendants', async () => {
@@ -289,12 +316,17 @@ it('keeps one explicit selection in cascade single mode and skips disabled desce
   expect(within(await screen.findByRole('row', { name: '研发中心' })).getByRole('checkbox')).toBeChecked();
   expect(within(screen.getByRole('row', { name: '市场部' })).getByRole('checkbox')).not.toBeChecked();
   fireEvent.click(within(screen.getByRole('row', { name: '分公司' })).getByRole('checkbox'));
-  expect(onChange).toHaveBeenLastCalledWith([4], [expect.objectContaining({ organizationId: 4 })], true);
+  expect(onChange).toHaveBeenLastCalledWith(
+    [4],
+    expect.objectContaining({ organizationId: 4 }),
+    [expect.objectContaining({ organizationId: 4 })],
+    true,
+  );
   await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
 
   fireEvent.click(trigger);
   fireEvent.click(within(await screen.findByRole('row', { name: '分公司' })).getByRole('checkbox'));
-  expect(onChange).toHaveBeenLastCalledWith([], [], true);
+  expect(onChange).toHaveBeenLastCalledWith([], null, [], true);
 });
 
 it('accepts a single id or null as the controlled value', async () => {
@@ -429,6 +461,7 @@ it('disables nodes rejected by isNodeDisabledFn and keeps them unselectable', as
   fireEvent.click(screen.getByRole('row', { name: '总部' }).querySelector('input')!);
   await waitFor(() => expect(changeOrganizationFn).toHaveBeenLastCalledWith(
     [1],
+    expect.objectContaining({ organizationId: 1, name: '总部' }),
     [expect.objectContaining({ organizationId: 1, name: '总部' })],
     false,
   ));

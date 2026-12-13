@@ -12,6 +12,14 @@ import type { OrganizationTreeItemDef } from '@/types/systemOrganization';
 import { useUiLanguage } from '../../../contexts/UiLanguageContext';
 import { DocsSection } from '../DocsSection';
 
+/** 选择回调的原始输出，示例页按同一结构展示。 */
+type OrgSelectionEvent = {
+  organizationIds: number[];
+  currentOrganization: Omit<OrganizationTreeItemDef, 'children'> | null;
+  selectedNodes: Omit<OrganizationTreeItemDef, 'children'>[];
+  nodeCascade: boolean;
+};
+
 /** 初始值案例预先选中的组织数量。 */
 const PRESET_ORGANIZATION_COUNT = 3;
 
@@ -41,24 +49,28 @@ function flattenOrganizationNodesFn(organizationNodesData: OrganizationTreeItemD
  * 组织选择器组件文档演示页。
  *
  * OrgTreeSelect 自带组织树请求：点击触发器展开弹层，弹层顶部为搜索框，
- * 下方为组织树。selectionMode 切换单选与多选，onChange 回传组织主键数组、节点快照和 nodeCascade。
+ * 下方为组织树。selectionMode 切换单选与多选，onChange 依次回传组织主键数组、本次新增组织、全部选中节点和 nodeCascade。
  * 单选和多选都使用复选框，默认父子独立，可将 nodeCascade 设为 true 开启节点级联。
  */
 export const DocsOrgTreeSelectPage: React.FC = () => {  const { t } = useUiLanguage();
   // 单选（受控）
   const [singleIds, setSingleIds] = useState<number[]>([]);
-  const [singleNodes, setSingleNodes] = useState<OrganizationTreeItemDef[]>([]);
+  const [singleNodes, setSingleNodes] = useState<Omit<OrganizationTreeItemDef, 'children'>[]>([]);
   // 多选（受控）
   const [multipleIds, setMultipleIds] = useState<number[]>([]);
-  const [multipleNodes, setMultipleNodes] = useState<OrganizationTreeItemDef[]>([]);
+  const [multipleNodes, setMultipleNodes] = useState<Omit<OrganizationTreeItemDef, 'children'>[]>([]);
   // 多选（初始值：默认选中三个树节点，主键由组织树就绪后填充）
   const [presetIds, setPresetIds] = useState<number[]>([]);
-  const [presetNodes, setPresetNodes] = useState<OrganizationTreeItemDef[]>([]);
+  const [presetNodes, setPresetNodes] = useState<Omit<OrganizationTreeItemDef, 'children'>[]>([]);
+  const [singleEvent, setSingleEvent] = useState<OrgSelectionEvent | null>(null);
+  const [multipleEvent, setMultipleEvent] = useState<OrgSelectionEvent | null>(null);
+  const [presetEvent, setPresetEvent] = useState<OrgSelectionEvent | null>(null);
   const [linksParentAndChild, setLinksParentAndChild] = useState(false);
   const [parentChildSelections, setParentChildSelections] = useState<Partial<Record<'single' | 'multiple', {
     nodeCascade: boolean;
     value: number[];
-    selectedOrganizations: Pick<OrganizationTreeItemDef, 'organizationId' | 'name'>[];
+    selectedNodes: Omit<OrganizationTreeItemDef, 'children'>[];
+    onChangeEvent: OrgSelectionEvent | null;
   }>>>({});
 
   /**
@@ -82,33 +94,30 @@ export const DocsOrgTreeSelectPage: React.FC = () => {  const { t } = useUiLangu
     };
   }, []);
 
-  /** 输出只保留对接业务需要的字段，避免整棵组织树刷屏。 */
+  /** 按统一结构展示选择值、节点和回调输出。 */
   const singleOutputData = useMemo(() => ({
     selectionMode: 'single',
+    nodeCascade: false,
     value: singleIds,
-    selectedOrganizations: singleNodes.map(organizationNode => ({
-      organizationId: organizationNode.organizationId,
-      name: organizationNode.name,
-    })),
-  }), [singleIds, singleNodes]);
+    selectedNodes: singleNodes,
+    onChange: singleEvent,
+  }), [singleEvent, singleIds, singleNodes]);
 
   const multipleOutputData = useMemo(() => ({
     selectionMode: 'multiple',
+    nodeCascade: false,
     value: multipleIds,
-    selectedOrganizations: multipleNodes.map(organizationNode => ({
-      organizationId: organizationNode.organizationId,
-      name: organizationNode.name,
-    })),
-  }), [multipleIds, multipleNodes]);
+    selectedNodes: multipleNodes,
+    onChange: multipleEvent,
+  }), [multipleEvent, multipleIds, multipleNodes]);
 
   const presetOutputData = useMemo(() => ({
     selectionMode: 'multiple',
+    nodeCascade: false,
     value: presetIds,
-    selectedOrganizations: presetNodes.map(organizationNode => ({
-      organizationId: organizationNode.organizationId,
-      name: organizationNode.name,
-    })),
-  }), [presetIds, presetNodes]);
+    selectedNodes: presetNodes,
+    onChange: presetEvent,
+  }), [presetEvent, presetIds, presetNodes]);
 
   return (
     <AppPage>
@@ -135,9 +144,10 @@ export const DocsOrgTreeSelectPage: React.FC = () => {  const { t } = useUiLangu
                 label="所属组织（单选）"
                 placeholder="请选择组织"
                 value={singleIds}
-                onChange={(organizationIds, organizationNodes) => {
+                onChange={(organizationIds, currentOrganization, organizationNodes, nodeCascade) => {
                   setSingleIds(organizationIds);
                   setSingleNodes(organizationNodes);
+                  setSingleEvent({ organizationIds, currentOrganization, selectedNodes: organizationNodes, nodeCascade });
                 }}
                 className="max-w-sm"
               />
@@ -167,9 +177,10 @@ export const DocsOrgTreeSelectPage: React.FC = () => {  const { t } = useUiLangu
                 label="负责组织（多选）"
                 placeholder="请选择组织"
                 value={multipleIds}
-                onChange={(organizationIds, organizationNodes) => {
+                onChange={(organizationIds, currentOrganization, organizationNodes, nodeCascade) => {
                   setMultipleIds(organizationIds);
                   setMultipleNodes(organizationNodes);
+                  setMultipleEvent({ organizationIds, currentOrganization, selectedNodes: organizationNodes, nodeCascade });
                 }}
               />
               <JsonViewer
@@ -187,9 +198,10 @@ export const DocsOrgTreeSelectPage: React.FC = () => {  const { t } = useUiLangu
                 label="负责组织（初始已选三个）"
                 placeholder="请选择组织"
                 value={presetIds}
-                onChange={(organizationIds, organizationNodes) => {
+                onChange={(organizationIds, currentOrganization, organizationNodes, nodeCascade) => {
                   setPresetIds(organizationIds);
                   setPresetNodes(organizationNodes);
+                  setPresetEvent({ organizationIds, currentOrganization, selectedNodes: organizationNodes, nodeCascade });
                 }}
               />
               <JsonViewer
@@ -210,7 +222,7 @@ export const DocsOrgTreeSelectPage: React.FC = () => {  const { t } = useUiLangu
             <>
               开启 <code>nodeCascade</code> 后，勾选父级会带选所有可用后代，回传的主键数组只保留父级主键。
               单选只保留一个显式选中项，选择后收起，重新打开可查看带选项。多选可连续勾选多个组织。
-              两组选择独立，切换关联开关时会同时清空。<code>onChange</code> 的第三个参数是当前 <code>nodeCascade</code>。
+              两组选择独立，切换关联开关时会同时清空。<code>onChange</code> 的第四个参数是当前 <code>nodeCascade</code>。
             </>
           )}
         >
@@ -231,7 +243,8 @@ export const DocsOrgTreeSelectPage: React.FC = () => {  const { t } = useUiLangu
                 const selection = parentChildSelections[selectionMode] ?? {
                   nodeCascade: linksParentAndChild,
                   value: [],
-                  selectedOrganizations: [],
+                  selectedNodes: [],
+                  onChangeEvent: null,
                 };
 
                 return (
@@ -242,18 +255,25 @@ export const DocsOrgTreeSelectPage: React.FC = () => {  const { t } = useUiLangu
                       label={label}
                       selectionMode={selectionMode}
                       nodeCascade={linksParentAndChild}
-                      onChange={(value, organizations, nodeCascade) => setParentChildSelections(current => ({
+                      onChange={(value, currentOrganization, organizations, nodeCascade) => setParentChildSelections(current => ({
                         ...current,
                         [selectionMode]: {
                           nodeCascade,
                           value,
-                          selectedOrganizations: organizations.map(({ organizationId, name }) => ({ organizationId, name })),
+                          selectedNodes: organizations,
+                          onChangeEvent: { organizationIds: value, currentOrganization, selectedNodes: organizations, nodeCascade },
                         },
                       }))}
                     />
                     <JsonViewer
                       className="h-[240px] [&>div]:h-full"
-                      data={{ selectionMode, ...selection }}
+                      data={{
+                        selectionMode,
+                        nodeCascade: linksParentAndChild,
+                        value: selection.value,
+                        selectedNodes: selection.selectedNodes,
+                        onChange: selection.onChangeEvent,
+                      }}
                       size="xs"
                       maxHeight="240px"
                       isNullVisibleState

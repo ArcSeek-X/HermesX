@@ -12,16 +12,20 @@ import { useDictCategoryTreeSelect } from './hooks/useDictCategoryTreeSelect';
 
 /** 字典分组单选的业务属性和共用表单配置。 */
 export interface DictCategoryTreeSelectProps extends BasicTreeSelectFieldProps {
-  /** 受控分组主键，null 表示未选。 */
-  value?: number | null;
-  /** 非受控初始分组主键，默认未选。 */
-  defaultValue?: number | null;
+  /** 受控分组主键数组，单选取第一项，空数组表示未选。 */
+  value?: readonly number[];
+  /** 非受控初始分组主键数组，默认未选。 */
+  defaultValue?: readonly number[];
   /** 已加载的分组树，省略时由组件查询，空数组表示无分组。 */
   treeOption?: DictCategoryDef[];
   /** 可选的「无上级」文案，对应主键 0。 */
   rootOptionLabel?: string;
-  /** 选中时回传数字主键，启用无上级选项时可回传 0。 */
-  onChange?: (categoryId: number) => void;
+  /** 回传分组主键、本次新增的分组和全部选中分组；启用无上级选项时主键为 0，且不返回分组数据。 */
+  onChange?: (
+    categoryIds: number[],
+    currentCategory: Omit<DictCategoryDef, 'children'> | null,
+    categories: Omit<DictCategoryDef, 'children'>[],
+  ) => void;
 }
 
 /**
@@ -51,7 +55,7 @@ export function DictCategoryTreeSelect({ treeOption, rootOptionLabel, value, def
   return (
     <BasicTreeSelect
       nodes={nodes}
-      selectedKeys={selectedKeys}
+      value={selectedKeys}
       selectedLabel={isRootSelected ? rootOptionLabel : selectedCategory?.dictCategoryName}
       initialExpandedKeys={initialExpandedKeys}
       placeholder={placeholder ?? t('component.dictCategoryTreeSelect.placeholder')}
@@ -60,7 +64,7 @@ export function DictCategoryTreeSelect({ treeOption, rootOptionLabel, value, def
       loadStatus={loadStatus}
       loadErrorMessage={t('component.dictCategoryTreeSelect.loadError')}
       emptyMessage={t('component.dictCategoryTreeSelect.empty')}
-      onSelectionChange={selectCategory}
+      onChange={selectCategory}
       onRetry={retry}
       {...fieldProps}
     />

@@ -152,14 +152,13 @@ export function OrgEditorDialog(props: OrgEditorDialogProps) {
                 placeholder={t('orgManagement.root')}
                 isNodeDisabledFn={orgParentDisabledFn}
                 isDisabled={props.isOrgSavingState}
-                onChange={(organizationIdsData, organizationNodesData) => {
+                onChange={(organizationIdsData, currentOrganizationData) => {
                   const parentId = organizationIdsData[0] ?? 0;
                   // 切换上级时继承其 enterpriseId，保证子组织与上级属于同一企业范围。
-                  const selectedParent = organizationNodesData[0];
                   setOrganizationDraft(previousDraft => ({
                     ...previousDraft,
                     parentId,
-                    enterpriseId: selectedParent ? selectedParent.enterpriseId : previousDraft.enterpriseId,
+                    enterpriseId: currentOrganizationData ? currentOrganizationData.enterpriseId : previousDraft.enterpriseId,
                   }));
                 }}
               />

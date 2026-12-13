@@ -44,7 +44,7 @@ export function OrganizationFilterExample() {
 | `defaultValue` | `number[] \| number \| null` | 可选 | 非受控模式的初始选择 |
 | `selectionMode` | `'single' \| 'multiple'` | `'multiple'` | 单选最多保留一个显式选择，多选可保留多个 |
 | `nodeCascade` | `boolean` | `false` | `false` 为父子独立，`true` 启用节点级联 |
-| `onChange` | `(organizationIds: number[], organizationNodes: OrganizationTreeItemDef[], nodeCascade: boolean) => void` | 可选 | 选中 ID 变化时，回传 ID 数组、对应节点快照及当前勾选模式 |
+| `onChange` | `(organizationIds: number[], organizationNodes: Omit<OrganizationTreeItemDef, 'children'>[], nodeCascade: boolean) => void` | 可选 | 选中 ID 变化时，回传 ID 数组、对应节点（不含 `children`）及当前勾选模式 |
 | `isNodeDisabledFn` | `(node: OrganizationTreeItemDef) => boolean` | 可选 | 返回 `true` 时，该节点及其后代不可勾选。请使用模块级函数或 `useCallback` 保持引用稳定 |
 | `label` | `string` | 可选 | 触发器上方的可见标签 |
 | `description` | `string` | 可选 | 触发器下方的说明 |
@@ -81,7 +81,7 @@ export function OrganizationFilterExample() {
 | 回调参数 | 含义 |
 | --- | --- |
 | `organizationIds` | 显式选中的 ID 数组。单选为 `[]` 或 `[id]`。关联模式下，选中的祖先覆盖已选后代 |
-| `organizationNodes` | 能从已加载组织树解析出的对应节点快照。快照仍可能带有 `children`，提交范围以第一个参数的 ID 数组为准 |
+| `organizationNodes` | 显式选中节点的自身字段，顺序与 ID 数组一致，已移除 `children`；提交范围以第一个参数的 ID 数组为准 |
 | `nodeCascade` | 当前模式。`false` 对应逐个处理传入 ID，`true` 对应按传入 ID 展开子树 |
 
 用户清空选择后，`onChange` 回传 `([], [], 当前模式)`。初次渲染、从外部设置 `value` 或只切换 `nodeCascade` 时，组件不会主动触发 `onChange`。提供模式切换入口的页面应同时更新待提交的模式，并明确保留还是清空当前选择。文档页示例采用切换时清空。

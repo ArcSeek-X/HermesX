@@ -64,13 +64,13 @@ export interface TreeSelectSearchConfig {
 export interface BasicTreeSelectProps extends BasicTreeSelectFieldProps {
   /** 已转换成通用结构的树节点。 */
   nodes: TreeNodeDef[];
-  /** 控制弹层内的勾选状态，可包含业务级联带选的节点 ID。 */
-  selectedKeys: Iterable<Key>;
+  /** 当前勾选的主键数组，可包含业务级联带选的节点 ID；省略视为未选。 */
+  value?: readonly Key[];
   /**
    * 触发器显示的文字，通常是首个显式选中项的名称。省略时显示占位提示。
    * 级联时由调用方区分显式选中和级联带选。例如选中「总部」后，
-   * `selectedKeys` 可包含下属部门，触发器仍显示「总部」，折叠数量只按显式选中项计算。
-   * 无级联时，调用方可用 `selectedKeys` 从 `nodes` 取名称，也可传入自定义文案。
+   * `value` 可包含下属部门，触发器仍显示「总部」，折叠数量只按显式选中项计算。
+   * 无级联时，调用方可用 `value` 从 `nodes` 取名称，也可传入自定义文案。
    */
   selectedLabel?: string;
   /** 首个显式选中项之外的显式选中数量，默认 0。 */
@@ -93,13 +93,24 @@ export interface BasicTreeSelectProps extends BasicTreeSelectFieldProps {
   loadErrorMessage?: string;
   /** 空树时的提示，默认使用通用无数据文案。 */
   emptyMessage?: string;
-  /** 回传节点标识。返回 false 时保留弹层。 */
-  onSelectionChange: (keys: Set<Key>) => boolean | void;
+  /**
+   * 回传当前勾选的节点标识、本次新增选中的节点和全部选中节点，前两者不含 `children`。
+   * 本次没有新增节点（取消勾选）或一次新增多个节点时，`currentNode` 为 null。
+   * 返回 false 时保留弹层。
+   */
+  onChange: (
+    ids: Key[],
+    currentNode: Omit<TreeNodeDef, 'children'> | null,
+    selectedNodes: Omit<TreeNodeDef, 'children'>[],
+  ) => boolean | void;
   /** 加载失败后可调用的重试操作。 */
   onRetry?: () => void;
   /** 传入时用可移除的 Chip 回显首项，适合多选字段。 */
   onRemoveFirst?: () => void;
 }
+
+/** 未传选择值时共用的空数组。 */
+const EMPTY_SELECTED_KEYS: Key[] = [];
 
 /** 避免搜索输入尚未改变过滤结果时重渲染树。 */
 const SelectableTree = memo(Tree);
@@ -132,9 +143,10 @@ function collectTreeKeys(
 
 /** 数据就绪后交给弹层的树交互配置。 */
 type TreeSelectPanelProps = Pick<BasicTreeSelectProps,
-  'nodes' | 'selectedKeys' | 'selectionMode' | 'disallowEmptySelection' | 'allowsSelectAll' | 'initialExpandedKeys' |
+  'nodes' | 'selectionMode' | 'disallowEmptySelection' | 'allowsSelectAll' | 'initialExpandedKeys' |
   'nodeSearchConfig'
 > & {
+  selectedKeys: Iterable<Key>;
   emptyMessage: string;
   size: FormSize;
   accessibleName: string;
@@ -232,7 +244,7 @@ export function BasicTreeSelect({
   className, // 表单字段容器的附加样式。
   popoverClassName, // 弹层表面的附加样式。
   nodes, // 业务层提供的完整候选树。
-  selectedKeys, // 底层树当前受控的勾选集合。
+  value, // 当前勾选的主键数组，省略视为未选。
   selectedLabel, // 触发器的回显文字，级联场景由调用方按显式选中项提供。
   additionalSelectedCount = 0, // 首项之外折叠显示的选中数量。
   label, // 触发器上方的可见标签。
@@ -255,7 +267,7 @@ export function BasicTreeSelect({
   emptyMessage, // 数据就绪但候选树为空时的提示。
   ariaLabel, // 未提供可见标签时的辅助名称。
   ariaLabelledBy, // 控件外部标签的元素 ID。
-  onSelectionChange, // 应用勾选变化，返回 false 时保持弹层打开。
+  onChange, // 应用勾选变化，返回 false 时保持弹层打开。
   onRetry, // 点击失败提示中的重试按钮时调用。
   onRemoveFirst, // 删除首个已选标签时调用，启用多选标签回显。
 }: BasicTreeSelectProps) {
@@ -269,11 +281,36 @@ export function BasicTreeSelect({
   const accessibleName = ariaLabel ?? label ?? placeholderText;
   /** 字段下方的提示文案：存在校验错误时优先展示错误，否则展示说明。 */
   const fieldMessage = errorMessage || description;
+  /** 未传 value 时复用同一空数组，避免弹层重复渲染。 */
+  const selectedKeys = value ?? EMPTY_SELECTED_KEYS;
+
+  /** 勾选标识到节点数据的索引，回传时去掉子节点，避免带出整棵子树。 */
+  const nodeIndex = useMemo(() => {
+    const index = new Map<Key, Omit<TreeNodeDef, 'children'>>();
+    const visit = (treeNodesData: TreeNodeDef[]) => {
+      for (const node of treeNodesData) {
+        const { children, ...nodeData } = node;
+        index.set(node.id, nodeData);
+        if (children) visit(children);
+      }
+    };
+    visit(nodes);
+    return index;
+  }, [nodes]);
 
   /** 业务层确认选中后，按字段策略收起弹层。 */
   const changeSelection = useCallback((keys: Set<Key>) => {
-    if (!isDisabled && onSelectionChange(keys) !== false && closeOnSelection) setOpen(false);
-  }, [closeOnSelection, isDisabled, onSelectionChange]);
+    if (isDisabled) return;
+    const nextKeys = [...keys];
+    const selectedNodes = nextKeys.flatMap(key => {
+      const node = nodeIndex.get(key);
+      return node ? [node] : [];
+    });
+    // 只有本次恰好新增一个节点时，才能确定「当前选中的节点」。
+    const addedKeys = nextKeys.filter(key => !selectedKeys.includes(key));
+    const currentNode = addedKeys.length === 1 ? nodeIndex.get(addedKeys[0]) ?? null : null;
+    if (onChange(nextKeys, currentNode, selectedNodes) !== false && closeOnSelection) setOpen(false);
+  }, [closeOnSelection, isDisabled, nodeIndex, onChange, selectedKeys]);
 
   return (
     <div
