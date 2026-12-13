@@ -24,8 +24,8 @@
  * =====================================================================
  * @author Lensgcx (GaoCangxiong)
  */
-import type React from 'react';
-import { createPortal } from 'react-dom';
+import { useId, type FC } from 'react';
+import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
 import { Button } from '../basic/Button';
 
@@ -57,7 +57,7 @@ interface ConfirmDialogProps {
  * 通用确认对话框组件。
  * 通过 Portal 渲染到 body，样式与全站其他确认弹窗保持一致。
  */
-export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
+export const ConfirmDialog: FC<ConfirmDialogProps> = ({
   isOpen,
   title,
   message,
@@ -69,60 +69,32 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   onCancel,
 }) => {
-  // 国际化文案 hook（用于确认/取消按钮的缺省文案）
   const { t } = useUiLanguage();
+  const descriptionId = useId();
 
-  // 未打开时完全不渲染，避免多余 DOM 与遮罩
-  if (!isOpen) return null;
-
-  // 弹窗结构：外层遮罩 + 内层对话框
-  const dialog = (
-    // 遮罩层：fixed 全屏、半透明黑底 + 背景模糊，点击遮罩触发取消（除非取消被禁用）
-    <div
+  return (
+    <ModalOverlay
       className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-all"
-      style={{ zIndex: 'var(--z-index-overlay, 50)' }}
-      onClick={() => {
-        if (!cancelDisabled) {
-          onCancel();
-        }
-      }}
+      style={{ zIndex: 'calc(var(--z-index-overlay, 50) + 1)' }}
+      isOpen={isOpen}
+      isDismissable={!cancelDisabled}
+      isKeyboardDismissDisabled={cancelDisabled}
+      onOpenChange={open => { if (!open && !cancelDisabled) onCancel(); }}
     >
-      {/* 对话框卡片：居中、圆角、阴影 + 淡入缩放动画；点击卡片本身阻止冒泡，避免误触遮罩关闭 */}
-      <div
-        className="mx-4 w-full max-w-sm rounded-xl border border-border/70 bg-elevated p-6 shadow-2xl animate-in fade-in zoom-in duration-200"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* 标题 */}
-        <h3 className="mb-2 text-lg font-medium text-foreground">{title}</h3>
-        {/* 提示正文 */}
-        <p className="text-sm text-secondary-text mb-6 leading-relaxed">
-          {message}
-        </p>
-        {/* 底部操作区：右对齐、取消与确认两个按钮 */}
-        <div className="flex justify-end gap-3">
-          {/* 取消按钮：描边次要样式，缺省文案回退 common.cancel */}
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={onCancel}
-            disabled={cancelDisabled}
-          >
-            {cancelText ?? t('common.cancel')}
-          </Button>
-          {/* 确认按钮：危险操作为红、否则为主色，缺省文案回退 common.confirm */}
-          <Button
-            variant={isDanger ? 'danger' : 'primary'}
-            size="md"
-            onClick={onConfirm}
-            disabled={confirmDisabled}
-          >
-            {confirmText ?? t('common.confirm')}
-          </Button>
-        </div>
-      </div>
-    </div>
+      <Modal className="mx-4 w-full max-w-sm rounded-xl border border-border/70 bg-elevated p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
+        <Dialog aria-label={title} aria-describedby={descriptionId}>
+          <h3 className="mb-2 text-lg font-medium text-foreground">{title}</h3>
+          <p className="mb-6 text-sm leading-relaxed text-secondary-text" id={descriptionId}>{message}</p>
+          <div className="flex justify-end gap-3">
+            <Button variant="secondary" size="md" disabled={cancelDisabled} onClick={onCancel}>
+              {cancelText ?? t('common.cancel')}
+            </Button>
+            <Button variant={isDanger ? 'danger' : 'primary'} size="md" disabled={confirmDisabled} onClick={onConfirm}>
+              {confirmText ?? t('common.confirm')}
+            </Button>
+          </div>
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
   );
-
-  // 通过 Portal 渲染到 body，脱离父级层级/裁剪限制
-  return createPortal(dialog, document.body);
 };
