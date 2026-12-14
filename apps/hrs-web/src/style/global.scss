@@ -20,7 +20,7 @@
 /* 此处不写 @tailwind base/components/utilities 指令：项目为 Tailwind v4，
    三层样式由唯一入口 style/index.css 的 @import "tailwindcss" 生成，
    本文件只在 Tailwind 已声明的同名层（base / components）里追加自定义内容。
-   滚动条相关工具类已拆分到 style/scroll.scss。 */
+   滚动条相关工具类已拆分到 style/classify/scroll.scss。 */
 @layer components {
 
   /* 指数卡片：1px 淡灰外边框，颜色取自设计令牌 --border-subtle（亮色 foreground/0.08，暗色 /0.04） */
@@ -142,23 +142,9 @@
   -webkit-text-fill-color: var(--input-surface-placeholder, var(--text-muted-text));
 }
 
-[data-testid="home-dashboard"] .stock-autocomplete .input-surface::placeholder {
-  color: hsl(var(--muted-text) / 0.6);
-  -webkit-text-fill-color: hsl(var(--muted-text) / 0.6);
-}
-
-.dark [data-testid="home-dashboard"] .stock-autocomplete .input-surface::placeholder {
-  color: var(--text-muted-text);
-  -webkit-text-fill-color: var(--text-muted-text);
-}
-
 [data-testid="chat-workspace"] textarea.input-surface::placeholder {
   color: hsl(var(--muted-text) / 0.62);
   -webkit-text-fill-color: hsl(var(--muted-text) / 0.62);
-}
-
-.dark [data-testid="home-dashboard"] .stock-autocomplete .input-surface:not(:hover):not(:focus):not(:disabled) {
-  border-color: hsl(var(--foreground) / 0.2);
 }
 
 .dark [data-testid="chat-workspace"] textarea.input-surface:not(:hover):not(:focus):not(:disabled) {
@@ -319,14 +305,6 @@
   background: var(--bg-subtle-hover);
 }
 
-.border-accent {
-  border-color: var(--border-accent);
-}
-
-.border-purple {
-  border-color: var(--border-purple);
-}
-
 .border-cyan {
   border-color: var(--border-cyan);
 }
@@ -402,26 +380,6 @@ textarea {
   transform: translateY(-1px);
   border-color: var(--terminal-card-border-hover);
   box-shadow: var(--terminal-card-shadow-hover);
-}
-
-.gradient-border-card {
-  position: relative;
-  border-radius: 1rem;
-  padding: 1px;
-  /* 渐变方向由调用方通过 --gradient-angle 控制，默认 135deg（左上角对角线） */
-  background: linear-gradient(var(--gradient-angle, 135deg),
-      var(--border-accent) 0%,
-      var(--border-purple) 50%,
-      var(--border-dim) 100%);
-  box-shadow: var(--shadow-soft-card);
-}
-
-.gradient-border-card-inner {
-  height: 100%;
-  border-radius: calc(1rem - 1px);
-  background: linear-gradient(135deg,
-      hsl(var(--elevated) / 0.98),
-      hsl(var(--card) / 0.98));
 }
 
 .glass-card {
