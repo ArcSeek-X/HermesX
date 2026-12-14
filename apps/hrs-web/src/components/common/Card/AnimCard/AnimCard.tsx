@@ -20,8 +20,8 @@ export type AnimCardProps = {
   children?: ReactNode;
   /** 附加到卡片根元素的 class */
   className?: string;
-  /** 卡片边框风格：default 无边框 / lightBorder 浅灰边框 / gradient 渐变边框，默认 default */
-  borderStyle?: 'default' | 'lightBorder' | 'gradient';
+  /** 卡片边框风格：default 无边框 / lightBorder 浅灰边框 / gradient 渐变边框 / shadow 投影阴影，默认 default */
+  borderStyle?: 'default' | 'lightBorder' | 'shadow' | 'gradient';
   /** 渐变边框角度（度），仅 gradient 模式生效，默认 135（左上角对角线） */
   gradBorderAngle?: number;
   /** 卡片背景风格：default 无背景 / gradientBackground 渐变背景（左上角淡蓝色径向渐变 + 顶部白色线性高光），默认 default */
@@ -42,24 +42,21 @@ export type AnimCardProps = {
   role?: string;
 };
 
-const baseStyle = 'relative flex overflow-hidden rounded-lg bg-card min-h-[110px]';
+const baseStyle = 'card-surface flex overflow-hidden rounded-lg min-h-[110px]';
 
-// 左上角主题色渐变背景（由 backStyle=gradientBackground 控制；颜色随 --primary 同步换肤）
-const gradientBackgroundStyle =
-  "before:content-[''] before:absolute before:inset-0 before:z-0 before:rounded-[inherit] before:pointer-events-none before:bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent_44%),radial-gradient(circle_at_top_right,hsl(var(--primary)/0.06),transparent_50%)]";
-
-// 背景风格对应的 CSS 类名（default 无背景；gradientBackground 叠加渐变背景）
+// 背景风格对应的 CSS 类名（default 无背景；gradientBackground 叠加 style/classify/card.scss 的渐变背景）
 const backStyleStyles = {
   default: '',
-  gradientBackground: gradientBackgroundStyle,
+  gradientBackground: 'card-gradient-surface',
 } as const;
 
 
-// 边框风格对应的 CSS 类名（default 无边框单层卡片；lightBorder 浅灰描边；gradient 渐变边框衬底，需搭配 gradient-border-card-inner）
+// 边框风格对应的 CSS 类名（default 无边框单层卡片；lightBorder 浅灰描边；gradient 渐变描边；shadow 投影，均见 style/classify/card.scss）
 const borderStyleStyles = {
   default: '',
-  lightBorder: 'border border-dim',
-  gradient: 'gradient-border-card',
+  lightBorder: 'card-light-border',
+  gradient: 'card-gradient-border',
+  shadow: 'card-shadow',
 } as const;
 
 const AnimCard = forwardRef<HTMLDivElement, AnimCardProps>(function AnimCard({
@@ -78,12 +75,19 @@ const AnimCard = forwardRef<HTMLDivElement, AnimCardProps>(function AnimCard({
   children,
 }, ref) {
 
-  // 渐变模式：外层渐变衬底 + 内层底色盖板，形成渐变描边（参考 basic/Card 双层写法）
+  // 渐变模式：底色由 card-surface 提供，card-gradient-border 只用 ::after 画 1px 描边
   if (borderStyle === 'gradient') {
     return (
       <motion.div
-        className={cn('hrs-animCard', borderStyleStyles.gradient, onClick && 'cursor-pointer', className)}
-        style={{ '--gradient-angle': `${gradBorderAngle}deg`, ...style } as CSSProperties}
+        className={cn(
+          'hrs-animCard',
+          baseStyle,
+          borderStyleStyles.gradient,
+          backStyleStyles[backStyle],
+          onClick && 'cursor-pointer',
+          className,
+        )}
+        style={{ '--card-border-angle': `${gradBorderAngle}deg`, ...style } as CSSProperties}
         id={id}
         onClick={onClick}
         title={tooltip}
@@ -95,17 +99,12 @@ const AnimCard = forwardRef<HTMLDivElement, AnimCardProps>(function AnimCard({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: 'easeOut', delay: ordinal * 0.05 }}
       >
-        {/*
-          渐变背景需挂在内层盖板上：内层自带接近不透明的底色，挂在外层会被盖住。
-          开启背景时同样把内容提升到 z-10，避免被 ::before 遮挡。
-        */}
-        <div className={cn('gradient-border-card-inner relative', backStyleStyles[backStyle])}>
-          {backStyle === 'gradientBackground' ? (
-            <div className="relative z-10 flex-1 min-w-0">{children}</div>
-          ) : (
-            children
-          )}
-        </div>
+        {/* 开启渐变高光时内容需提到 z-10，避免被 ::before 遮挡；描边挂在 ::after，不覆盖内容区。 */}
+        {backStyle === 'gradientBackground' ? (
+          <div className="relative z-10 flex-1 min-w-0">{children}</div>
+        ) : (
+          children
+        )}
       </motion.div>
     );
   }
