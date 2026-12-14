@@ -8,8 +8,8 @@
 
 ## 输入
 
-- 源文件：`apps/hrs-web/src/style/palette.css`（`:root` = 浅色，` .dark` = 深色，含 HSL 分量与嵌套 `var()` 引用）。
-- 关联文件：`apps/hrs-web/src/style/index.css`（`@import "./palette.css"`，且其 `:root` 中若干 HeroUI 同名冲突变量被注释，浅色值需从此处取回）。
+- 源文件：`apps/hrs-web/src/style/palette.css`（`:root` = 浅色 212 项，`.dark` = 深色 201 项，含 HSL 分量与嵌套 `var()` 引用；`.dark` 只覆盖配色，`--radius` 与 Home 的 hero/rail/panel 阴影类令牌仅浅色定义）。
+- 关联文件：`apps/hrs-web/src/style/index.css`（`@import "./palette.css"` 引入主题令牌；`--font-mono` 只在它的 `:root` 定义，`palette.css` 中没有）。
 - HeroUI v3 默认主题变量（light/dark 实际声明，使用 `oklch()` / 自包含颜色），用于「HeroUI比对」页。
 
 ## 产物
@@ -42,9 +42,10 @@
 
 ## 关键实现要点（已踩坑，必须遵守）
 
-### 1. 内联变量定义，light 缺值需补回
+### 1. 内联变量定义，保持与源文件逐项一致
 - HTML 内联 `palette.css` 完整的 `:root`（浅色）与 `.dark`（深色）变量块，颜色块用 `background: var(--xxx)` 渲染，浏览器自动解析嵌套 `var()`、`hsl(var())`。
-- 浅色 `:root` 中 `--background/--foreground/--border/--muted/--accent` 在源文件被注释，需按 `index.css` 注释里的浅色值补回（如 `--background: 216 33% 97%`），否则浅色下这些变量未定义、相关色块失效。
+- 内联块应直接取自 `palette.css` 原文（含注释与顺序），不要手工挑选变量；同步后用脚本比对各选择器的变量名、顺序和取值。
+- `--font-mono` 不在 `palette.css`，来自 `index.css` 的 `:root`，属已知例外，可保留在 `VARS` 中。
 
 ### 2. 裸 HSL 分量必须补 `hsl()`
 - 形如 `--primary: 193 100% 43%` 是 HSL **分量**，浏览器不能直接当颜色，必须包成 `hsl(193 100% 43%)`。
