@@ -19,8 +19,9 @@
  *
  * 引入方式：
  *   由唯一全局样式入口 style/index.css 在 tailwindcss 与 global.scss 之后
- *   `@import "./scroll.scss"`；本文件不写 @tailwind 指令，Tailwind v4 的层定义
- *   统一由 index.css 的 `@import "tailwindcss"` 生成。
+ *   `@import "./classify/index.scss"`，再由同目录 index.scss 聚合本文件；
+ *   本文件不写 @tailwind 指令，Tailwind v4 的层定义统一由 index.css 的
+ *   `@import "tailwindcss"` 生成。
  *
  * @author Lensgcx (GaoCangxiong)
  */

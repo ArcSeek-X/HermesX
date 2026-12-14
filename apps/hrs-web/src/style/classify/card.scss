@@ -1,0 +1,147 @@
+/**
+ * card.scss —— 卡片共用样式
+ * ---------------------------------------------------------------------------
+ * 领域职责：本文件只维护卡片族的共用视觉，不承载业务样式。
+ *
+ * 当前内容为「主题色渐变背景」，供 AnimCard 的 gradientBackground 和
+ * UserIdentityCard 小卡片的悬停效果共用：
+ *   配方 = 顶部白色线性高光 + 右上角主题色径向光，颜色随 --primary 换肤。
+ *   渐变由 ::before 伪元素绘制，z-index 为 0，因此内容需提到 z-index: 10，
+ *   否则会被背景盖住（两个组件均按此约定使用）。
+ *
+ * 类职责：
+ *   .card-surface                 → 卡片基础底色（elevated → card 渐变）
+ *   .card-light-border            → 浅灰 1px 描边
+ *   .card-shadow                  → 投影阴影，悬停加深
+ *   .card-gradient-border         → 单层渐变边框，需与 .card-surface 搭配
+ *   .card-gradient-surface        → 常显主题色高光，强度由两个 CSS 变量控制
+ *   .card-gradient-surface-hover  → 改为悬停、内部聚焦时淡入
+ *
+ * 使用方式：叠加在已有的卡片容器上，例如
+ *   <div className="card-surface rounded-lg">…</div>
+ *   <div className="card-surface card-light-border rounded-lg">…</div>
+ *   <div className="card-surface card-shadow rounded-lg">…</div>
+ *   <div className="card-surface card-gradient-border rounded-lg">…</div>
+ *   <div className="card-surface card-gradient-surface card-gradient-surface-hover">…</div>
+ *
+ * 引入方式：由同目录 index.scss 聚合后经 style/index.css 加载，排在 scroll.scss / form.scss 之后。
+ */
+
+@layer components {
+  /*
+   * 卡片基础底色：elevated → card 的斜向渐变，随亮暗主题切换。
+   * 同时提供 relative 定位，使叠加的边框和高光伪元素能贴合卡片范围。
+   * 圆角、边框和内边距由调用方按场景指定，不在此统一。
+   */
+  .card-surface {
+    position: relative;
+    background: linear-gradient(135deg,
+        hsl(var(--elevated) / 0.98),
+        hsl(var(--card) / 0.8));
+  }
+
+  /*
+   * 浅灰描边，供需要轻量分区感的卡片使用，与 .card-surface 搭配。
+   * 颜色取自主题 --border-dim-raw 的 8% 不透明度，等价于原来的 border border-dim 工具类组合。
+   */
+  .card-light-border {
+    border: 1px solid hsl(var(--border-dim-raw) / 0.08);
+  }
+
+  /*
+   * 阴影卡片：无描边，靠投影与底色拉开层级，适合浮在页面之上的信息块。
+   * 阴影取自主题 --shadow-soft-card，随亮暗主题切换强度。
+   * 悬停时加深到 --shadow-soft-card-strong，提示卡片可交互。
+   */
+  .card-shadow {
+    box-shadow: var(--shadow-soft-card);
+    transition: box-shadow 200ms ease;
+  }
+
+  .card-shadow:hover {
+    box-shadow: var(--shadow-soft-card-strong);
+  }
+
+  /* 尊重减少动效偏好，直接切换阴影。 */
+  @media (prefers-reduced-motion: reduce) {
+    .card-shadow {
+      transition: none;
+    }
+  }
+
+  /*
+   * 单层渐变边框，只负责 1px 描边，底色由 .card-surface 提供，两者搭配使用。
+   * 用 mask 把伪元素的填充区裁掉、只留 padding 区域，因此不需要内层盖板元素。
+   * 挂 ::after 而非 ::before，避免与 .card-gradient-surface 的高光层争用同一伪元素。
+   * 渐变方向由 --card-border-angle 控制，默认 135deg。
+   */
+  .card-gradient-border {
+    --card-border-angle: 135deg;
+    --card-border-start: var(--border-accent);
+    --card-border-mid: var(--border-purple);
+    --card-border-end: var(--border-dim);
+  }
+
+  .card-gradient-border::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(var(--card-border-angle),
+        var(--card-border-start) 0%,
+        var(--card-border-mid) 50%,
+        var(--card-border-end) 100%);
+    /* 两层遮罩相减：外层覆盖整块，内层覆盖内容区，差集只剩 1px 边框。 */
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+
+  /* 常显渐变背景。强度用变量表达，便于在保持同一配方的前提下按场景调整。 */
+  .card-gradient-surface {
+     position: relative;
+    /* 顶部白色线性高光的不透明度，默认沿用 AnimCard 配在白色 bg-card 上的装饰量。 */
+    --card-gradient-highlight: 0.05;
+    /* 右上角主题色径向光的不透明度，颜色取自 --primary，随主题换肤。 */
+    --card-gradient-accent: 0.06;
+  }
+
+  .card-gradient-surface::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    /* 跟随父元素的圆角，调用方的 rounded-* 无需重复声明。 */
+    border-radius: inherit;
+    pointer-events: none;
+    background-image:
+      linear-gradient(180deg, rgb(255 255 255 / var(--card-gradient-highlight)), transparent 44%),
+      radial-gradient(circle at top right, hsl(var(--primary) / var(--card-gradient-accent)), transparent 50%);
+  }
+
+  /* 默认隐藏，悬停或内部元素获得焦点时淡入，两种状态对键盘操作同样可见。 */
+  .card-gradient-surface-hover::before {
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+
+  .card-gradient-surface-hover:hover::before,
+  .card-gradient-surface-hover:focus-within::before {
+    opacity: 1;
+  }
+
+  /* 尊重减少动效偏好，直接切换状态。 */
+  @media (prefers-reduced-motion: reduce) {
+    .card-gradient-surface-hover::before {
+      transition: none;
+    }
+  }
+}

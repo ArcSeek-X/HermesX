@@ -1,0 +1,19 @@
+/**
+ * index.scss —— 分类样式出口
+ * ---------------------------------------------------------------------------
+ * 领域职责：本文件只做聚合，不写任何具体样式；由 style/index.css 统一引入，
+ * 是 classify/ 目录对外唯一入口。
+ *
+ * 引入顺序有意义，调整前请确认层叠关系：
+ *   1. scroll.scss —— 滚动条，@layer base 的全局默认需先于 utilities 覆盖建立
+ *   2. form.scss   —— 表单字段外观，全部选择器用 :where() 降权，供组件覆盖
+ *   3. card.scss   —— 卡片族视觉，依赖前两者已建立的主题变量
+ *
+ * 新增分类样式时，在此追加一行 @import 即可，index.css 无需改动。
+ *
+ * @author Lensgcx (GaoCangxiong)
+ */
+
+@import './scroll.scss';
+@import './form.scss';
+@import './card.scss';

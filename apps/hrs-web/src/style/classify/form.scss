@@ -1,5 +1,5 @@
 /*
- * 表单字段共用外观，由 index.css 加载。
+ * 表单字段共用外观，由同目录 index.scss 聚合后经 style/index.css 加载。
  * 样式放在 Tailwind 的 utilities 层，:where() 将基础选择器的优先级降为零，便于各组件覆盖。
  */
 @layer utilities {

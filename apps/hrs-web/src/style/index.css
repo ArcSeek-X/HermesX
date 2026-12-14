@@ -5,8 +5,8 @@
 @config "../../tailwind.config.js";
 @import "./hsl-inline.css";
 @import "./global.scss";
-@import "./scroll.scss";
-@import "./form.scss";
+/* 分类样式（滚动条 / 表单 / 卡片）统一由 classify/index.scss 聚合后引入。 */
+@import "./classify/index.scss";
 /* @import "./hrs-global.css"; */
 
 /* =====================================================================
