@@ -76,17 +76,29 @@ function UserIdentityNoteCard({
   return (
     <motion.div
       className={cn(
-        'relative flex min-w-0 max-w-full items-center gap-2 rounded-md border border-subtle bg-elevated py-2 ps-2 pe-9 shadow-sm',
-        'transition-[background-color,box-shadow] hover:bg-muted hover:shadow-md focus-within:bg-muted focus-within:shadow-md motion-reduce:transition-none',
+        'card-surface card-light-border card-shadow',
+        'card-gradient-surface card-gradient-surface-hover',
+
+        'group flex min-w-0 max-w-full items-center gap-2 rounded-sm py-2 pe-1.5 ps-2',
+
+        'hover:bg-muted focus-within:bg-muted focus-within:[box-shadow:var(--shadow-soft-card-strong)]',
+        'motion-safe:[transition-property:background-color,box-shadow]',
         className,
       )}
       initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 1, ease: 'easeOut', delay: ordinal * 0.08 }}
     >
-      <UserIdentityContent userAvatar={userAvatar} userName={userName} userAccount={userAccount} userSex={userSex} />
+      {/* 内容提到 z-10，避免被渐变背景的 ::before 遮挡。 */}
+      <div className="relative z-10 flex min-w-0 items-center gap-2">
+        <UserIdentityContent userAvatar={userAvatar} userName={userName} userAccount={userAccount} userSex={userSex} />
+      </div>
+      {/*
+        默认隐藏，卡片悬停或内部获得焦点时显示。
+        隐藏时只降透明度、不设 pointer-events:none，保证键盘仍能 Tab 到并通过 focus-visible 显示。
+      */}
       <HrsButton
-        className="absolute end-1 top-1 !size-6 !min-w-0 !p-0"
+        className="absolute end-1.5 top-1.5 z-10 text-foreground-soft opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 motion-reduce:transition-none !size-4 !min-w-0 !p-0.5"
         type="button"
         size="xs"
         variant="ghost"
@@ -94,7 +106,7 @@ function UserIdentityNoteCard({
         aria-label={closeLabel ?? `${t('common.close')} ${userName}`}
         onClick={onClose}
       >
-        <X size={14} aria-hidden="true" />
+        <X size={6} aria-hidden="true" />
       </HrsButton>
     </motion.div>
   );
@@ -108,10 +120,13 @@ function UserIdentityDetailsCard({ className }: UserIdentityDetailsCardProps) {
 /** 根据类型渲染对应的用户身份组件。 */
 export function UserIdentityCard(props: UserIdentityCardProps) {
   switch (props.type) {
+    //便签 卡片
     case 'noteCard':
       return <UserIdentityNoteCard {...props} />;
+    //复杂详情 卡片
     case 'detailsCard':
       return <UserIdentityDetailsCard {...props} />;
+    //单元格显示
     default:
       return <UserIdentityCell {...props} />;
   }

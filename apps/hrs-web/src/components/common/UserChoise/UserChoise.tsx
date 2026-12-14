@@ -316,7 +316,7 @@ function UserChoiseDialog({
                   const identity = rowsById.get(userId);
                   const userName = identity?.userName ?? `#${userId}`;
                   return (
-                    <li key={userId} className="max-w-full min-w-0">
+                    <li key={userId} className="min-w-[9rem] max-w-full">
                       <UserIdentityCard
                         userAvatar={identity?.userAvatar ?? null}
                         userName={userName}
