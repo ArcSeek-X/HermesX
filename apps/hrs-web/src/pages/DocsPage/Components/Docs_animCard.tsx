@@ -2,8 +2,8 @@
  * AnimCard 组件文档演示页：基础样式、错位入场动画、渐变边框与渐变背景。
  */
 
-import React from 'react';
-import { AnimCard } from '@components';
+import React, { useState } from 'react';
+import { AnimCard, HrsNumberField } from '@components';
 import { AppPage } from '@components/layout/AppPage';
 import { cn } from '../../../utils/cn';
 import { useUiLanguage } from '../../../contexts/UiLanguageContext';
@@ -13,6 +13,7 @@ import { DocsSection } from '../DocsSection';
 const borderStyleOptions = [
   { value: 'default', label: 'default' },
   { value: 'lightBorder', label: 'lightBorder' },
+  { value: 'shadow', label: 'shadow' },
   { value: 'gradient', label: 'gradient' },
 ] as const;
 
@@ -31,6 +32,7 @@ const backStyleOptions = [
  */
 export const DocsAnimCardPage: React.FC = () => {
   const { t } = useUiLanguage();
+  const [gradBorderAngleState, setGradBorderAngleState] = useState(135);
 
   return (
     <AppPage>
@@ -73,27 +75,58 @@ export const DocsAnimCardPage: React.FC = () => {
           </div>
         </DocsSection>
 
+        {/* 2.5 投影阴影 */}
+        <DocsSection title="示例二·补充：投影阴影（borderStyle=shadow）" description="shadow 不使用描边，靠主题阴影 --shadow-soft-card 与底色拉开层级，悬停时加深到 --shadow-soft-card-strong；适合浮在页面之上的信息块。">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <AnimCard borderStyle="shadow">
+              <div className="flex min-h-28 w-full flex-col items-center justify-center gap-1 p-5 text-center">
+                <span className="text-sm font-medium text-primary-text">阴影卡片</span>
+                <span className="text-xs text-muted-text">borderStyle=shadow</span>
+              </div>
+            </AnimCard>
+            <AnimCard borderStyle="shadow" backStyle="gradientBackground">
+              <div className="flex h-full min-h-28 w-full flex-col items-center justify-center gap-1 p-5 text-center">
+                <span className="text-sm font-medium text-primary-text">阴影 + 渐变背景</span>
+                <span className="text-xs text-muted-text">borderStyle=shadow，backStyle=gradientBackground</span>
+              </div>
+            </AnimCard>
+          </div>
+        </DocsSection>
+
         {/* 3. 渐变边框 */}
-        <DocsSection title="示例三：渐变边框（borderStyle=gradient）" description="默认 borderStyle=default 无边框；borderStyle=gradient 为双层结构（外层渐变衬底 + 内层底色盖板）形成渐变描边，gradBorderAngle 控制渐变角度（默认 135°）。">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <AnimCard borderStyle="gradient">
-              <div className="flex min-h-24 flex-col items-center justify-center gap-1 p-5 text-center">
-                <span className="text-sm font-medium text-primary-text">135°（默认）</span>
-                <span className="text-xs text-muted-text">gradBorderAngle=135</span>
-              </div>
-            </AnimCard>
-            <AnimCard borderStyle="gradient" gradBorderAngle={45}>
-              <div className="flex min-h-24 flex-col items-center justify-center gap-1 p-5 text-center">
-                <span className="text-sm font-medium text-primary-text">45°</span>
-                <span className="text-xs text-muted-text">gradBorderAngle=45</span>
-              </div>
-            </AnimCard>
-            <AnimCard borderStyle="gradient" gradBorderAngle={270}>
-              <div className="flex min-h-24 flex-col items-center justify-center gap-1 p-5 text-center">
-                <span className="text-sm font-medium text-primary-text">270°</span>
-                <span className="text-xs text-muted-text">gradBorderAngle=270</span>
-              </div>
-            </AnimCard>
+        <DocsSection title="示例三：渐变边框（borderStyle=gradient）" description="borderStyle=gradient 由卡片底色 + ::after 的 1px 渐变描边组成，gradBorderAngle 控制渐变方向（默认 135°）。下方输入框可直接调整角度，观察三张卡片同步变化。">
+          <div className="flex flex-col gap-4">
+            <HrsNumberField
+              className="w-56"
+              label="gradBorderAngle（度）"
+              description="0–360 之间的角度，对应线性的渐变方向"
+              value={gradBorderAngleState}
+              minValue={0}
+              maxValue={360}
+              step={15}
+              onChange={setGradBorderAngleState}
+            />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <AnimCard borderStyle="gradient" gradBorderAngle={gradBorderAngleState}>
+                <div className="flex min-h-24 flex-col items-center justify-center gap-1 p-5 text-center">
+                  <span className="text-sm font-medium text-primary-text">{gradBorderAngleState}°</span>
+                  <span className="text-xs text-muted-text">受控角度</span>
+                </div>
+              </AnimCard>
+              {/* 固定 135° 作为默认值参照，与左侧受控卡片对比。 */}
+              <AnimCard borderStyle="gradient" gradBorderAngle={135}>
+                <div className="flex min-h-24 flex-col items-center justify-center gap-1 p-5 text-center">
+                  <span className="text-sm font-medium text-primary-text">135°（默认）</span>
+                  <span className="text-xs text-muted-text">gradBorderAngle=135</span>
+                </div>
+              </AnimCard>
+              <AnimCard borderStyle="gradient" gradBorderAngle={270}>
+                <div className="flex min-h-24 flex-col items-center justify-center gap-1 p-5 text-center">
+                  <span className="text-sm font-medium text-primary-text">270°</span>
+                  <span className="text-xs text-muted-text">gradBorderAngle=270</span>
+                </div>
+              </AnimCard>
+            </div>
           </div>
         </DocsSection>
 
