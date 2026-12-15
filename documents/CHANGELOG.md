@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 产品首页接入 Lumora 内容区与原型素材，输入提示词后展开项目、模板及信息卡片，支持本地生成预览、跟随全站主题设置及窄屏布局。
+
 - [文档] 基础树、组织、字典分组和选人示例的选择结果 JSON 统一为选择模式、父子关联（仅支持的组件）、value、选中节点或行、回调输出五段。
 - [改进] 字典分组和基础树选择器的输入值也统一为主键数组，基础树以 `value` 替代原 `selectedKeys`。
 - [改进] 基础树选择器的选择回调由 `onSelectionChange` 更名为 `onChange`，与组织、字典分组和选人组件保持一致。
