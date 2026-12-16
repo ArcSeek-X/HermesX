@@ -14,6 +14,9 @@ dist-ssr
 playwright-report
 test-results
 
+# ProductMode home 本地素材（临时资源，暂不入库）
+src/pages/ProductMode/home/assets/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
