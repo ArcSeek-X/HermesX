@@ -9,6 +9,8 @@
  */
 import type React from 'react';
 import { useEffect, useState } from 'react';
+import { useMatch } from 'react-router-dom';
+import { HrsDrawer } from '../basic/Drawer';
 import { ShellHeader } from './ShellHeader';
 import { SidebarNav } from './SideBar/SidebarNav';
 import { Main } from './Main';
@@ -16,6 +18,7 @@ import { KeepAliveOutlet } from './KeepAliveOutlet';
 import { RouteSync } from './RouteSync';
 import { useLayoutStore } from '../../stores';
 import { useThemeStore } from '../../stores/themeStore';
+import { HermesAmbient } from '../vibeBack/HermesAmbient';
 
 type ShellProps = {
   /** 可选子内容；不传时经 <KeepAliveOutlet /> 渲染子路由 */
@@ -27,6 +30,7 @@ type ShellProps = {
  * @param props.children 可选子内容，优先于子路由渲染（直接包裹模式）
  */
 export const Shell: React.FC<ShellProps> = ({ children }) => {
+  const isHomeRoute = Boolean(useMatch('/home'));
   /** 移动端抽屉导航展开态，默认收起 */
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   /** 桌面端侧栏三态折叠：offcanvas / collapsed / fully，由 Zustand store 承载并持久化 */
@@ -52,18 +56,19 @@ export const Shell: React.FC<ShellProps> = ({ children }) => {
   return (
     <div className="hrs-layout min-h-screen bg-background text-foreground">
       <RouteSync />
-      <div className="hrs-container mx-auto flex h-[calc(100vh)] w-full max-w-[1680px]">
-        {/* 桌面端固定侧栏（仅 >= lg 显示）：折叠态透传，导航后关闭移动端抽屉 */}
+      <div className="hrs-container relative isolate mx-auto flex h-[calc(100vh)] w-full max-w-[1680px]">
+        {/* 主页的背景 */}
+        {isHomeRoute && <HermesAmbient className="-z-10" />}
+        {/* 窄屏首页通过抽屉访问全站导航，为工作台保留完整宽度。 */}
         <SidebarNav
-          className=""
+          className={isHomeRoute ? 'hidden lg:block' : undefined}
           theme={sidebarTheme}
           menuCollapsedState={menuCollapsedState}
           onNavigate={() => setMobileNavOpen(false)}
         />
 
-        {/* 右侧列：flex-col 占剩余宽度。竖向 padding 不放这里（已下移到 Main 内部），
-            否则滚动容器无法贴到视口底边、固定背景（LightBloom）底部露白 */}
-        <div className="flex min-h-0 flex-1 flex-col">
+        {/* 右侧列占剩余宽度，竖向留白由 Main 滚动容器负责。 */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <ShellHeader
             className="sm:px-4 lg:px-4"
             onToggleSidebar={toggleMenuCollapsedState}
@@ -74,6 +79,11 @@ export const Shell: React.FC<ShellProps> = ({ children }) => {
             {children ?? <KeepAliveOutlet />}
           </Main>
         </div>
+        {isHomeRoute && (
+          <HrsDrawer isOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} placement="left" title="HermesX" size="xs" bodyClassName="p-0">
+            <SidebarNav className="w-full!" theme={sidebarTheme} menuCollapsedState="offcanvas" onNavigate={() => setMobileNavOpen(false)} />
+          </HrsDrawer>
+        )}
       </div>
     </div>
   );

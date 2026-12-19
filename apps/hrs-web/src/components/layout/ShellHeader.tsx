@@ -44,13 +44,15 @@ export const ShellHeader: React.FC<ShellHeaderProps> = ({
   const location = useLocation();
   // 个股 K 线页已有独立页内搜索框，顶部搜索框在该路由下隐藏（避免重复输入入口）
   const isKLineRoute = location.pathname === '/stock/kline';
+  // 窄屏首页优先保留导航和页内提示词输入，股票搜索仍在较宽屏幕的页头提供。
+  const isHomeRoute = location.pathname === '/home';
   // 当前页标题/描述：保留路由 handle 读取代码以备重新开启，当前 JSX 注释不展示标题
   // 头部股票搜索框：提交后先解析成纯代码，再带 ?stockCode= 跳转 K 线页
   const [stockQuery, setStockQuery] = useState('');
 
   return (
-    <header className={cn('hrs-header z-30 h-14 border-b border-border/60 backdrop-blur-xl', className)}>
-      <div className="flex h-full w-full items-center gap-3">
+    <header className={cn('hrs-header z-30 h-14 border-b border-border/60', className)}>
+      <div className={cn("flex h-full w-full items-center", isHomeRoute ? "gap-1 sm:gap-3" : "gap-3")}>
         {/* 移动端菜单按钮（< lg 断点显示） */}
         <button
           type="button"
@@ -77,7 +79,7 @@ export const ShellHeader: React.FC<ShellHeaderProps> = ({
         </div>
 
         {/* 右侧操作区：股票搜索 / 主题设置 / 中英文切换 / 个人设置 */}
-        <div className="flex items-center gap-2">
+        <div className={cn("flex items-center", isHomeRoute ? "gap-1 sm:gap-2" : "gap-2")}>
           {!isKLineRoute && (
             <StockSearch
               value={stockQuery}
@@ -104,7 +106,7 @@ export const ShellHeader: React.FC<ShellHeaderProps> = ({
                 navigate(`/stock/kline?stockCode=${encodeURIComponent(stockCode)}`);
               }}
               onClear={() => setStockQuery('')}
-              className="h-9 text-xs w-60"
+              className={cn("h-9 text-xs w-60", isHomeRoute && "max-sm:hidden")}
             />
           )}
           {/* <ModeSwitch /> */}

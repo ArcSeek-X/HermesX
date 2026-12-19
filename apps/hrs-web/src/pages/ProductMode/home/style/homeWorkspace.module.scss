@@ -1,0 +1,176 @@
+/* 首页工作区主题、背景与响应式布局；卡片内部样式优先使用 Tailwind。 */
+@font-face {
+  font-family: 'Lumora Urbanist';
+  src: url('../assets/urbanist.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@mixin studio-tokens {
+  --studio-ink: #201f23;
+  --studio-muted: #625954;
+  --studio-accent: #b84919;
+  --studio-badge-bg: #fffdf2e8;
+  --studio-badge-ink: #33251d;
+  --studio-background: #f1f0ee;
+  --studio-surface: #fffdfbc9;
+  --studio-input: linear-gradient(120deg, #ffffffdf, #fff6eacf);
+  --studio-line: #54351e20;
+  --studio-soft: #55351a0b;
+  --studio-hover: #fff7ef;
+  --studio-selected: #ffdfca;
+  --studio-button: linear-gradient(172deg, #403f43, #1b1b20);
+  --studio-on-button: #fff;
+  --studio-shadow: inset 0 1px #fff, 0 6px 20px -10px #74422545;
+}
+
+@mixin studio-dark-tokens {
+  --studio-ink: #fff9f6;
+  --studio-muted: #d7c7c1;
+  --studio-accent: #ff9362;
+  --studio-badge-bg: #211813a8;
+  --studio-badge-ink: #fff;
+  --studio-background: #080609;
+  --studio-surface: #fff8f210;
+  --studio-input: linear-gradient(118deg, #fff8f211, #ffb99812);
+  --studio-line: #ffffff25;
+  --studio-soft: #fff8f211;
+  --studio-hover: #fff8f222;
+  --studio-selected: #fff8f22a;
+  --studio-button: linear-gradient(170deg, #fff, #dad7d5);
+  --studio-on-button: #15141a;
+  --studio-shadow: inset 0 1px #ffffff13;
+  color-scheme: dark;
+}
+
+/* .dialogScope 用于挂载到 Modal 的 dialogClassName，使弹窗内容也能读取同一组主题变量。 */
+.workspace,
+.dialogScope {
+  @include studio-tokens;
+
+  color: var(--studio-ink);
+  font-family: 'Lumora Urbanist', Inter, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.35;
+
+  small {
+    color: var(--studio-muted);
+    font-size: 0.86em;
+    font-weight: 510;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.69;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--studio-accent);
+    outline-offset: 3px;
+  }
+}
+
+:global(html.dark) .workspace,
+:global(html.dark) .dialogScope {
+  @include studio-dark-tokens;
+}
+
+.workspace {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  container-type: inline-size;
+  min-width: 0;
+  border-radius: 24px;
+  overflow: clip;
+  color: var(--studio-ink);
+  // background: var(--studio-background);
+}
+
+.backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(12px, 1.5cqw, 24px);
+  padding: clamp(16px, 2cqw, 26px);
+}
+
+.main {
+  min-width: 0;
+}
+
+.heroTitle {
+  margin: 14px 0 24px;
+  color: var(--studio-ink);
+  font-size: clamp(44px, 5cqw, 76px);
+  font-weight: 500;
+  line-height: 0.99;
+  letter-spacing: -0.055em;
+}
+
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.workspace[data-expanded='false'] .main {
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+}
+
+.workspace[data-expanded='false'] .hero {
+  padding-block: clamp(22px, 5cqw, 80px) clamp(54px, 7cqw, 100px);
+}
+
+.workspace[data-expanded='true'] .layout {
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 25%);
+}
+
+.workspace[data-expanded='true'] .heroTitle {
+  font-size: clamp(36px, 4cqw, 58px);
+}
+
+@container (max-width: 900px) {
+  .workspace[data-expanded='true'] .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+@container (max-width: 620px) {
+  .cardGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 490px) {
+  .rail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

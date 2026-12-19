@@ -1,0 +1,64 @@
+/* 首页重复出现的进度条与用量柱状图样式。 */
+.progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-block: 5px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--studio-line);
+
+  &::-webkit-progress-bar {
+    background: transparent;
+  }
+
+  &::-webkit-progress-value {
+    background: #ef662c;
+    border-radius: inherit;
+  }
+
+  &::-moz-progress-bar {
+    background: #ef662c;
+    border-radius: inherit;
+  }
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 4px;
+  align-items: end;
+  height: 87px;
+  padding-top: 17px;
+
+  button {
+    position: relative;
+    width: 100%;
+    border-radius: 4px 4px 1px 1px;
+    background: linear-gradient(var(--studio-line), var(--studio-soft));
+
+    &[aria-pressed='true'] {
+      background: linear-gradient(#ffab6c, #e65a25);
+    }
+
+    &:nth-child(-n + 6) .barTip {
+      right: auto;
+      left: 0;
+    }
+  }
+}
+
+.barTip {
+  position: absolute;
+  top: -23px;
+  right: 0;
+  padding: 3px 5px;
+  border-radius: 5px;
+  background: var(--studio-button);
+  color: var(--studio-on-button);
+  font-size: 10px;
+  white-space: nowrap;
+  pointer-events: none;
+}

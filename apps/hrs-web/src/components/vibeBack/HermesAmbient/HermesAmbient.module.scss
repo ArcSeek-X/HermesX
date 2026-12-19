@@ -1,0 +1,30 @@
+/* 氛围背景层：浅色/深色各自加载完整背景图，随 html.dark 切换。 */
+.hermesAmbient {
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(100%, 950px);
+  pointer-events: none;
+  background: url('./assets/hermes-ambient-light-v1.png') center top / cover no-repeat;
+  animation: breath 14s ease-in-out infinite alternate;
+  transform-origin: 50% 18%;
+}
+
+:global(html.dark) .hermesAmbient {
+  background-image: url('./assets/hermes-ambient-dark-v1.png');
+}
+
+@keyframes breath {
+  from {
+    transform: scale(1.02) translateX(1.0%);
+  }
+
+  to {
+    transform: scale(1.075) translateX(-1.0%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hermesAmbient {
+    animation: none;
+  }
+}
