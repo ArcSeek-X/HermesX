@@ -4,7 +4,7 @@
 >
 > 👤 **方案作者**：Lensgcx (GaoCangxiong) - ArcSeek-X
 >
-> 🕒 **更新时间**：2026-12-19
+> 🕒 **更新时间**：2026-12-20
 
 ## 目录
 
@@ -16,6 +16,7 @@
 - [六、数据源、存储与 Java 接入](#sec-5)
 - [七、迁移与验证](#sec-6)
 - [八、过渡兼容与后期收敛](#sec-compat)
+- [九、实施前置准备清单（阶段 0）](#sec-prep)
 
 <a id="sec-1"></a>
 
@@ -316,3 +317,69 @@ Bootstrap 装配用例与适配器；Config 提供运行配置。
 | 远程不可用时不自动回退本地 | 避免隐性行为和双份计费 | 阶段 3 起 | 若未来需要“远程失败降级本地”，单独立项：明确开关、审计日志、模型/配置一致性校验与降级范围，不在过渡期隐式实现。 |
 
 收敛验收口径：旧 shim 与兼容读取代码删除后全量测试与契约测试通过；代理层无业务/AI 逻辑；配置无重复写入；架构检查器覆盖两个工程根且无新增跨服务反向依赖；文档与 `CHANGELOG` 同步更新。
+
+<a id="sec-prep"></a>
+
+## 九、实施前置准备清单（阶段 0）
+
+本节是进入第七节阶段 1 之前的硬前置：下列交付物产出并确认前不动业务代码。标注「现状」的条目不替代实施时的复核，产出物统一落库到 `documents/engineering/` 或对应契约/门禁文件。
+
+### 9.1 设计前置物
+
+1. **API 与页面接口归属矩阵**（【强制】）
+   - 盘点 `python/api/v1/router.py` 当前挂载的全部端点（现状 23 组路由）与前端调用点（`apps/hrs-web/src/api/` 含 `agent/agent.ts`、`user/usage.ts` 及 system_config 调用），逐项标注：归属服务（`agent-service` / `analysis-service` / 兼容代理）、现有调用方、是否 SSE/流式/取消、鉴权要求。
+   - 重点盘点 `python/api/v1/endpoints/system_config.py`（现状 17 个路由，混合 LLM 渠道配置与业务配置，含 schema、保存、导入导出、校验、探测、版本冲突）：产出字段级归属表、schema 响应策略、保存/导入导出的失败处理方式。
+   - 重点盘点 `python/api/v1/endpoints/agent.py` 中与业务交易内容相关的端点（如 `/strategies`）：明确留 `analysis-service` 自有还是走代理。
+   - 输出：API 归属矩阵（新建 `documents/engineering/ai_service_api_ownership.md` 或本文件附录）。
+
+2. **跨服务公开契约字段级定义**（【强制】）
+   - 产出 `agent_service.contracts` 的字段级定义：生成请求/结果、流式事件、Agent 会话请求与事件、工具调用与结果、usage/费用摘要、错误码枚举、`contract_version`、能力声明。
+   - 补齐具体协议：视觉生成的图片传输格式、单张/总量大小上限与超时；工具回调 `POST /internal/agent/tools/{name}/execute` 请求/响应结构；`ToolProvider` Python 接口与本地注入入口签名；流式事件类型、顺序、心跳与终止语义。
+   - 输出：契约文档 + 最小 Protocol/DTO 草案。
+
+3. **配置字段级归属清单与 `.env` 布局**（【强制】）
+   - 按现状 `python/src/config/settings.py`（3265 行）、`config/registry.py`、`config/field_definitions.py`、`.env.example` 逐项标注归属（`agent-service` / `analysis-service` / 接入配置）。
+   - 列出 `llm_channels` 的业务侧消费者（现状至少含 `bot/commands/status.py`、`application/runtime/agent_model.py`、`application/runtime/generation_backend_status.py`、`infrastructure/providers/hrs_alphasift_bridge.py` 及对应测试）及改造方式：改走管理面 API 或响应 DTO，不得继续读 LLM 配置文件。
+   - 明确 `.env` 物理布局（见 9.6 第 4 条）、配置与运行数据的路径解析（各服务工程根/启动环境）、旧键兼容读取的期限与删除条件。
+
+4. **模块级拆分清单与泛化设计**（【强制】）
+   - 把第七节三档清单落到具体文件/函数/测试；明确 `engine/synthesis/aggregator/router/defaults` 首期留 `analysis-service`。
+   - 设计 `AgentOpinion` 泛化字段（立场、置信度、证据、`metadata`）及交易方向、狙击点等字段在 `analysis-service` 适配层的映射与测试对照。
+   - 技能目录注入：现状 `application/agent/skills/base.py` 以 `Path(__file__).resolve().parents[5] / "strategies"` 硬编码内置技能目录，迁移会失效；需改为宿主通过配置注入内置/自定义技能目录及加载优先级。
+
+5. **数据表与关联字段方案**（【强制】）
+   - 盘点现状 `python/src/infrastructure/persistence/models/agent.py`（`conversation_messages`、`conversation_summaries`、`agent_provider_turns`、`llm_usage`）、`llm_usage_repo.py`、`conversation_repo.py` 的字段。
+   - 定义 `trace_id`、`task_id`、`business_ref` 的落库位置（新增列或关联表）与 schema 兼容升级方式（沿用既有 `schema_compat.py` 链）。
+   - 明确本地/远程模式切换后历史会话与用量的可见性及迁移/归档策略（见 9.6 第 3 条）。
+
+### 9.2 安全与运行基础设施
+
+6. **服务间认证**：现状 `python/src/auth.py` 仅管理员密码 + HMAC Cookie 会话，没有内部服务认证。需确定并实现内部服务 token：配置名（如 `AGENT_SERVICE_TOKEN`）、请求头格式、生成与轮换、中间件对 `/internal/*` 的校验/放行规则、本地模式是否强制校验、测试覆盖。
+7. **可观测与请求关联**：确定 `request_id` 生成与透传头、日志关联字段与脱敏边界、provider trace 与业务日志关联方式、健康检查/就绪探针端点。
+8. **运行参数默认值**：确定连接/生成/流式空闲/工具超时、重试次数与退避、请求体与图片大小上限、取消传播协议、统一结构化错误响应格式。
+
+### 9.3 构建、依赖、门禁与打包
+
+9. **工程元数据与依赖拆分**：现状 `python/pyproject.toml` 仅有 black/isort/bandit 配置（无构建元数据），`python/setup.cfg` 的 pytest 使用 `pythonpath = . ..`。需为两个服务建独立 `pyproject.toml`（构建元数据、依赖、入口脚本）、拆分 `requirements`（`litellm`/供应商 SDK 仅进 `agent-service`）、公共依赖版本单一来源、本地嵌入模式下 `agent_service` 的安装/版本方式（editable 或 wheel/路径依赖）。
+10. **门禁与流水线先行改造**：现状 `scripts/check_architecture.py` 只支持 `--root python` 且扫描根固定 `api/bot/src/data_provider`；`scripts/ci_gate.sh` 的 `syntax_check` 写死文件、flake8 与 pytest 固定 `python`；`.github/workflows/ci.yml` 的 paths-filter 仅 `python/**`；`docker/Dockerfile` 为逐目录白名单 COPY；PyInstaller 脚本按 `python/` 收集。阶段 0 先让门禁/脚本/工作流支持双工程根或给出可回退的过渡规则；确定 Docker 与桌面打包对 `agent_service` 的收集方式（非 editable 安装或显式 `--paths`）。
+11. **测试拆分与契约测试基线**：现状 430 个测试文件、AI 相关约 129 个；盘点 `tests/support/`（`paths.py`、`stubs/litellm_stub.py`）与 `tests/tooling/` 的归属；记录迁移前离线用例基线数量；搭建进程内 ASGI 契约测试 harness（本地/远程适配器跑同一套用例）；确定两个服务的 CI 测试命令与耗时预算。
+
+### 9.4 文档与治理同步
+
+12. 实施时同步更新：`documents/engineering/engineering_architecture.md` 索引说明、`engineering_architecture_plan.md`（补双服务拆分阶段、验收与回滚）、`documents/framework/` 相关引用、`docs/settings-help.md` 等配置字段说明；目录落地后更新 `AGENTS.md` 目录边界；用户可见变化补 `documents/CHANGELOG.md`。
+
+### 9.5 阶段 0 出口标准
+
+- 9.1 的五份清单/设计经过确认并落库；
+- 9.2～9.4 的工具、脚本、门禁改造可独立验收，不依赖业务代码迁移；
+- 离线测试基线数量已记录，契约测试 harness 能在双服务空骨架上跑通；
+- 9.6 待拍板事项全部给出结论。
+
+### 9.6 待拍板事项（含建议默认）
+
+| 序号 | 事项 | 建议默认 | 备选 |
+| --- | --- | --- | --- |
+| 1 | `system_config` 合并 schema 与跨服务部分保存失败处理 | schema 由 `analysis-service` 合并返回（标注字段归属服务）；保存按服务拆分提交，失败返回归属方错误明细、不回滚对方已成功部分，前端按字段归属明示 | 改前端拆分两个配置区域与接口（需前端改动，阶段 3 不做） |
+| 2 | 视觉生成图片跨服务传输格式与上限 | 采用 base64 JSON 或 multipart，设单张与总量上限及独立超时，图像不落盘持久化 | 文件上传 + 临时对象存储（仅远程模式，复杂度更高） |
+| 3 | 远程模式历史会话/用量数据迁移 | 提供一次性迁移脚本把旧会话、摘要、轨迹、用量迁入 `agent-service` 独立库，`analysis-service` 旧表转只读，不长期双写 | 旧数据留在 `analysis-service`，远程模式不提供历史会话（需产品确认） |
+| 4 | `.env` 物理布局 | 迁移期继续一份共享 `.env`，按字段归属清单分读写；阶段 4 再评估是否拆成各服务独立 `.env` | 阶段 1 即拆分 `.env.agent` / `.env.analysis`（配置迁移成本更高） |
