@@ -103,6 +103,10 @@ docs/specs/
 # 两版图册分别位于 documents/archify/archify-V1/ 与 archify-V2/
 /documents/archify/
 
+# 本地 DSH 插件与临时脚本（不入库；本地文件保留）
+/.dsh-plugins/
+/.dsh-scratch/
+
 
 
 
