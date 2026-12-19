@@ -21,35 +21,32 @@
  * - useStockIndex：股票索引 Hook（用于从消息中匹配股票名称）
  * - useUiLanguage：UI 语言上下文（国际化文本）
  *
+ * 性能约定：
+ * - 流式进度和输入草稿更新频繁，消息行使用 React.memo 独立渲染，避免重新解析历史 Markdown；
+ * - 模型列表、快捷问题、侧边栏与 Chatbot 回调按依赖记忆化，并仅订阅页面实际使用的状态。
+ *
+ * @author Lensgcx (GaoCangxiong)
  * @module pages
  */
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowDown,
+  Clock3,
+  Download,
+  LoaderCircle,
+  Menu,
+  Plus,
+  Send,
+  Trash2,
+  Zap,
+} from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { cn } from '@utils/cn';
 import { downloadSession, formatSessionAsMarkdown } from '@utils/chatExport';
 import { isNearBottom } from '@utils/chatScroll';
-import { getReportText } from '@utils/reportLanguage';
 import { extractStockCodesFromMessage } from '@utils/chatStockCode';
 import { findMatchingStockCode, includesStockCode, normalizeStockCode } from '@utils/stock/stockCode';
 import type { ChatFollowUpContext } from '@utils/chatFollowUp';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronDown, SlidersHorizontal } from 'lucide-react';
-import { agentApi, type AgentStatusResponse, type SkillInfo } from '@/api/agent/agent';
-import { systemConfigApi } from '@/api/system/systemConfig';
-import { InlineToast, Badge, Button, ConfirmDialog, InlineAlert, ScrollArea, Tooltip } from '@components';
-import { EmptyState } from '@components/basic/EmptyState';
-import { DashboardStateBlock } from '@components/dashboard/DashboardStateBlock';
-import { createParsedApiError, getParsedApiError } from '@/api/error/error';
-
-import { useStockIndex } from '../../hooks/useStockIndex';
-import type { StockIndexItem } from '../../types/stockIndex';
-import { useUiLanguage } from '../../contexts/UiLanguageContext';
-import Markdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import {
-  useAgentChatStore,
-  type Message,
-  type ProgressStep,
-} from '../../stores/agentChatStore';
 import {
   buildFollowUpPrompt,
   parseFollowUpRecordId,
@@ -57,6 +54,28 @@ import {
   sanitizeFollowUpStockCode,
   sanitizeFollowUpStockName,
 } from '@utils/chatFollowUp';
+import { agentApi, type AgentModelDeployment, type AgentStatusResponse, type SkillInfo } from '@/api/agent/agent';
+import type { ModelSelectorModel } from '@heroui-pro/react/model-selector';
+import { systemConfigApi } from '@/api/system/systemConfig';
+import { createParsedApiError, getParsedApiError } from '@/api/error/error';
+import { InlineToast, Badge, Button, Chatbot, ConfirmDialog, InlineAlert, ScrollArea, Tooltip } from '@components';
+import { EmptyState } from '@components/basic/EmptyState';
+import { DashboardStateBlock } from '@components/dashboard/DashboardStateBlock';
+import { useStockIndex } from '../../hooks/useStockIndex';
+import type { StockIndexItem } from '../../types/stockIndex';
+import { useUiLanguage } from '../../contexts/UiLanguageContext';
+import {
+  useAgentChatStore,
+  type Message,
+} from '../../stores/agentChatStore';
+import { ChatMessageItem } from './ChatPage/components/ChatMessageItem';
+import { getCurrentStage, getMessageSkillLabel } from './ChatPage/utils/chatMessagePresentation';
+
+/** Codex 后端不展示模型选择器，使用稳定空数组避免破坏子组件记忆化。 */
+const EMPTY_MODEL_OPTIONS: ModelSelectorModel[] = [];
+/** Chatbot 模型不可用时的稳定占位文案，避免内联字面量重复计算。 */
+const CODEX_MODEL_PLACEHOLDER = 'Codex 管理模型';
+const DEFAULT_MODEL_PLACEHOLDER = '问股默认模型';
 
 // 当前活跃股票上下文类型，从追问上下文中提取股票代码和名称
 type ActiveStockContext = Pick<ChatFollowUpContext, 'stock_code' | 'stock_name'>;
@@ -77,6 +96,38 @@ const QUICK_QUESTIONS: Array<{
 
 const MAX_SELECTED_SKILLS = 3; // 最多可选的分析技能数量
 const CONTEXT_COMPRESSION_CONFIG_KEY = 'AGENT_CONTEXT_COMPRESSION_ENABLED'; // 上下文压缩配置项的 key
+const AGENT_MODEL_CONFIG_KEY = 'AGENT_LITELLM_MODEL';
+const INHERIT_AGENT_MODEL = '__inherit_model__';
+const CHAT_ATTACHMENT_ACCEPT = '.txt,.md,.csv,.tsv,.json,.log';
+/** 允许上传的文本附件扩展名列表，输入过滤与发送前校验共用，避免每次校验重复拆分字符串。 */
+const CHAT_ATTACHMENT_EXTENSIONS = CHAT_ATTACHMENT_ACCEPT.split(',');
+const MAX_CHAT_ATTACHMENT_BYTES = 64 * 1024;
+const MAX_CHAT_ATTACHMENTS = 5;
+const MODEL_PROVIDER_LABELS: Record<string, string> = {
+  anthropic: 'Anthropic',
+  openai: 'OpenAI',
+  deepseek: 'DeepSeek',
+  gemini: 'Google',
+  google: 'Google',
+  moonshot: 'Moonshot',
+  dashscope: '通义千问',
+  zhipu: '智谱',
+  minimax: 'MiniMax',
+  volcengine: '火山引擎',
+  siliconflow: 'SiliconFlow',
+  openrouter: 'OpenRouter',
+  ollama: 'Ollama',
+  aihubmix: 'AIHubmix',
+  anspire: 'Anspire',
+};
+const DEFAULT_MODEL_PROVIDER = '其他';
+const MODEL_EFFORT_META: Record<string, { label: string; description: string; tone?: 'max' | 'ultra' }> = {
+  minimal: { label: '极低', description: '最快响应，消耗最少用量。' },
+  low: { label: '低', description: '更快响应，消耗更少用量。' },
+  medium: { label: '中', description: '平衡速度与推理深度。' },
+  high: { label: '高', description: '更深入推理，消耗更多用量。' },
+  max: { label: '最高', description: '使用更多用量额度以换取更深入推理。', tone: 'max' },
+};
 // 强比较信号：消息中包含明确的比较意图（如"比较""对比""vs"）
 const STRONG_COMPARE_STOCK_MESSAGE_RE = /比较|对比|\bvs\b|和[^，。,.!?！？]{0,40}比/i;
 // 弱比较信号：消息中出现差异、区别等词，需结合其他条件判断
@@ -128,54 +179,10 @@ const resolveUniqueStockNameContext = (
   return matches.size === 1 ? [...matches.values()][0] : null;
 };
 
-/**
- * 从消息对象中提取技能名称列表，兼容多种字段格式。
- * @param msg - 消息对象
- * @returns 技能名称数组
- */
-const getMessageSkillNames = (msg: Message): string[] => {
-  if (msg.skillNames?.length) return msg.skillNames;
-  if (msg.skillName) return [msg.skillName];
-  if (msg.skills?.length) return msg.skills;
-  if (msg.skill) return [msg.skill];
-  return [];
-};
-
-/** 将消息中的技能名称列表拼接为展示用标签字符串 */
-const getMessageSkillLabel = (msg: Message): string => getMessageSkillNames(msg).join('、');
-
-/**
- * 判断流水线阶段是否成功完成。
- * @param status - 阶段状态字符串
- * @returns 是否成功
- */
-const isStageDoneSuccessful = (status?: string): boolean => {
-  if (!status) return true;
-  const normalized = status.trim().toLowerCase();
-  return ['completed', 'success', 'succeeded', 'done'].includes(normalized);
-};
-
-/**
- * 获取阶段完成时的展示标签文本。
- * @param step - 进度步骤对象
- * @returns 展示用标签
- */
-const getStageDoneLabel = (step: ProgressStep): string => {
-  const stage = step.stage || 'stage';
-  if (step.message) return step.message;
-  if (isStageDoneSuccessful(step.status)) return `${stage} completed`;
-  return `${stage} ${step.status || 'finished'}`;
-};
-
-/**
- * 获取因预算不足跳过流水线时的展示标签。
- * @param step - 进度步骤对象
- * @returns 展示用标签
- */
-const getPipelineBudgetSkippedLabel = (step: ProgressStep): string => {
-  if (step.message) return step.message;
-  return `${step.stage || 'pipeline'} skipped: insufficient budget`;
-};
+/** 单条消息基础操作按钮样式，对应原全局 .chat-copy-btn，统一使用 Tailwind。 */
+const CHAT_ACTION_BUTTON_CLASS = 'inline-flex h-[1.625rem] cursor-pointer items-center gap-1 rounded-md border border-primary/20 bg-primary/10 px-[0.6rem] py-[0.6rem] text-[0.8rem] text-primary transition-[transform,background-color] duration-150 hover:bg-primary/18 active:translate-y-0 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/16';
+/** 快捷问题按钮样式，对应原 .quick-question-btn，保留悬停和禁用态。 */
+const QUICK_QUESTION_CLASS = 'rounded-full border border-border bg-card/70 px-3 py-1.5 text-sm text-secondary-text transition-all duration-200 hover:border-primary/40 hover:bg-primary/5 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60';
 
 /**
  * 判断用户消息是否为股票比较类消息。
@@ -297,6 +304,57 @@ const restoreActiveStockContextFromMessages = (messages: Message[]): ActiveStock
 };
 
 /**
+ * 将模型部署列表整理为模型选择器选项，并补充跟随主模型选项。
+ * @param deployments - 后端返回的模型部署列表
+ * @param selectedAgentModel - 当前已保存的问股默认模型 ID
+ * @returns 按部署顺序去重后的模型选项；未配置模型时仍包含「跟随主模型」
+ */
+const buildModelOptions = (
+  deployments: AgentModelDeployment[],
+  selectedAgentModel: string,
+): ModelSelectorModel[] => {
+  /** 按模型 ID 去重后的可切换模型列表，相同 ID 以首次出现的部署信息为准。 */
+  const options: ModelSelectorModel[] = [...new Map(deployments.map((deployment) => {
+    const modelId = deployment.source === 'litellm_config'
+      ? deployment.deployment_name || deployment.model
+      : deployment.model;
+    const providerKey = deployment.provider?.trim().toLowerCase() || '';
+    const efforts = deployment.efforts?.map((id) => ({
+      id,
+      label: MODEL_EFFORT_META[id]?.label ?? id,
+      description: MODEL_EFFORT_META[id]?.description,
+      tone: MODEL_EFFORT_META[id]?.tone,
+    }));
+    return [modelId, {
+      id: modelId,
+      name: modelId,
+      shortName: modelId,
+      provider: providerKey ? MODEL_PROVIDER_LABELS[providerKey] || providerKey.toUpperCase() : DEFAULT_MODEL_PROVIDER,
+      badge: deployment.is_primary ? '主' : deployment.is_fallback ? '备' : undefined,
+      efforts: efforts && efforts.length >= 2 ? efforts : undefined,
+    } satisfies ModelSelectorModel] as const;
+  })).values()];
+  // 已保存模型不在当前部署列表中时保留展示，便于用户看到历史配置并重新选择。
+  if (selectedAgentModel && !options.some((option) => option.id === selectedAgentModel)) {
+    options.push({
+      id: selectedAgentModel,
+      name: selectedAgentModel,
+      shortName: selectedAgentModel,
+      provider: DEFAULT_MODEL_PROVIDER,
+    });
+  }
+  /** 主模型部署记录，用于在未指定默认模型时说明实际继承的模型。 */
+  const inheritedModel = deployments.find((deployment) => deployment.is_primary)?.model;
+  options.unshift({
+    id: INHERIT_AGENT_MODEL,
+    name: !selectedAgentModel && inheritedModel ? `默认 · ${inheritedModel}` : '跟随主模型',
+    shortName: '跟随主模型',
+    provider: '默认',
+  });
+  return options;
+};
+
+/**
  * AI 对话页面主组件。
  * 提供智能问答交互界面，支持技能策略选择、流式响应、思考过程展示、
  * 历史会话管理、追问上下文、自选股操作等功能。
@@ -306,10 +364,15 @@ const ChatPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [input, setInput] = useState(''); // 用户输入的消息文本
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [isReadingAttachments, setIsReadingAttachments] = useState(false);
+  const [modelDeployments, setModelDeployments] = useState<AgentModelDeployment[]>([]);
+  const [agentModel, setAgentModel] = useState('');
+  const [isModelSaving, setIsModelSaving] = useState(false);
+  const [modelError, setModelError] = useState<string | null>(null);
   const [skills, setSkills] = useState<SkillInfo[]>([]); // 可用的分析技能列表
   const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>([]); // 当前选中的技能 ID 列表
-  const [showSkillDesc, setShowSkillDesc] = useState<string | null>(null); // 当前展示描述的技能 ID
-  const [mobileSkillPickerOpen, setMobileSkillPickerOpen] = useState(false); // 移动端技能选择器是否展开
   const [expandedThinking, setExpandedThinking] = useState<Set<string>>(new Set()); // 展开思考过程的消息 ID 集合
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null); // 待确认删除的会话 ID
   const [sidebarOpen, setSidebarOpen] = useState(false); // 移动端侧边栏是否打开
@@ -349,24 +412,29 @@ const ChatPage: React.FC = () => {
   const shouldStickToBottomRef = useRef(true); // 是否应保持滚动到底部
   const pendingScrollBehaviorRef = useRef<ScrollBehavior>('auto'); // 待执行的滚动行为
   const agentStatusRequestIdRef = useRef(0); // Agent 状态请求 ID（防止竞态）
-
-  // Get localized text (default to Chinese)
-  // 获取本地化文本（默认中文）
-  const text = getReportText('zh');
+  const lastSentMessageRef = useRef(''); // 最近一次发送的原始文本，暂停后回填输入框供修改重发
 
   // Cleanup timers on unmount
-  // 组件卸载时清理所有定时器
+  // 组件卸载时清理全部页面定时器并使未完成的追问加载失效，避免异步回调继续更新状态或回写上下文。
   useEffect(() => {
-    const timers = copyResetTimerRef.current;
+    const copyTimers = copyResetTimerRef.current;
     return () => {
+      isMountedRef.current = false;
+      followUpHydrationTokenRef.current += 1;
       if (sendToastTimerRef.current !== null) {
         window.clearTimeout(sendToastTimerRef.current);
+        sendToastTimerRef.current = null;
       }
-      Object.values(timers).forEach((timerId) => {
+      if (watchlistMessageTimerRef.current !== null) {
+        window.clearTimeout(watchlistMessageTimerRef.current);
+        watchlistMessageTimerRef.current = null;
+      }
+      Object.values(copyTimers).forEach((timerId) => {
         if (timerId !== undefined) {
           window.clearTimeout(timerId);
         }
       });
+      copyResetTimerRef.current = {};
     };
   }, []);
 
@@ -376,12 +444,9 @@ const ChatPage: React.FC = () => {
     document.title = '问股 - HRS';
   }, []);
 
-  // 标记组件已挂载，卸载时标记为 false
+  // 标记组件已挂载；挂载阶段立即置为 true，严格模式下重新挂载也不会丢失标记。
   useEffect(() => {
     isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-    };
   }, []);
 
   /**
@@ -399,8 +464,9 @@ const ChatPage: React.FC = () => {
     }
   }, []);
 
-  // 组件挂载时加载自选股列表
+  // 组件挂载时加载自选股列表；异步加载结果只在存活实例中写入，属于必要的外部数据同步。
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 挂载后启动的自选股请求只在响应后更新状态
     void loadWatchlist();
   }, [loadWatchlist]);
 
@@ -455,25 +521,29 @@ const ChatPage: React.FC = () => {
     [isWatchlistActioning, watchlistCodes],
   );
 
-  // 从 agentChatStore 中解构出对话状态和操作方法
-  const {
-    messages,
-    loading,
-    progressSteps,
-    sessionId,
-    sessions,
-    sessionsLoading,
-    chatError,
-    stopping,
-    terminalStatus,
-    stopError,
-    loadSessions,
-    loadInitialSession,
-    switchSession,
-    stopStream,
-    startStream,
-    clearCompletionBadge,
-  } = useAgentChatStore();
+  // 按字段订阅 agentChatStore，避免路由、完成徽章和内部流请求字段变化触发整页重渲染。
+  const messages = useAgentChatStore((state) => state.messages);
+  const loading = useAgentChatStore((state) => state.loading);
+  const progressSteps = useAgentChatStore((state) => state.progressSteps);
+  const sessionId = useAgentChatStore((state) => state.sessionId);
+  const sessions = useAgentChatStore((state) => state.sessions);
+  const sessionsLoading = useAgentChatStore((state) => state.sessionsLoading);
+  const chatError = useAgentChatStore((state) => state.chatError);
+  const stopping = useAgentChatStore((state) => state.stopping);
+  const terminalStatus = useAgentChatStore((state) => state.terminalStatus);
+  const stopError = useAgentChatStore((state) => state.stopError);
+  /** 会话列表刷新方法，引用稳定，用于删除会话后的列表同步。 */
+  const loadSessions = useAgentChatStore((state) => state.loadSessions);
+  /** 初始会话加载方法，仅在路由页面挂载时触发一次。 */
+  const loadInitialSession = useAgentChatStore((state) => state.loadInitialSession);
+  /** 切换历史会话方法。 */
+  const switchSession = useAgentChatStore((state) => state.switchSession);
+  /** 停止当前流式请求方法。 */
+  const stopStream = useAgentChatStore((state) => state.stopStream);
+  /** 发起问股流式请求方法。 */
+  const startStream = useAgentChatStore((state) => state.startStream);
+  /** 清除导航完成徽章方法。 */
+  const clearCompletionBadge = useAgentChatStore((state) => state.clearCompletionBadge);
 
   // 从历史消息中恢复活跃股票上下文（当无上下文且有消息时触发）
   useEffect(() => {
@@ -484,6 +554,7 @@ const ChatPage: React.FC = () => {
     if (!restoredContext) {
       return;
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 仅在缺少上下文时按已加载历史消息恢复一次活跃股票
     setActiveStockContext(restoredContext);
     setActiveStockCode(restoredContext.stock_code);
   }, [activeStockContext, messages, sessionId]);
@@ -523,6 +594,15 @@ const ChatPage: React.FC = () => {
     syncScrollState();
   }, [syncScrollState, sessionId]);
 
+  // 暂停后把上一轮问题回填到输入框，便于修改后在同一会话内重新发送
+  useEffect(() => {
+    if (terminalStatus !== 'cancelled') return;
+    const lastSentMessage = lastSentMessageRef.current;
+    if (!lastSentMessage) return;
+    setInput((current) => current.trim() ? current : lastSentMessage);
+    lastSentMessageRef.current = '';
+  }, [terminalStatus]);
+
   // 消息或进度更新时自动滚动到底部（仅当用户已处于底部附近时）
   useEffect(() => {
     const behavior = pendingScrollBehaviorRef.current;
@@ -530,6 +610,7 @@ const ChatPage: React.FC = () => {
     if (!shouldAutoScroll) {
       // 用户不在底部时，显示"跳转到底部"按钮
       if (messages.length > 0 || progressSteps.length > 0 || loading) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- 仅在 DOM 滚动位置确认已离开底部后同步提示按钮
         setShowJumpToBottom(true);
       }
       return;
@@ -562,20 +643,22 @@ const ChatPage: React.FC = () => {
     loadInitialSession();
   }, [loadInitialSession]);
 
-  // 组件挂载时从后端加载可用的分析技能列表，并设置默认选中技能
+  // 组件挂载时从后端加载可用的分析技能列表，并设置默认选中技能；卸载或 effect 失效后丢弃过期响应。
   useEffect(() => {
+    let active = true;
     agentApi.getSkills()
       .then((res) => {
+        if (!active) return;
         setSkills(res.skills);
-        const defaultId =
-          res.default_skill_id ||
-          res.skills[0]?.id ||
-          '';
+        const defaultId = res.default_skill_id || res.skills[0]?.id || '';
         setSelectedSkillIds(defaultId ? [defaultId] : []);
       })
       .catch((error) => {
-        console.error('Failed to load chat skills:', error);
+        if (active) console.error('Failed to load chat skills:', error);
       });
+    return () => {
+      active = false;
+    };
   }, []);
 
   /**
@@ -583,6 +666,7 @@ const ChatPage: React.FC = () => {
    * 通过 requestId 防止竞态条件，确保只有最新请求的结果会更新状态。
    */
   const loadAgentStatus = useCallback(async () => {
+    if (!isMountedRef.current) return;
     const requestId = agentStatusRequestIdRef.current + 1;
     agentStatusRequestIdRef.current = requestId;
     setAgentStatusChecking(true);
@@ -602,12 +686,33 @@ const ChatPage: React.FC = () => {
     }
   }, []);
 
-  // 组件挂载时加载 Agent 后端状态
+  // 组件挂载时加载 Agent 后端状态；请求通过 requestId 丢弃迟到响应，属于必要的外部状态同步。
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 初始状态检查发生在异步请求之后，同步写入仅标记检查中
     void loadAgentStatus();
   }, [loadAgentStatus]);
 
-  // 组件挂载时从系统配置加载上下文压缩开关的初始值
+  // 模型列表与后端运行方式同步，Codex 的模型由其自身管理。
+  useEffect(() => {
+    if (agentStatus?.backend !== 'litellm') return;
+    let active = true;
+    void agentApi.getModels()
+      .then((models) => {
+        if (active) {
+          setModelDeployments(models);
+          setModelError(null);
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setModelDeployments([]);
+          setModelError(getParsedApiError(error).message || '无法读取问股模型');
+        }
+      });
+    return () => { active = false; };
+  }, [agentStatus]);
+
+  // 组件挂载时从系统配置加载上下文压缩及问股模型的初始值
   useEffect(() => {
     let active = true;
 
@@ -618,6 +723,7 @@ const ChatPage: React.FC = () => {
         }
         const enabledItem = config.items.find((item) => item.key === CONTEXT_COMPRESSION_CONFIG_KEY);
         setContextCompressionEnabled(String(enabledItem?.value ?? '').trim().toLowerCase() === 'true');
+        setAgentModel(String(config.items.find((item) => item.key === AGENT_MODEL_CONFIG_KEY)?.value ?? '').trim());
         setContextCompressionConfigVersion(config.configVersion);
         setContextCompressionMaskToken(config.maskToken || '******');
         setContextCompressionLoaded(true);
@@ -645,7 +751,7 @@ const ChatPage: React.FC = () => {
    */
   const updateContextCompressionEnabled = useCallback(
     async (nextEnabled: boolean) => {
-      if (!contextCompressionLoaded || contextCompressionSaving) {
+      if (!contextCompressionLoaded || contextCompressionSaving || isModelSaving) {
         return;
       }
 
@@ -666,13 +772,19 @@ const ChatPage: React.FC = () => {
             },
           ],
         });
-        setContextCompressionConfigVersion(result.configVersion || contextCompressionConfigVersion);
+        if (isMountedRef.current) {
+          setContextCompressionConfigVersion(result.configVersion || contextCompressionConfigVersion);
+        }
       } catch (error) {
-        const parsed = getParsedApiError(error);
-        setContextCompressionEnabled(previousEnabled);
-        setContextCompressionError(parsed.message || '上下文压缩设置保存失败');
+        if (isMountedRef.current) {
+          const parsed = getParsedApiError(error);
+          setContextCompressionEnabled(previousEnabled);
+          setContextCompressionError(parsed.message || '上下文压缩设置保存失败');
+        }
       } finally {
-        setContextCompressionSaving(false);
+        if (isMountedRef.current) {
+          setContextCompressionSaving(false);
+        }
       }
     },
     [
@@ -681,33 +793,103 @@ const ChatPage: React.FC = () => {
       contextCompressionLoaded,
       contextCompressionMaskToken,
       contextCompressionSaving,
+      isModelSaving,
     ],
   );
 
+  /** 模型选项仅在部署列表或默认模型变更时重建，避免输入和流式进度更新时反复计算。 */
+  const modelOptions = useMemo(
+    () => buildModelOptions(modelDeployments, agentModel),
+    [agentModel, modelDeployments],
+  );
+
+  /** 保存问股默认模型并更新运行时状态；保存成功、失败及回滚结果均只在组件存活时写回。 */
+  const updateAgentModel = useCallback(async (modelId: string) => {
+    if (!contextCompressionLoaded || contextCompressionSaving || isModelSaving || loading) return;
+    const nextModel = modelId === INHERIT_AGENT_MODEL ? '' : modelId;
+    if (nextModel === agentModel) return;
+    setIsModelSaving(true);
+    setModelError(null);
+    try {
+      const result = await systemConfigApi.update({
+        configVersion: contextCompressionConfigVersion,
+        maskToken: contextCompressionMaskToken,
+        reloadNow: true,
+        items: [{ key: AGENT_MODEL_CONFIG_KEY, value: nextModel }],
+      });
+      if (!result.success) throw new Error('问股默认模型保存失败');
+      if (!isMountedRef.current) return;
+      setContextCompressionConfigVersion(result.configVersion || contextCompressionConfigVersion);
+      setAgentModel(nextModel);
+      if (result.reloadTriggered) {
+        await loadAgentStatus();
+      } else {
+        setModelError('模型配置已保存，但运行时重新加载失败，请在设置中重新加载配置。');
+      }
+    } catch (error) {
+      if (isMountedRef.current) {
+        setModelError(getParsedApiError(error).message || '问股默认模型保存失败');
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setIsModelSaving(false);
+      }
+    }
+  }, [
+    agentModel,
+    contextCompressionConfigVersion,
+    contextCompressionLoaded,
+    contextCompressionMaskToken,
+    contextCompressionSaving,
+    isModelSaving,
+    loadAgentStatus,
+    loading,
+  ]);
+
+  /** 校验附件扩展名、数量和总大小，通过后整体替换当前附件列表并清除旧错误。 */
+  const updateAttachments = useCallback((files: File[]) => {
+    if (files.some((file) => !CHAT_ATTACHMENT_EXTENSIONS.some((extension) => file.name.toLowerCase().endsWith(extension)))) {
+      setAttachmentError('当前问股支持 TXT、Markdown、CSV、TSV、JSON 和 LOG 文本附件。');
+      return;
+    }
+    if (
+      files.length > MAX_CHAT_ATTACHMENTS
+      || files.reduce((total, file) => total + file.size, 0) > MAX_CHAT_ATTACHMENT_BYTES
+    ) {
+      setAttachmentError('最多添加 5 个文本附件，合计不超过 64 KB。');
+      return;
+    }
+    setAttachments(files);
+    setAttachmentError(null);
+  }, []);
+
   // ===== 派生值与 Agent 可用性判断 =====
-  const availableSkillIds = new Set(skills.map((skill) => skill.id)); // 后端可用技能 ID 集合
-  const quickQuestions = QUICK_QUESTIONS.filter((question) => availableSkillIds.size === 0 || availableSkillIds.has(question.skill)); // 根据后端可用技能过滤快捷问题
-  const selectedSkillIdSet = new Set(selectedSkillIds); // 已选技能 ID 集合（用于快速查找）
-  const skillLimitReached = selectedSkillIds.length >= MAX_SELECTED_SKILLS; // 是否已达到技能选择上限
+  /** 根据当前可用技能过滤快捷问题，仅在技能列表变化时重新计算。 */
+  const quickQuestions = useMemo(() => {
+    const availableSkillIds = new Set(skills.map((skill) => skill.id));
+    return QUICK_QUESTIONS.filter((question) => availableSkillIds.size === 0 || availableSkillIds.has(question.skill));
+  }, [skills]);
   const agentConfirmedUnavailable = Boolean(agentStatus && !agentStatus.available); // Agent 已确认不可用
   const agentAvailable = Boolean(agentStatus?.available) && !agentStatusChecking; // Agent 当前可用
-  // 根据错误码选择对应的不可用提示文案
-  const agentUnavailableMessage = agentStatus?.errorCode === 'agent_mode_disabled'
-    ? t('chat.agentModeDisabled')
-    : agentStatus?.errorCode === 'platform_unsupported'
-      ? t('chat.agentPlatformUnsupported')
-      : agentStatus?.backend === 'codex_app_server'
-        ? t('chat.codexUnavailableMessage')
-        : t('chat.defaultUnavailableMessage');
-  // 构造 Agent 不可用时的结构化错误对象，供 InlineToast 展示
-  const agentUnavailableError = agentConfirmedUnavailable
-    ? createParsedApiError({
-        title: t('chat.agentBackendUnavailableTitle'),
-        message: agentUnavailableMessage,
-        rawMessage: `${agentStatus?.errorCode || 'capability_unsupported'}: ${agentStatus?.message || ''}`,
-        category: 'upstream_network',
-      })
-    : null;
+  /** Agent 不可用错误对象；仅在状态或语言变化时重建，避免通知组件收到新对象而重复渲染。 */
+  const agentUnavailableError = useMemo(() => {
+    if (!agentConfirmedUnavailable) return null;
+    // 根据错误码选择对应的不可用提示文案
+    const agentUnavailableMessage = agentStatus?.errorCode === 'agent_mode_disabled'
+      ? t('chat.agentModeDisabled')
+      : agentStatus?.errorCode === 'platform_unsupported'
+        ? t('chat.agentPlatformUnsupported')
+        : agentStatus?.backend === 'codex_app_server'
+          ? t('chat.codexUnavailableMessage')
+          : t('chat.defaultUnavailableMessage');
+    // 构造 Agent 不可用时的结构化错误对象，供 InlineToast 展示
+    return createParsedApiError({
+      title: t('chat.agentBackendUnavailableTitle'),
+      message: agentUnavailableMessage,
+      rawMessage: `${agentStatus?.errorCode || 'capability_unsupported'}: ${agentStatus?.message || ''}`,
+      category: 'upstream_network',
+    });
+  }, [agentConfirmedUnavailable, agentStatus, t]);
 
   /** 根据技能 ID 列表获取对应的技能名称列表 */
   const getSkillNames = useCallback(
@@ -727,28 +909,22 @@ const ChatPage: React.FC = () => {
     return normalized.slice(0, MAX_SELECTED_SKILLS);
   }, []);
 
-  /** 切换技能选中状态：已选则取消，未选且未达上限则添加 */
-  const toggleSkillSelection = useCallback((skillId: string) => {
-    setSelectedSkillIds((prev) => {
-      if (prev.includes(skillId)) {
-        return prev.filter((id) => id !== skillId);
-      }
-      if (prev.length >= MAX_SELECTED_SKILLS) {
-        return prev;
-      }
-      return [...prev, skillId];
-    });
+  /** 清空追问上下文并让尚未返回的追问加载失效，防止旧报告上下文写入新会话。 */
+  const resetFollowUpState = useCallback(() => {
+    followUpHydrationTokenRef.current += 1;
+    followUpContextRef.current = null;
+    setIsFollowUpContextLoading(false);
   }, []);
 
   /** 开启新对话：清空追问上下文、活跃股票上下文，并重置滚动状态 */
   const handleStartNewChat = useCallback(() => {
-    followUpContextRef.current = null;
+    resetFollowUpState();
     setActiveStockContext(null);
     setActiveStockCode(null);
     requestScrollToBottom('auto');
     useAgentChatStore.getState().startNewChat();
     setSidebarOpen(false);
-  }, [requestScrollToBottom]);
+  }, [requestScrollToBottom, resetFollowUpState]);
 
   /** 切换到指定会话：清空追问上下文和活跃股票上下文，重置滚动状态后切换会话 */
   const handleSwitchSession = useCallback((targetSessionId: string) => {
@@ -756,31 +932,34 @@ const ChatPage: React.FC = () => {
       setSidebarOpen(false);
       return;
     }
-    followUpContextRef.current = null;
+    resetFollowUpState();
     setActiveStockContext(null);
     setActiveStockCode(null);
     requestScrollToBottom('auto');
     switchSession(targetSessionId);
     setSidebarOpen(false);
-  }, [requestScrollToBottom, sessionId, switchSession]);
+  }, [requestScrollToBottom, resetFollowUpState, sessionId, switchSession]);
 
   /** 确认删除会话：调用后端删除接口，刷新会话列表，若删除的是当前会话则开启新对话 */
   const confirmDelete = useCallback(() => {
     if (!deleteConfirmId) return;
-    agentApi.deleteChatSession(deleteConfirmId)
+    const deletingSessionId = deleteConfirmId;
+    setDeleteConfirmId(null);
+    agentApi.deleteChatSession(deletingSessionId)
       .then(() => {
+        if (!isMountedRef.current) return;
         loadSessions();
-        if (deleteConfirmId === sessionId) {
+        if (deletingSessionId === sessionId) {
           handleStartNewChat();
         }
       })
       .catch((error) => {
         console.error('Failed to delete chat session:', error);
       });
-    setDeleteConfirmId(null);
   }, [deleteConfirmId, sessionId, loadSessions, handleStartNewChat]);
 
   // Handle follow-up from report page: ?stock=600519&name=贵州茅台&recordId=xxx
+  // 将路由查询参数水合到问股草稿、活跃股票及追问上下文；同路由再次导航时需按最新参数重新同步。
   useEffect(() => {
     const stock = sanitizeFollowUpStockCode(searchParams.get('stock'));
     const name = sanitizeFollowUpStockName(searchParams.get('name'));
@@ -792,6 +971,7 @@ const ChatPage: React.FC = () => {
     }
 
     const hydrationToken = ++followUpHydrationTokenRef.current;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 路由参数驱动的草稿与追问上下文同步，离开页面或新查询以令牌丢弃旧状态
     setInput(buildFollowUpPrompt(stock, name));
     setActiveStockCode(stock);
     setActiveStockContext({
@@ -802,23 +982,23 @@ const ChatPage: React.FC = () => {
       stock_code: stock,
       stock_name: name,
     };
+    setIsFollowUpContextLoading(recordId !== undefined);
     if (recordId !== undefined) {
-      setIsFollowUpContextLoading(true);
+      void resolveChatFollowUpContext({
+        stockCode: stock,
+        stockName: name,
+        recordId,
+      }).then((context) => {
+        if (!isMountedRef.current || followUpHydrationTokenRef.current !== hydrationToken) {
+          return;
+        }
+        followUpContextRef.current = context;
+      }).finally(() => {
+        if (isMountedRef.current && followUpHydrationTokenRef.current === hydrationToken) {
+          setIsFollowUpContextLoading(false);
+        }
+      });
     }
-    void resolveChatFollowUpContext({
-      stockCode: stock,
-      stockName: name,
-      recordId,
-    }).then((context) => {
-      if (!isMountedRef.current || followUpHydrationTokenRef.current !== hydrationToken) {
-        return;
-      }
-      followUpContextRef.current = context;
-    }).finally(() => {
-      if (isMountedRef.current && followUpHydrationTokenRef.current === hydrationToken) {
-        setIsFollowUpContextLoading(false);
-      }
-    });
     setSearchParams({}, { replace: true });
   }, [searchParams, setSearchParams]);
 
@@ -835,10 +1015,11 @@ const ChatPage: React.FC = () => {
       overrideMessage?: string,
       overrideSkillIds?: string[],
       overrideStockContext?: ActiveStockContext,
+      selectedAttachments: File[] = attachments,
     ) => {
       const msgText = (overrideMessage ?? input).trim();
-      if (!msgText || loading || !agentAvailable || !agentStatus) return;
-      if (overrideMessage !== undefined) {
+      if (!msgText || loading || isModelSaving || isReadingAttachments || !agentAvailable || !agentStatus) return;
+      if (overrideMessage !== undefined && overrideMessage !== input) {
         setInput(msgText);
       }
       const usedSkillIds = normalizeSelectedSkillIds(overrideSkillIds ?? selectedSkillIds);
@@ -870,8 +1051,34 @@ const ChatPage: React.FC = () => {
         ? nextActiveStockContext
         : followUpContextRef.current ?? nextActiveStockContext ?? undefined;
 
+      let message = msgText;
+      if (selectedAttachments.length > 0) {
+        setIsReadingAttachments(true);
+        setAttachmentError(null);
+        try {
+          const decoder = new TextDecoder('utf-8', { fatal: true });
+          const files = await Promise.all(selectedAttachments.map(async (file) => ({
+            name: file.name,
+            content: decoder.decode(await file.arrayBuffer()),
+          })));
+          if (files.some((file) => file.content.includes('\0'))) {
+            throw new Error('附件必须是 UTF-8 文本文件。');
+          }
+          if (!isMountedRef.current || useAgentChatStore.getState().sessionId !== sessionId) return;
+          message = `${msgText}\n\n[用户附件（文本）]\n${JSON.stringify(files, null, 2)}`;
+        } catch (error) {
+          if (isMountedRef.current) {
+            setAttachmentError(error instanceof Error ? error.message : '附件读取失败，请重新选择。');
+          }
+          return;
+        } finally {
+          if (isMountedRef.current) {
+            setIsReadingAttachments(false);
+          }
+        }
+      }
       const payload = {
-        message: msgText,
+        message,
         session_id: sessionId,
         ...(usedSkillIds.length > 0 ? { skills: usedSkillIds } : {}),
         context: contextForSend ?? undefined,
@@ -880,84 +1087,83 @@ const ChatPage: React.FC = () => {
         skillNames: usedSkillNames,
         skillName: usedSkillNames.join('、'),
         onAccepted: () => {
+          if (!isMountedRef.current) return;
           followUpHydrationTokenRef.current += 1;
           followUpContextRef.current = null;
           setIsFollowUpContextLoading(false);
+          lastSentMessageRef.current = msgText;
           if (nextActiveStockContext) {
             setActiveStockContext(nextActiveStockContext);
             setActiveStockCode(nextActiveStockContext.stock_code);
           }
           setInput('');
-          setMobileSkillPickerOpen(false);
+          setAttachments([]);
+          setAttachmentError(null);
           requestScrollToBottom('smooth');
         },
       });
     },
-    [activeStockContext, agentAvailable, agentStatus, getSkillNames, input, loading, normalizeSelectedSkillIds, requestScrollToBottom, selectedSkillIds, sessionId, startStream, stockIndex],
+    [activeStockContext, agentAvailable, agentStatus, attachments, getSkillNames, input, isModelSaving, isReadingAttachments, loading, normalizeSelectedSkillIds, requestScrollToBottom, selectedSkillIds, sessionId, startStream, stockIndex],
   );
 
-  /** 键盘事件处理：Enter 发送消息，Shift+Enter 换行 */
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
-  };
-
   /** 快捷问题点击处理：设置对应技能并发送预设问题 */
-  const handleQuickQuestion = (q: (typeof QUICK_QUESTIONS)[0]) => {
+  const handleQuickQuestion = useCallback((q: (typeof QUICK_QUESTIONS)[0]) => {
     setSelectedSkillIds([q.skill]);
     handleSend(q.label, [q.skill], q.stockContext);
-  };
+  }, [handleSend]);
 
-  /** 显示发送反馈提示（成功/失败），在指定时间后自动消失 */
+  /** 显示发送反馈提示（成功/失败），在指定时间后自动消失；组件已卸载时不再创建无人清理的定时器。 */
   const showSendFeedback = useCallback((nextToast: { type: 'success' | 'error'; message: string }, durationMs: number) => {
+    if (!isMountedRef.current) return;
     if (sendToastTimerRef.current !== null) {
       window.clearTimeout(sendToastTimerRef.current);
     }
     setSendToast(nextToast);
     sendToastTimerRef.current = window.setTimeout(() => {
-      setSendToast(null);
+      if (isMountedRef.current) setSendToast(null);
       sendToastTimerRef.current = null;
     }, durationMs);
   }, []);
 
-  /** 切换指定消息的思考过程展开/折叠状态 */
-  const toggleThinking = (msgId: string) => {
+  /** 切换指定消息的思考过程展开/折叠状态；使用 Set 副本触发消息行局部更新。 */
+  const toggleThinking = useCallback((msgId: string) => {
     setExpandedThinking((prev) => {
       const next = new Set(prev);
       if (next.has(msgId)) next.delete(msgId);
       else next.add(msgId);
       return next;
     });
-  };
+  }, []);
 
   /**
    * 复制消息内容到剪贴板。
-   * 复制成功后标记该消息为"已复制"状态，2 秒后自动恢复。
+   * 复制成功后标记该消息为"已复制"状态，2 秒后自动恢复；卸载后不再更新状态或创建新定时器。
    * @param msgId - 消息 ID
    * @param content - 要复制的文本内容
    */
-  const copyMessageToClipboard = async (msgId: string, content: string) => {
+  const copyMessageToClipboard = useCallback(async (msgId: string, content: string) => {
     try {
       await navigator.clipboard.writeText(content);
+      if (!isMountedRef.current) return;
       setCopiedMessages((prev) => new Set(prev).add(msgId));
       const existingTimer = copyResetTimerRef.current[msgId];
       if (existingTimer !== undefined) {
         window.clearTimeout(existingTimer);
       }
       copyResetTimerRef.current[msgId] = window.setTimeout(() => {
-        setCopiedMessages((prev) => {
-          const next = new Set(prev);
-          next.delete(msgId);
-          return next;
-        });
+        if (isMountedRef.current) {
+          setCopiedMessages((prev) => {
+            const next = new Set(prev);
+            next.delete(msgId);
+            return next;
+          });
+        }
         delete copyResetTimerRef.current[msgId];
       }, 2000);
     } catch (err) {
       console.error('Copy failed:', err);
     }
-  };
+  }, []);
 
   /** 将单条消息导出为 Markdown 文件并触发下载 */
   const downloadMessageAsMarkdown = useCallback((msg: Message) => {
@@ -975,161 +1181,50 @@ const ChatPage: React.FC = () => {
     URL.revokeObjectURL(url);
   }, []);
 
-  /** 根据进度步骤列表获取当前阶段的展示文本（如"正在思考""工具调用完成"等） */
-  const getCurrentStage = (steps: ProgressStep[]): string => {
-    if (steps.length === 0) return '正在连接...';
-    const last = steps[steps.length - 1];
-    if (last.type === 'thinking') return last.message || 'AI 正在思考...';
-    if (last.type === 'tool_start')
-      return `${last.display_name || last.tool}...`;
-    if (last.type === 'tool_done')
-      return `${last.display_name || last.tool} 完成`;
-    if (last.type === 'stage_start')
-      return last.message || `Starting ${last.stage || 'stage'}...`;
-    if (last.type === 'stage_done')
-      return getStageDoneLabel(last);
-    if (last.type === 'pipeline_timeout')
-      return last.message || `${last.stage || 'pipeline'} timed out`;
-    if (last.type === 'pipeline_budget_skipped')
-      return getPipelineBudgetSkippedLabel(last);
-    if (last.type === 'generating')
-      return last.message || '正在生成最终分析...';
-    return '处理中...';
-  };
-
-  /** 渲染思考过程折叠头部：展示工具调用次数和总耗时，点击可展开/折叠详情 */
-  const renderThinkingBlock = (msg: Message) => {
-    if (!msg.thinkingSteps || msg.thinkingSteps.length === 0) return null;
-    const isExpanded = expandedThinking.has(msg.id);
-    const toolSteps = msg.thinkingSteps.filter((s) => s.type === 'tool_done');
-    const totalDuration = toolSteps.reduce(
-      (sum, s) => sum + (s.duration || 0),
-      0,
-    );
-    const summary = `${toolSteps.length} 个工具调用 · ${totalDuration.toFixed(1)}s`;
-
-    return (
-      <button
-        onClick={() => toggleThinking(msg.id)}
-        className="flex items-center gap-2 text-xs text-muted-text hover:text-secondary-text transition-colors mb-2 w-full text-left"
-      >
-        <svg
-          className={`w-3 h-3 transition-transform flex-shrink-0 ${isExpanded ? 'rotate-90' : ''}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M9 5l7 7-7 7"
-          />
-        </svg>
-        <span className="flex items-center gap-1.5">
-          <span className="opacity-60">思考过程</span>
-          <span className="text-muted-text/50">·</span>
-          <span className="opacity-50">{summary}</span>
-        </span>
-      </button>
-    );
-  };
-
   /**
-   * 渲染思考过程详情列表。
-   * 将 AI 的思考步骤（thinking、tool_start、tool_done、stage_start/done、generating 等）
-   * 逐条渲染为带状态色点和图标的垂直列表，每条展示对应的阶段名称和耗时。
-   * @param steps - 进度步骤数组
-   * @returns JSX 元素
+   * 将会话导出内容发送到已配置的通知渠道。
+   * 发送期间禁用重复点击，成功与失败反馈均带自动消失定时器；组件卸载后丢弃迟到结果。
    */
-  const renderThinkingDetails = (steps: ProgressStep[]) => (
-    <div className="mb-3 pl-5 border-l border-border/40 space-y-1.5 animate-fade-in">
-      {steps.map((step, idx) => {
-        let statusClass = 'chat-progress-item-muted';
-        let iconClass = 'chat-progress-dot-muted';
-        let text = '';
-        if (step.type === 'thinking') {
-          text = step.message || `第 ${step.step} 步：思考`;
-          statusClass = 'chat-progress-item-thinking';
-          iconClass = 'chat-progress-dot-thinking';
-        } else if (step.type === 'tool_start') {
-          text = `${step.display_name || step.tool}...`;
-          statusClass = 'chat-progress-item-tool';
-          iconClass = 'chat-progress-dot-tool';
-        } else if (step.type === 'tool_done') {
-          text = `${step.display_name || step.tool} (${step.duration}s)`;
-          statusClass = step.success ? 'chat-progress-item-success' : 'chat-progress-item-danger';
-          iconClass = step.success ? 'chat-progress-dot-success' : 'chat-progress-dot-danger';
-        } else if (step.type === 'stage_start') {
-          text = step.message || `Starting ${step.stage || 'stage'}...`;
-          statusClass = 'chat-progress-item-thinking';
-          iconClass = 'chat-progress-dot-thinking';
-        } else if (step.type === 'stage_done') {
-          const isSuccess = isStageDoneSuccessful(step.status);
-          text = getStageDoneLabel(step);
-          statusClass = isSuccess ? 'chat-progress-item-success' : 'chat-progress-item-danger';
-          iconClass = isSuccess ? 'chat-progress-dot-success' : 'chat-progress-dot-danger';
-        } else if (step.type === 'pipeline_timeout') {
-          text = step.message || `${step.stage || 'pipeline'} timed out`;
-          statusClass = 'chat-progress-item-danger';
-          iconClass = 'chat-progress-dot-danger';
-        } else if (step.type === 'pipeline_budget_skipped') {
-          text = getPipelineBudgetSkippedLabel(step);
-          statusClass = 'chat-progress-item-muted';
-          iconClass = 'chat-progress-dot-muted';
-        } else if (step.type === 'generating') {
-          text = step.message || '生成分析';
-          statusClass = 'chat-progress-item-generating';
-          iconClass = 'chat-progress-dot-generating';
-        } else {
-          text = step.message || step.type;
-        }
-        return (
-          <div
-            key={idx}
-            className={cn('chat-progress-item', statusClass)}
-          >
-            <span className={cn('chat-progress-dot', iconClass)} />
-            <span className="leading-relaxed">{text}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
+  const handleSendToNotificationChannel = useCallback(async () => {
+    if (sending) return;
+    setSending(true);
+    setSendToast(null);
+    try {
+      const content = formatSessionAsMarkdown(messages);
+      await agentApi.sendChat(content);
+      showSendFeedback({ type: 'success', message: '已发送到通知渠道' }, 3000);
+    } catch (err) {
+      const parsed = getParsedApiError(err);
+      showSendFeedback({
+        type: 'error',
+        message: parsed.message || '发送失败',
+      }, 5000);
+    } finally {
+      if (isMountedRef.current) {
+        setSending(false);
+      }
+    }
+  }, [messages, sending, showSendFeedback]);
 
   /**
    * 侧边栏内容：历史对话列表。
-   * 包含标题栏（带"开启新对话"按钮）和可滚动的会话列表。
-   * 每条会话显示标题、消息数量、最后活跃时间，并支持切换和删除操作。
-   * 该内容在桌面端固定显示，在移动端以抽屉形式弹出。
+   * 包含标题栏（带「开启新对话」按钮）和可滚动的会话列表；每条会话显示标题、消息数量与最后活跃时间。
+   * 仅会话列表、加载态或当前会话变化时重建 JSX，输入草稿和流式进度更新时复用同一侧边栏。
    */
-  const sidebarContent = (
+  const sidebarContent = useMemo(() => (
     <>
       <div className="flex items-center justify-between border-b border-white/5 bg-white/2 p-3.5">
-        <h2 className="text-sm font-semibold text-cyan uppercase tracking-[0.2em] flex items-center gap-2">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
+        <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.2em] text-cyan">
+          <Clock3 className="size-5" aria-hidden="true" />
           历史对话
         </h2>
         <button
+          type="button"
           onClick={handleStartNewChat}
           className="rounded-lg p-1.5 text-muted-text transition-all hover:bg-white/10 hover:text-foreground"
           aria-label="开启新对话"
         >
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M12 4v16m8-8H4"
-            />
-          </svg>
+          <Plus className="size-4" aria-hidden="true" />
         </button>
       </div>
       <ScrollArea testId="chat-session-list-scroll" viewportClassName="p-3">
@@ -1149,67 +1244,99 @@ const ChatPage: React.FC = () => {
           />
         ) : (
           <div className="space-y-2">
-            {sessions.map((s) => (
-              <div key={s.session_id} className="session-item-row">
-                <button
-                  type="button"
-                  onClick={() => handleSwitchSession(s.session_id)}
-                  className={`session-item ${s.session_id === sessionId ? 'active' : ''}`}
-                  aria-label={`切换到对话 ${s.title}`}
-                  aria-current={s.session_id === sessionId ? 'page' : undefined}
-                >
-                  <div className="indicator" />
-                  <div className="content">
-                    <span className="title">{s.title}</span>
-                    <div className="mt-0.5 flex items-center gap-2">
-                      <span className="meta">
-                        {s.message_count} 条对话
-                      </span>
-                      {s.last_active && (
-                        <>
-                          <span className="separator" />
-                          <span className="meta">
-                            {new Date(s.last_active).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  className="delete-btn"
-                  onClick={() => {
-                    setDeleteConfirmId(s.session_id);
-                  }}
-                  aria-label={`删除对话 ${s.title}`}
-                >
-                  <svg
-                    className="w-3.5 h-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
+            {sessions.map((session) => {
+              const isCurrentSession = session.session_id === sessionId;
+              return (
+                <div key={session.session_id} className="group/session flex w-full items-start gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchSession(session.session_id)}
+                    className={cn(
+                      'flex flex-1 cursor-pointer items-start gap-3 overflow-hidden rounded-xl border p-2.5 text-left transition-[border-color,background-color,box-shadow,transform] duration-200 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/16',
+                      isCurrentSession
+                        ? 'border-primary/32 bg-primary/10 shadow-[0_0_15px_hsl(var(--primary)/0.1)]'
+                        : 'border-transparent bg-foreground/2 hover:-translate-y-px hover:border-foreground/12 hover:bg-foreground/5 focus-visible:-translate-y-px focus-visible:border-foreground/12 focus-visible:bg-foreground/5',
+                    )}
+                    aria-label={`切换到对话 ${session.title}`}
+                    aria-current={isCurrentSession ? 'page' : undefined}
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                    <div
+                      className={cn(
+                        'h-10 w-1 shrink-0 rounded-full transition-colors',
+                        isCurrentSession ? 'bg-primary' : 'bg-foreground/10',
+                      )}
                     />
-                  </svg>
-                </button>
-              </div>
-            ))}
+                    <div className="min-w-0 flex-1">
+                      <span
+                        className={cn(
+                          'block text-sm font-semibold tracking-[-0.01em] transition-colors',
+                          isCurrentSession
+                            ? 'text-foreground/78 dark:text-foreground'
+                            : 'text-secondary-text/72 dark:text-secondary-text dark:group-hover/session:text-foreground group-hover/session:text-foreground/80',
+                        )}
+                      >
+                        {session.title}
+                      </span>
+                      <div className="mt-0.5 flex items-center gap-2 text-[0.6875rem] text-muted-text/78 dark:text-muted-text">
+                        <span>{session.message_count} 条对话</span>
+                        {session.last_active && (
+                          <>
+                            <span className="size-1 shrink-0 rounded-full bg-foreground/10" />
+                            <span>
+                              {new Date(session.last_active).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    className="flex shrink-0 rounded-[0.55rem] border border-transparent p-1.2 text-muted-text opacity-100 transition-[opacity,background-color,border-color,color] duration-200 hover:border-destructive/18 hover:bg-destructive/8 hover:text-[hsl(349_82%_56%)] focus-visible:border-destructive/18 focus-visible:bg-destructive/8 focus-visible:text-[hsl(349_82%_56%)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/16 md:opacity-0 md:group-hover/session:opacity-100 md:group-focus-within/session:opacity-100"
+                    onClick={() => {
+                      setDeleteConfirmId(session.session_id);
+                    }}
+                    aria-label={`删除对话 ${session.title}`}
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
       </ScrollArea>
     </>
-  );
+  ), [handleStartNewChat, handleSwitchSession, sessionId, sessions, sessionsLoading]);
 
-  // 当前选中技能的展示摘要文本（多个技能用顿号拼接，未选时显示"通用分析"）
-  const selectedSkillSummary = selectedSkillIds.length > 0
-    ? getSkillNames(selectedSkillIds).join('、')
-    : '通用分析';
+  /** Codex 后端隐藏模型列表并展示专属占位文案，其余后端复用已记忆化的模型选项。 */
+  const chatModelOptions = useMemo(
+    () => (agentStatus?.backend === 'codex_app_server' ? EMPTY_MODEL_OPTIONS : modelOptions),
+    [agentStatus?.backend, modelOptions],
+  );
+  const chatModelPlaceholder = agentStatus?.backend === 'codex_app_server'
+    ? CODEX_MODEL_PLACEHOLDER
+    : DEFAULT_MODEL_PLACEHOLDER;
+  /** 压缩配置聚合对象按字段记忆化，避免 Chatbot 内部压缩浮层因新对象引用重复渲染。 */
+  const contextCompressionConfig = useMemo(() => ({
+    enabled: contextCompressionEnabled,
+    isLoaded: contextCompressionLoaded && !isModelSaving,
+    isSaving: contextCompressionSaving,
+    error: contextCompressionError,
+  }), [
+    contextCompressionEnabled,
+    contextCompressionError,
+    contextCompressionLoaded,
+    contextCompressionSaving,
+    isModelSaving,
+  ]);
+  /** 适配 Chatbot 发送签名：只透传文本附件，股票上下文由页面在提交时自行解析。 */
+  const handleChatSend = useCallback(
+    (message: string, skillIds: string[], options: { attachments: File[] }) => (
+      handleSend(message, skillIds, undefined, options.attachments)
+    ),
+    [handleSend],
+  );
 
   return (
     // ===== 页面根容器：左侧边栏 + 右侧主聊天区域 =====
@@ -1225,10 +1352,10 @@ const ChatPage: React.FC = () => {
       {/* ===== 移动端侧边栏遮罩层：点击遮罩关闭，抽屉内为历史对话列表 ===== */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 md:hidden"
+          className="fixed inset-0 z-40 bg-black/60 md:hidden"
           onClick={() => setSidebarOpen(false)}
         >
-          <div className="page-drawer-overlay absolute inset-0" />
+          <div className="absolute inset-0" />
           <div
             className="absolute left-0 top-0 bottom-0 w-72 flex flex-col glass-card overflow-hidden border-r border-white/10 bg-card/90 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
@@ -1257,37 +1384,14 @@ const ChatPage: React.FC = () => {
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => setSidebarOpen(true)}
-                className="md:hidden p-1.5 -ml-1 rounded-lg hover:bg-hover transition-colors text-secondary-text hover:text-foreground"
+                className="-ml-1 rounded-lg p-1.5 text-secondary-text transition-colors hover:bg-hover hover:text-foreground md:hidden"
                 aria-label="历史对话"
               >
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 6h16M4 12h16M4 18h16"
-                  />
-                </svg>
+                <Menu className="size-5" aria-hidden="true" />
               </button>
-              <svg
-                className="w-6 h-6 text-cyan"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-                />
-              </svg>
+              <Zap className="size-6 text-cyan" aria-hidden="true" />
               {agentStatus ? (
                 <Badge
                   variant={agentStatus.backend === 'codex_app_server' ? 'warning' : 'history'}
@@ -1307,19 +1411,7 @@ const ChatPage: React.FC = () => {
                       onClick={() => downloadSession(messages)}
                       aria-label="导出会话为 Markdown 文件"
                     >
-                      <svg
-                        className="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                        />
-                      </svg>
+                      <Download className="size-4" aria-hidden="true" />
                       导出会话
                     </Button>
                   </span>
@@ -1330,60 +1422,13 @@ const ChatPage: React.FC = () => {
                       variant="action-primary"
                       size="sm"
                       disabled={sending}
-                      onClick={async () => {
-                        if (sending) return;
-                        setSending(true);
-                        setSendToast(null);
-                        try {
-                          const content = formatSessionAsMarkdown(messages);
-                          await agentApi.sendChat(content);
-                          showSendFeedback({ type: 'success', message: '已发送到通知渠道' }, 3000);
-                        } catch (err) {
-                          const parsed = getParsedApiError(err);
-                          showSendFeedback({
-                            type: 'error',
-                            message: parsed.message || '发送失败',
-                          }, 5000);
-                        } finally {
-                          setSending(false);
-                        }
-                      }}
+                      onClick={() => void handleSendToNotificationChannel()}
                       aria-label="发送到已配置的通知机器人/邮箱"
                     >
                       {sending ? (
-                        <svg
-                          className="w-4 h-4 animate-spin"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                          />
-                          <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                          />
-                        </svg>
+                        <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
                       ) : (
-                        <svg
-                          className="w-4 h-4"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-                          />
-                        </svg>
+                        <Send className="size-4" aria-hidden="true" />
                       )}
                       发送
                     </Button>
@@ -1424,7 +1469,7 @@ const ChatPage: React.FC = () => {
 
         {/* --- 消息列表区域：空状态 / 消息气泡 / 加载中状态 --- */}
         <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden border border-white/6 bg-card/78 glass-card">
-          {/* Messages */}
+          {/* 一、消息区域 - Messages */}
           <ScrollArea
             className="relative z-10 flex-1"
             viewportRef={messagesViewportRef}
@@ -1442,31 +1487,18 @@ const ChatPage: React.FC = () => {
                       : 'chat.emptyDescriptionDefault',
                   )}
                   className="max-w-2xl border-dashed bg-card/55"
-                  icon={(
-                    <svg
-                      className="h-8 w-8"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-                      />
-                    </svg>
-                  )}
+                  icon={<Zap className="size-8" aria-hidden="true" />}
                   action={(
                     <div className="flex max-w-lg flex-wrap justify-center gap-2">
-                      {quickQuestions.map((q, i) => (
+                      {quickQuestions.map((question) => (
                         <button
-                          key={i}
-                          onClick={() => handleQuickQuestion(q)}
+                          key={question.label}
+                          type="button"
+                          onClick={() => handleQuickQuestion(question)}
                           disabled={!agentAvailable}
-                          className="quick-question-btn disabled:cursor-not-allowed disabled:opacity-60"
+                          className={QUICK_QUESTION_CLASS}
                         >
-                          {q.label}
+                          {question.label}
                         </button>
                       ))}
                     </div>
@@ -1474,113 +1506,28 @@ const ChatPage: React.FC = () => {
                 />
               </div>
             ) : (
-              messages.map((msg) => {
-                const skillLabel = getMessageSkillLabel(msg);
-                return (
-                <div
+              messages.map((msg) => (
+                <ChatMessageItem
                   key={msg.id}
-                  className={`flex gap-4 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}
-                >
-                  <div
-                    className={cn(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold shadow-sm transition-all',
-                      msg.role === 'user' ? 'chat-avatar-user' : 'chat-avatar-ai'
-                    )}
-                  >
-                    {msg.role === 'user' ? 'U' : 'AI'}
-                  </div>
-                  <div
-                    className={cn(
-                      'group/message min-w-0 w-fit max-w-[min(100%,48rem)] overflow-hidden px-5 py-3.5 transition-colors',
-                      msg.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'
-                    )}
-                  >
-                    {msg.role === 'assistant' && (skillLabel || msg.backend) && (
-                      <div className="mb-2 flex flex-wrap gap-2">
-                        {skillLabel ? <Badge variant="info" className="chat-skill-badge shadow-none" aria-label={`技能 ${skillLabel}`}>
-                          <svg
-                            className="w-3 h-3"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M13 10V3L4 14h7v7l9-11h-7z"
-                            />
-                          </svg>
-                          {skillLabel}
-                        </Badge> : null}
-                        {msg.backend ? (
-                          <Badge variant={msg.backend === 'codex_app_server' ? 'warning' : 'history'} size="sm">
-                            {t(msg.backend === 'codex_app_server' ? 'chat.codexBackendBadge' : 'chat.defaultBackendBadge')}
-                          </Badge>
-                        ) : null}
-                      </div>
-                    )}
-                    {msg.role === 'assistant' && renderThinkingBlock(msg)}
-                    {msg.role === 'assistant' &&
-                      expandedThinking.has(msg.id) &&
-                      msg.thinkingSteps &&
-                      renderThinkingDetails(msg.thinkingSteps)}
-                    {msg.role === 'assistant' ? (
-                      <div className="relative">
-                        <div className="chat-message-actions">
-                          <button
-                            type="button"
-                            onClick={() => copyMessageToClipboard(msg.id, msg.content)}
-                            className="chat-copy-btn"
-                            aria-label={copiedMessages.has(msg.id) ? text.copied : text.copy}
-                          >
-                            {copiedMessages.has(msg.id) ? text.copied : text.copy}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => downloadMessageAsMarkdown(msg)}
-                            className="chat-copy-btn"
-                            aria-label="导出此条消息为 Markdown"
-                          >
-                            导出
-                          </button>
-                        </div>
-                        <div className="chat-prose pr-20 sm:pr-24">
-                          <Markdown remarkPlugins={[remarkGfm]}>
-                            {msg.content}
-                          </Markdown>
-                        </div>
-                      </div>
-                    ) : (
-                      msg.content
-                        .split('\n')
-                        .map((line, i) => (
-                          <p
-                            key={i}
-                            className="mb-1 last:mb-0 leading-relaxed"
-                          >
-                            {line || '\u00A0'}
-                          </p>
-                        ))
-                    )}
-                  </div>
-                </div>
-                );
-              })
+                  message={msg}
+                  isThinkingExpanded={expandedThinking.has(msg.id)}
+                  isCopied={copiedMessages.has(msg.id)}
+                  onToggleThinking={toggleThinking}
+                  onCopyMessage={copyMessageToClipboard}
+                  onDownloadMessage={downloadMessageAsMarkdown}
+                />
+              ))
             )}
 
             {/* --- 加载中状态：显示 AI 头像和当前处理阶段（思考/工具调用/生成中） --- */}
             {loading && (
               <div className="flex gap-4">
-                <div className="w-8 h-8 rounded-full bg-elevated text-foreground flex items-center justify-center flex-shrink-0 text-xs font-bold">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-elevated text-xs font-bold text-foreground">
                   AI
                 </div>
                 <div className="min-w-[200px] max-w-[min(100%,48rem)] overflow-hidden rounded-2xl rounded-tl-sm border border-white/6 bg-card/72 px-5 py-4">
                   <div className="flex items-center gap-2.5 text-sm text-secondary-text">
-                    <div className="relative w-4 h-4 flex-shrink-0">
-                      <div className="absolute inset-0 rounded-full border-2 border-cyan/20" />
-                      <div className="absolute inset-0 rounded-full border-2 border-cyan border-t-transparent animate-spin" />
-                    </div>
+                    <LoaderCircle className="size-4 shrink-0 animate-spin text-cyan" aria-hidden="true" />
                     <span className="text-secondary-text">
                       {getCurrentStage(progressSteps)}
                     </span>
@@ -1597,57 +1544,51 @@ const ChatPage: React.FC = () => {
             <div className="pointer-events-none absolute bottom-[5.75rem] right-4 z-20 md:bottom-24 md:right-6">
               <button
                 type="button"
-                className="pointer-events-auto chat-copy-btn shadow-soft-card"
+                className={cn('pointer-events-auto shadow-soft-card', CHAT_ACTION_BUTTON_CLASS)}
                 onClick={() => {
                   requestScrollToBottom('smooth');
                   scrollToBottom('smooth');
                 }}
                 aria-label="查看最新消息"
               >
-                <svg
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M19 14l-7 7m0 0l-7-7m7 7V3"
-                  />
-                </svg>
+                <ArrowDown className="size-3.5" aria-hidden="true" />
                 有新消息
               </button>
             </div>
           )}
 
-          {/* --- 输入区域：错误提示、状态提示、上下文压缩开关、技能选择器、文本输入框 --- */}
-          <div className="border-t border-white/6 bg-card/88 p-4 md:p-6 relative z-20">
-            <div className="space-y-3">
-              {/* --- 错误与状态提示：聊天错误、取消、超时、停止失败 --- */}
-              {chatError ? <InlineToast variant="danger" content={chatError} /> : null}
+          {/* 二、底部操作区域：统一承载页面业务通知、自选股操作与问股输入框，控制边框、间距和层级。 */}
+          <div className="relative z-20 flex flex-col gap-3 border-t border-border/50 p-4 md:p-6">
+            {/* 1、业务通知区域：无通知时隐藏容器，避免在输入框上方留下空白间距。 */}
+            <div className="space-y-3 empty:hidden">
+              {/* 问股失败提示：展示本轮问股请求或分析过程中产生的错误信息。 */}
+              {chatError ? <InlineToast content={chatError} variant="danger" /> : null}
+              {/* 模型配置异常：提示默认模型读取、保存或运行时重新加载失败。 */}
+              {modelError && <InlineAlert message={modelError} variant="warning" title="问股模型" />}
+              {/* 分析取消：已确认本轮分析停止，提示用户可修改回填的问题后重新发送。 */}
               {terminalStatus === 'cancelled' ? (
-                <div role="status" className="rounded-xl border border-slate-500/20 bg-slate-500/5 px-4 py-3 text-sm">
-                  {t('chat.analysisStopped')}
+                <div className="rounded-xl border border-slate-500/20 bg-slate-500/5 px-4 py-3 text-sm" role="status">
+                  {t('chat.analysisStopped')} 本轮问题已回填到输入框，可修改后继续发送。
                 </div>
               ) : null}
+              {/* 分析超时：本轮分析因超时终止时，展示对应的状态提示。 */}
               {terminalStatus === 'timeout' ? (
-                <div role="status" className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-sm">
+                <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-sm" role="status">
                   {t('chat.analysisTimedOut')}
                 </div>
               ) : null}
+              {/* 停止请求失败：取消分析的请求发生错误时提醒用户，后台任务可能仍在运行。 */}
               {stopError ? (
-                <div role="alert" className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-sm">
+                <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-sm" role="alert">
                   {t('chat.stopRequestFailed')}
                 </div>
               ) : null}
-              {/* --- Agent 状态提示：不可用、状态获取失败、检查中、追问上下文加载中 --- */}
+              {/* Agent 已确认不可用：展示具体原因，提供设置入口与重新检查运行状态的操作。 */}
               {agentUnavailableError ? (
                 <div className="space-y-2">
                   <InlineToast
-                    variant="danger"
                     content={agentUnavailableError}
+                    variant="danger"
                     actionLabel={t('chat.openAgentSettings')}
                     onAction={() => navigate('/settings?category=agent')}
                   />
@@ -1656,167 +1597,50 @@ const ChatPage: React.FC = () => {
                   </Button>
                 </div>
               ) : null}
+              {/* Agent 状态读取失败：暂时无法确认后端是否可用，提供重新检查入口。 */}
               {agentStatusError ? (
                 <InlineAlert
+                  className="rounded-xl px-3 py-2 text-xs shadow-none"
+                  message={t('chat.statusUnavailableMessage')}
                   variant="warning"
                   title={t('chat.statusUnavailableTitle')}
-                  message={t('chat.statusUnavailableMessage')}
                   action={(
                     <Button variant="secondary" size="sm" onClick={() => void loadAgentStatus()}>
                       {t('chat.recheckAgentStatus')}
                     </Button>
                   )}
-                  className="rounded-xl px-3 py-2 text-xs shadow-none"
                 />
               ) : null}
+              {/* Agent 状态检查中：等待后端可用性检测完成，此期间输入区禁止发送。 */}
               {agentStatusChecking ? (
                 <InlineAlert
+                  className="rounded-xl px-3 py-2 text-xs shadow-none"
+                  message={t('chat.statusCheckingMessage')}
                   variant="info"
                   title={t('chat.statusCheckingTitle')}
-                  message={t('chat.statusCheckingMessage')}
-                  className="rounded-xl px-3 py-2 text-xs shadow-none"
                 />
               ) : null}
+              {/* 历史分析上下文加载中：提示追问所需的历史分析正在读取，加载过程允许继续发送追问。 */}
               {isFollowUpContextLoading ? (
                 <InlineAlert
+                  className="rounded-xl px-3 py-2 text-xs shadow-none"
+                  message="正在加载历史分析上下文；现在可直接发送追问。"
                   variant="info"
                   title="追问上下文加载中"
-                  message="正在加载历史分析上下文；现在可直接发送追问。"
-                  className="rounded-xl px-3 py-2 text-xs shadow-none"
                 />
               ) : null}
-              {/* --- 上下文压缩开关：长会话场景下启用 token 压缩 --- */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/6 bg-surface/25 px-3 py-2">
-                <label
-                  className={cn(
-                    'inline-flex items-center gap-2 text-sm',
-                    contextCompressionLoaded && !contextCompressionSaving
-                      ? 'cursor-pointer text-foreground'
-                      : 'cursor-not-allowed text-muted-text',
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    checked={contextCompressionEnabled}
-                    disabled={!contextCompressionLoaded || contextCompressionSaving}
-                    onChange={(event) => void updateContextCompressionEnabled(event.target.checked)}
-                    className="chat-skill-checkbox"
-                  />
-                  <span className="font-medium">上下文压缩</span>
-                  <span className="text-xs text-muted-text">节省长会话 token</span>
-                </label>
-                <span className="text-xs text-muted-text">
-                  {contextCompressionSaving
-                    ? '保存中...'
-                    : contextCompressionEnabled
-                      ? '已启用'
-                      : '未启用'}
-                </span>
-              </div>
-              {contextCompressionError ? (
-                <InlineAlert
-                  variant="danger"
-                  title="上下文压缩设置未保存"
-                  message={contextCompressionError}
-                  className="rounded-xl px-3 py-2 text-xs shadow-none"
-                />
-              ) : null}
-              {/* --- 技能策略选择器：桌面端平铺，移动端可折叠 --- */}
-              {skills.length > 0 && (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    className="home-surface-button flex h-10 w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm text-foreground md:hidden"
-                    aria-label={mobileSkillPickerOpen ? '收起策略选择' : '展开策略选择'}
-                    aria-expanded={mobileSkillPickerOpen}
-                    aria-controls="chat-skill-picker-panel"
-                    onClick={() => setMobileSkillPickerOpen((open) => !open)}
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <SlidersHorizontal className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-                      <span className="flex-shrink-0 font-medium">策略</span>
-                      <span className="truncate text-xs text-muted-text">{selectedSkillSummary}</span>
-                    </span>
-                    <ChevronDown
-                      className={cn(
-                        'h-4 w-4 flex-shrink-0 text-muted-text transition-transform',
-                        mobileSkillPickerOpen ? 'rotate-180' : '',
-                      )}
-                      aria-hidden="true"
-                    />
-                  </button>
-                  <div
-                    id="chat-skill-picker-panel"
-                    data-testid="chat-skill-picker-panel"
-                    className={cn(
-                      mobileSkillPickerOpen ? 'flex' : 'hidden',
-                      'max-h-40 flex-wrap items-start gap-x-5 gap-y-2 overflow-y-auto rounded-xl border border-white/6 bg-surface/25 px-3 py-2 md:flex md:max-h-none md:overflow-visible md:border-0 md:bg-transparent md:p-0',
-                    )}
-                  >
-                    <span className="text-xs text-muted-text font-medium uppercase tracking-wider flex-shrink-0 mt-1">
-                      策略
-                    </span>
-                    <label className="flex items-center gap-1.5 text-sm cursor-pointer group mt-0.5">
-                      <input
-                        type="checkbox"
-                        name="general-analysis"
-                        value=""
-                        checked={selectedSkillIds.length === 0}
-                        onChange={() => setSelectedSkillIds([])}
-                        className="chat-skill-checkbox"
-                      />
-                      <span
-                        className={`transition-colors text-sm ${selectedSkillIds.length === 0 ? 'text-foreground font-medium' : 'text-secondary-text group-hover:text-foreground'}`}
-                      >
-                        通用分析
-                      </span>
-                    </label>
-                    {skills.map((s) => {
-                      const checked = selectedSkillIdSet.has(s.id);
-                      const disabled = !checked && skillLimitReached;
-                      return (
-                        <label
-                          key={s.id}
-                          className={`flex items-center gap-1.5 cursor-pointer group relative mt-0.5 ${disabled ? 'opacity-60 cursor-not-allowed' : ''}`}
-                          onMouseEnter={() => setShowSkillDesc(s.id)}
-                          onMouseLeave={() => setShowSkillDesc(null)}
-                        >
-                          <input
-                            type="checkbox"
-                            name="skills"
-                            value={s.id}
-                            checked={checked}
-                            disabled={disabled}
-                            onChange={() => toggleSkillSelection(s.id)}
-                            className="chat-skill-checkbox"
-                          />
-                          <span
-                            className={`transition-colors text-sm ${checked ? 'text-foreground font-medium' : 'text-secondary-text group-hover:text-foreground'}`}
-                          >
-                            {s.name}
-                          </span>
-                          {showSkillDesc === s.id && s.description && (
-                            <div className="skill-desc-tooltip">
-                              <p className="skill-title">{s.name}</p>
-                              <p>{s.description}</p>
-                            </div>
-                          )}
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+            </div>
 
+            {/* 2、当前活跃股票：展示股票代码、自选股添加或移除操作及操作反馈。 */}
             {activeStockCode && (
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-text font-mono">{activeStockCode}</span>
                 <Button
+                  className="text-[11px]"
                   variant="secondary"
                   size="xsm"
                   isLoading={isWatchlistActioning}
                   onClick={() => void handleToggleWatchlist(activeStockCode)}
-                  className="text-[11px]"
                 >
                   {stockInWatchlist(activeStockCode) ? '从自选删除' : '加入自选'}
                 </Button>
@@ -1826,44 +1650,33 @@ const ChatPage: React.FC = () => {
               </div>
             )}
 
-              <div className="flex items-end gap-3">
-                <textarea
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder="例如：分析 600519 / 茅台现在适合买入吗？ (Enter 发送, Shift+Enter 换行)"
-                  disabled={loading || !agentAvailable}
-                  rows={1}
-                  className="input-surface input-focus-glow flex-1 min-h-[44px] max-h-[200px] rounded-xl border bg-transparent px-4 py-2.5 text-sm transition-all focus:outline-none resize-none disabled:cursor-not-allowed disabled:opacity-60"
-                  style={{ height: 'auto' }}
-                  onInput={(e) => {
-                    const t = e.target as HTMLTextAreaElement;
-                    t.style.height = 'auto';
-                    t.style.height = `${Math.min(t.scrollHeight, 200)}px`;
-                  }}
-                />
-                {loading && agentStatus?.backend === 'codex_app_server' ? (
-                  <Button
-                    variant="danger-soft"
-                    onClick={stopStream}
-                    disabled={stopping}
-                    className="flex-shrink-0"
-                  >
-                    {stopping ? t('chat.stoppingAnalysis') : t('chat.stopAnalysis')}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="primary"
-                    onClick={() => handleSend()}
-                    disabled={!input.trim() || loading || !agentAvailable}
-                    isLoading={loading}
-                    className="btn-primary flex-shrink-0"
-                  >
-                    发送
-                  </Button>
-                )}
-              </div>
-            </div>
+            {/* 3、AI 问答输入交互区域。 */}
+            <Chatbot
+              value={input}
+              skills={skills}
+              selectedSkillIds={selectedSkillIds}
+              attachments={attachments}
+              modelOptions={chatModelOptions}
+              selectedModelId={agentStatus?.backend === 'codex_app_server' ? undefined : agentModel || INHERIT_AGENT_MODEL}
+              contextCompression={contextCompressionConfig}
+              modelPlaceholder={chatModelPlaceholder}
+              attachmentHint="支持文本附件（TXT、MD、CSV、TSV、JSON、LOG），最多 5 个，合计 64 KB。文件内容随问题发送。模型选择更新全局问股默认模型。"
+              attachmentError={attachmentError}
+              isDisabled={!agentAvailable || isModelSaving || isReadingAttachments}
+              isSending={loading}
+              isModelDisabled={!contextCompressionLoaded || contextCompressionSaving || agentStatus?.backend !== 'litellm' || modelDeployments.length === 0}
+              canStop={agentStatus?.backend === 'codex_app_server' || agentStatus?.backend === 'litellm'}
+              isStopping={stopping}
+              maxSelectedSkills={MAX_SELECTED_SKILLS}
+              attachmentAccept={CHAT_ATTACHMENT_ACCEPT}
+              onChange={setInput}
+              onSkillsChange={setSelectedSkillIds}
+              onAttachmentsChange={updateAttachments}
+              onModelChange={updateAgentModel}
+              onContextCompressionChange={updateContextCompressionEnabled}
+              onSend={handleChatSend}
+              onStop={stopStream}
+            />
           </div>
         </div>
       </div>

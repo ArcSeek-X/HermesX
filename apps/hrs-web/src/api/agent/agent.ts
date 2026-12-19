@@ -74,6 +74,19 @@ export interface SkillsResponse {
   default_skill_id: string;
 }
 
+/** 已配置的问股模型部署。 */
+export interface AgentModelDeployment {
+  deployment_id: string;
+  model: string;
+  provider: string;
+  source: string;
+  deployment_name?: string | null;
+  is_primary: boolean;
+  is_fallback: boolean;
+  /** 模型支持的推理档位 ID（从低到高）；缺省或少于两项表示不支持。 */
+  efforts?: string[];
+}
+
 /** 会话列表项（用于历史会话侧边栏） */
 export interface ChatSessionItem {
   session_id: string;
@@ -103,6 +116,11 @@ export const agentApi = {
   async getSkills(): Promise<SkillsResponse> {
     const response = await apiClient.get<SkillsResponse>('/api/v1/agent/skills');
     return response.data;
+  },
+  /** 获取服务端已配置且可用于问股的模型部署。 */
+  async getModels(): Promise<AgentModelDeployment[]> {
+    const response = await apiClient.get<{ models: AgentModelDeployment[] }>('/api/v1/agent/models');
+    return response.data.models;
   },
   /** 获取智能体后端运行状态（模型/通道可用性等） */
   async getStatus(): Promise<AgentStatusResponse> {

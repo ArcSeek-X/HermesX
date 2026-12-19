@@ -1,0 +1,144 @@
+/**
+ * @file Chatbot.module.scss
+ * @description Chatbot 内 HeroUI Pro 模型选择器的主题 token 映射与弹层尺寸覆盖样式。
+ *              仅在 Tailwind 无法穿透第三方组件内部结构时使用，常规布局与交互样式优先使用 Tailwind。
+ * @author Lensgcx (GaoCangxiong)
+ */
+
+/* ==========================================================================
+ * 模型选择器专属样式（SCSS Module）
+ *
+ * 背景说明：
+ * - 模型选择器使用 HeroUI Pro 的 ModelSelector，其内部颜色依赖 HeroUI Pro 自身的
+ *   token（--muted/--foreground/--accent 等），而项目主题同名变量是 HSL 分量值，
+ *   直接使用会出现颜色失效，因此需要在模型选择器作用域内重新映射这些 token。
+ * - HeroUI Pro 的组件 CSS 未分层，优先级高于 Tailwind utilities 层，
+ *   所以涉及覆盖原生样式的规则通过「叠加自身类名」提高选择器优先级，
+ *   避免使用 !important，同时避免污染其他组件。
+ * - 本文件仅作用于 Chatbot 内部模型选择器（以及通过 Popover Portal 渲染的弹层）。
+ * ========================================================================== */
+
+/* 模型选择器强调色（主色/徽标/滑块填充）使用的蓝色，对应参考设计稿。 */
+$model-accent: hsl(217 91% 60%);
+/* 徽标（如「主」「备」）在浅色底上的蓝色文字颜色，保证对比度。 */
+$model-accent-soft-foreground: hsl(221 83% 53%);
+/* 项目主题的弱化文字颜色（标题、分组名、说明文字、滑轨端点文字等）。 */
+$muted-text: hsl(var(--muted-text));
+/* 项目主题的次要文字颜色（模型名称、触发器文字、勾选图标等主文本）。 */
+$secondary-text: hsl(var(--secondary-text));
+
+/* --------------------------------------------------------------------------
+ * 颜色 token 映射
+ *
+ * 同时作用于两个节点：
+ * - .modelPicker：ModelSelector 根节点（触发器所在子树，通过普通继承生效）；
+ * - .modelPopover：弹层内容节点（Popover 通过 Portal 挂到 body，不继承根节点变量，
+ *   所以必须单独挂一次同样的 token）。
+ *
+ * 每个变量改写的是 HeroUI Pro 的哪一部分：
+ * - --muted：弹层标题、厂商分组名、Effort 标签/端点/提示文字颜色；
+ * - --foreground：模型名称、Effort 当前值、勾选图标、滑轨填充默认色；
+ * - --default：列表项悬停/选中背景、Effort 轨道默认背景；
+ * - --default-hover：悬停态的 --default 加深版本（鼠标悬停在模型项或轨道上时使用）；
+ * - --default-foreground：列表项的默认前景色；
+ * - --overlay：厂商分组标题的吸顶背景色（与弹层背景一致，避免滚动时透出内容）；
+ * - --separator：Effort 区域与列表之间分隔线的颜色；
+ * - --accent：强调色（滑块填充、徽标、选中态等）；
+ * - --accent-foreground：强调色上的前景色（白色，用于最高档位的滑块缩略图/文字）；
+ * - --accent-soft / --accent-soft-foreground：软强调背景及其中文字颜色（模型徽标「主/备」）。
+ * -------------------------------------------------------------------------- */
+.modelPicker,
+.modelPopover {
+  --muted: #{$muted-text};
+  --foreground: #{$secondary-text};
+  --default: color-mix(in oklab, #{$secondary-text} 8%, transparent);
+  --default-hover: color-mix(in oklab, #{$secondary-text} 12%, transparent);
+  --default-foreground: #{$secondary-text};
+  --overlay: hsl(var(--popover));
+  --separator: hsl(var(--border));
+  --accent: #{$model-accent};
+  --accent-foreground: hsl(0 0% 100%);
+  --accent-soft: color-mix(in oklab, #{$model-accent} 16%, transparent);
+  --accent-soft-foreground: #{$model-accent-soft-foreground};
+}
+
+/* --------------------------------------------------------------------------
+ * 弹层尺寸与内边距（.modelPopover 挂在 Popover.Content 上）
+ *
+ * 变量改写说明：
+ * - --model-selector-popover-width：弹层宽度，从 HeroUI 默认 240px 调整为 280px，
+ *   在保持紧凑的同时给完整模型名留出显示空间；
+ * - --model-selector-popover-radius：弹层外圆角，覆盖 HeroUI 默认值（基于 --radius * 2），
+ *   统一为 16px；
+ * - --model-selector-row-radius：列表项行圆角，配合内边距设为 10px，
+ *   与弹层圆角形成同心圆观感。
+ *
+ * 四向内边距覆盖说明：
+ * - HeroUI 原生 `.model-selector__popover` 使用 `padding: var(--model-selector-popover-padding)`
+ *   统一设置四边，此处需要单独控制上/右/下/左四个方向，因此直接写 padding 简写
+ *   （值顺序：上 右 下 左），上/下 8px 保持与标题、Effort 区域的呼吸空间，
+ *   左 8px 与列表项左内边距对齐，右 0 让勾选图标更靠右贴合弹层右上角。
+ * - `&.modelPopover` 叠加自身类名，使选择器优先级高于原生单类规则，
+ *   不依赖样式加载顺序，也不需要 !important。
+ * -------------------------------------------------------------------------- */
+.modelPopover {
+  --model-selector-popover-width: 280px;
+  --model-selector-popover-radius: 16px;
+  --model-selector-row-radius: 10px;
+
+  /* 四向内边距分别设置；叠加自身类名提高优先级，覆盖原生 `padding` 简写。 */
+  &.modelPopover {
+    padding: 8px 0 8px 8px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 列表项（.modelItem 挂在 ModelSelector.Item 上）
+ *
+ * 尺寸覆盖说明：
+ * - padding-inline-end: 28px：为右侧绝对定位的勾选图标预留空间。
+ *   勾选图标宽 16px、右边距 8px，共占右侧 24px；预留 28px 后，
+ *   标签（「主」「备」）与勾选图标之间保留 4px 间隙，且勾选图标右侧到弹层边缘
+ *   仍有 9px 留白（包含徽标与指示器的对齐安全区）；
+ * - height: auto / min-height: 36px / padding-block: 6px：
+ *   覆盖原生固定的 36px 高度，使单行模型名保持 36px，多行名称可自适应增高，
+ *   同时上下 6px 内边距保证图标与文字的垂直居中；
+ * - `&.modelItem` 叠加自身类名以覆盖 HeroUI 原生 `.model-selector__item` 的单类样式。
+ *
+ * 模型名称（[data-slot="model-selector-item-name"]）覆盖说明：
+ * HeroUI 原生名称为单行省略号（white-space: nowrap + text-overflow: ellipsis），
+ * 会将较长的模型名（如 anthropic/claude-sonnet-4-5-... 或 openai/gpt-5.1-codex-...）截断。
+ * 这里改为最多两行展示，尽可能完整呈现模型名：
+ * - display: -webkit-box + -webkit-box-orient: vertical + -webkit-line-clamp: 2：
+ *   启用两行截断布局，超出两行才省略；
+ * - white-space: normal：允许文本换行，解除原生的 nowrap；
+ * - word-break: break-all：模型名中常含 "/"、"-"、":" 等无空格长串，
+ *   允许在任意字符处断行，避免单个超长 token 撑出容器；
+ * - overflow: hidden：配合 line-clamp 裁切超出部分；
+ * - font-size: 12px / line-height: 16px：字号从原生 14px 缩小到 12px，
+ *   减小占用宽度并让两行文字更紧凑；
+ * - text-align: left：保持名称左对齐（避免继承居中样式）。
+ * 该选择器为「模块类 + data-slot 属性」，优先级高于原生单类规则，无需 !important。
+ * -------------------------------------------------------------------------- */
+.modelItem {
+  &.modelItem {
+    padding-inline-end: 28px;
+    height: auto;
+    min-height: 36px;
+    padding-block: 6px;
+  }
+
+  /* 覆盖原生 nowrap + ellipsis，让完整模型名以两行展示。 */
+  [data-slot="model-selector-item-name"] {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    word-break: break-all;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: left;
+  }
+}
+

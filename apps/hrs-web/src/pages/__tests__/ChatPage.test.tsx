@@ -36,6 +36,7 @@ function createDeferred<T>() {
 // mockStockIndex 是一份标准股票索引，供 useStockIndex 的 mock 返回（用于代码解析/自选股逻辑）。
 const {
   mockGetSkills,
+  mockGetModels,
   mockGetStatus,
   mockDeleteChatSession,
   mockSendChat,
@@ -49,6 +50,7 @@ const {
   mockStockIndex,
 } = vi.hoisted(() => ({
   mockGetSkills: vi.fn(),
+  mockGetModels: vi.fn(),
   mockGetStatus: vi.fn(),
   mockDeleteChatSession: vi.fn(),
   mockSendChat: vi.fn(),
@@ -109,6 +111,7 @@ const mockStoreState = {
 vi.mock('@/api/agent/agent', () => ({
   agentApi: {
     getSkills: mockGetSkills,
+    getModels: mockGetModels,
     getStatus: mockGetStatus,
     deleteChatSession: mockDeleteChatSession,
     sendChat: mockSendChat,
@@ -159,6 +162,7 @@ vi.mock('../../stores/agentChatStore', () => {
 
   useAgentChatStore.getState = () => ({
     startNewChat: mockStartNewChat,
+    sessionId: mockStoreState.sessionId,
   });
 
   return { useAgentChatStore };
@@ -202,6 +206,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.removeItem(UI_LANGUAGE_STORAGE_KEY);
   mockGetStatus.mockReset();
+  mockGetModels.mockReset();
+  mockGetModels.mockResolvedValue([]);
   mockStoreState.messages = [];
   mockStoreState.loading = false;
   mockStoreState.progressSteps = [];
@@ -273,7 +279,58 @@ beforeEach(() => {
 });
 
 describe('ChatPage', () => {
-  // 用例 1：Codex 后端进行中时，应提供「停止分析」按钮，点击后调用 stopStream 一次，且发送按钮消失
+  it('adds and removes text attachments and sends their content with the question', async () => {
+    const { container } = render(<MemoryRouter><ChatPage /></MemoryRouter>);
+    const input = screen.getByPlaceholderText(/分析 600519/);
+    await waitFor(() => expect(input).toBeEnabled());
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const first = new File(['收入,利润\n10,2'], 'report.csv', { type: 'text/csv' });
+    const second = new File(['notes'], 'notes.txt', { type: 'text/plain' });
+    fireEvent.change(fileInput, { target: { files: [first, second] } });
+    expect(screen.getByText('report.csv')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '移除附件 notes.txt' }));
+    expect(screen.queryByText('notes.txt')).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: '分析 600519 的报告' } });
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(mockStartStream).toHaveBeenCalledTimes(1));
+    const payload = mockStartStream.mock.calls[0][0];
+    expect(payload.message).toContain('分析 600519 的报告');
+    expect(payload.message).toContain('report.csv');
+    expect(payload.message).toContain('收入,利润');
+    expect(payload.message).not.toContain('notes.txt');
+    expect(screen.queryByText('report.csv')).not.toBeInTheDocument();
+  });
+
+  it('rejects an unsupported attachment without clearing the selected files', async () => {
+    const { container } = render(<MemoryRouter><ChatPage /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByPlaceholderText(/分析 600519/)).toBeEnabled());
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(fileInput, { target: { files: [new File(['data'], 'notes.txt')] } });
+    fireEvent.change(fileInput, { target: { files: [new File(['data'], 'report.pdf')] } });
+    expect(screen.getByText('notes.txt')).toBeInTheDocument();
+    expect(screen.queryByText('report.pdf')).not.toBeInTheDocument();
+    expect(screen.getByText(/当前问股支持/)).toBeInTheDocument();
+  });
+
+  it('saves a configured model route as the global ask-stock default', async () => {
+    mockGetModels.mockResolvedValue([
+      { deployment_id: 'route-1', source: 'litellm_config', deployment_name: 'analysis-model', model: 'deepseek/deepseek-chat', provider: 'deepseek', is_primary: true, is_fallback: false },
+      { deployment_id: 'route-2', source: 'litellm_config', deployment_name: 'research-model', model: 'openai/model', provider: 'openai', is_primary: false, is_fallback: true },
+    ]);
+    render(<MemoryRouter><ChatPage /></MemoryRouter>);
+    const selector = await screen.findByRole('button', { name: /问股模型/ });
+    await waitFor(() => expect(selector).toBeEnabled());
+    fireEvent.click(selector);
+    expect(await screen.findByText('推理档位')).toBeInTheDocument();
+    expect(screen.getAllByText('不支持').length).toBeGreaterThan(0);
+    fireEvent.click(await screen.findByRole('option', { name: /research-model/ }));
+    await waitFor(() => expect(mockUpdateSystemConfig).toHaveBeenCalledWith({
+      configVersion: 'cfg-v1', maskToken: 'mask-token', reloadNow: true,
+      items: [{ key: 'AGENT_LITELLM_MODEL', value: 'research-model' }],
+    }));
+  });
+
+  // 用例 1：Codex 后端进行中时，应提供「暂停分析」按钮，点击后调用 stopStream 一次，且发送按钮消失
   it('lets the user stop an active Codex analysis from the existing Chat composer', async () => {
     mockGetStatus.mockResolvedValueOnce({
       backend: 'codex_app_server',
@@ -290,15 +347,15 @@ describe('ChatPage', () => {
       </MemoryRouter>
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: '停止分析' }));
+    fireEvent.click(await screen.findByRole('button', { name: '暂停分析' }));
 
     // 断言：停止被调用一次，且不应再出现「发送」按钮
     expect(mockStopStream).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: '发送' })).not.toBeInTheDocument();
   });
 
-  // 用例 2：LiteLLM 后端进行中时，应保持「处理中...」的等待态（禁用），且不应误提供「停止分析」按钮
-  it('keeps the existing waiting state for LiteLLM without offering a false stop', async () => {
+  // 用例 2：LiteLLM 后端进行中时，同样提供暂停入口（服务端取消已覆盖 LiteLLM）
+  it('offers a pause action for LiteLLM while a stream is running', async () => {
     mockStoreState.loading = true;
 
     render(
@@ -307,10 +364,10 @@ describe('ChatPage', () => {
       </MemoryRouter>,
     );
 
-    // 断言：显示禁用态「处理中...」，无「停止分析」按钮，stopStream 未被调用
-    expect(await screen.findByRole('button', { name: '处理中...' })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: '停止分析' })).not.toBeInTheDocument();
-    expect(mockStopStream).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: '暂停分析' }));
+
+    expect(mockStopStream).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: '发送' })).not.toBeInTheDocument();
   });
 
   it('labels the stop action in English when the UI language is English', async () => {
@@ -332,7 +389,7 @@ describe('ChatPage', () => {
       </UiLanguageProvider>,
     );
 
-    expect(await screen.findByRole('button', { name: 'Stop analysis' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Pause analysis' })).toBeInTheDocument();
   });
 
   it('shows a disabled stopping state until Codex confirms cleanup', async () => {
@@ -352,7 +409,7 @@ describe('ChatPage', () => {
       </MemoryRouter>,
     );
 
-    const button = await screen.findByRole('button', { name: '正在停止…' });
+    const button = await screen.findByRole('button', { name: '正在暂停…' });
     expect(button).toBeDisabled();
   });
 
@@ -585,7 +642,8 @@ describe('ChatPage', () => {
       </MemoryRouter>
     );
 
-    const compressionToggle = await screen.findByRole('checkbox', { name: /上下文压缩/ });
+    fireEvent.click(await screen.findByRole('button', { name: '上下文压缩设置' }));
+    const compressionToggle = await screen.findByRole('switch', { name: /上下文压缩/ });
 
     await waitFor(() => {
       expect(compressionToggle).not.toBeDisabled();
@@ -640,7 +698,8 @@ describe('ChatPage', () => {
       </MemoryRouter>
     );
 
-    const compressionToggle = await screen.findByRole('checkbox', { name: /上下文压缩/ });
+    fireEvent.click(await screen.findByRole('button', { name: '上下文压缩设置' }));
+    const compressionToggle = await screen.findByRole('switch', { name: /上下文压缩/ });
 
     await waitFor(() => {
       expect(compressionToggle).toBeChecked();
@@ -792,11 +851,10 @@ describe('ChatPage', () => {
     fireEvent.click(thinkingToggle);
 
     const failedStage = screen.getAllByText('risk failed').find((node) =>
-      node.closest('.chat-progress-item'),
+      node.closest('[data-chat-progress-item]'),
     );
     expect(failedStage).toBeDefined();
-    expect(failedStage?.closest('.chat-progress-item')).toHaveClass('chat-progress-item-danger');
-    expect(failedStage?.closest('.chat-progress-item')).not.toHaveClass('chat-progress-item-success');
+    expect(failedStage?.closest('[data-chat-progress-item]')).toHaveAttribute('data-progress-state', 'danger');
   });
 
   it('renders pipeline budget skip progress without timeout severity', async () => {
@@ -828,11 +886,10 @@ describe('ChatPage', () => {
     fireEvent.click(thinkingToggle);
 
     const budgetSkipped = screen.getAllByText('decision skipped: insufficient budget').find((node) =>
-      node.closest('.chat-progress-item'),
+      node.closest('[data-chat-progress-item]'),
     );
     expect(budgetSkipped).toBeDefined();
-    expect(budgetSkipped?.closest('.chat-progress-item')).toHaveClass('chat-progress-item-muted');
-    expect(budgetSkipped?.closest('.chat-progress-item')).not.toHaveClass('chat-progress-item-danger');
+    expect(budgetSkipped?.closest('[data-chat-progress-item]')).toHaveAttribute('data-progress-state', 'muted');
   });
 
   it('selects the default skill after loading skills', async () => {
@@ -842,6 +899,7 @@ describe('ChatPage', () => {
       </MemoryRouter>
     );
 
+    fireEvent.click(await screen.findByRole('button', { name: '选择策略' }));
     expect(await screen.findByRole('checkbox', { name: '趋势分析' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: '通用分析' })).not.toBeChecked();
   });
@@ -861,7 +919,9 @@ describe('ChatPage', () => {
       </MemoryRouter>
     );
 
+    fireEvent.click(await screen.findByRole('button', { name: '选择策略' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: '均线金叉' }));
+    fireEvent.click(screen.getByRole('button', { name: '选择策略', hidden: true }));
     fireEvent.change(screen.getByPlaceholderText(/分析 600519/), {
       target: { value: '分析 600519' },
     });
@@ -911,7 +971,7 @@ describe('ChatPage', () => {
     });
   });
 
-  it('collapses the mobile skill picker by default and keeps selected skills when sending', async () => {
+  it('opens the skill popover from the composer toolbar and multi-selects skills', async () => {
     mockGetSkills.mockResolvedValue({
       skills: [
         { id: 'bull_trend', name: '趋势分析', description: '默认趋势' },
@@ -926,18 +986,14 @@ describe('ChatPage', () => {
       </MemoryRouter>
     );
 
-    const mobileToggle = await screen.findByRole('button', { name: '展开策略选择' });
-    const skillPanel = screen.getByTestId('chat-skill-picker-panel');
-    expect(mobileToggle).toHaveAttribute('aria-expanded', 'false');
-    expect(skillPanel).toHaveClass('hidden');
+    const trigger = await screen.findByRole('button', { name: '选择策略' });
+    expect(screen.queryByRole('checkbox', { name: '均线金叉' })).not.toBeInTheDocument();
 
-    fireEvent.click(mobileToggle);
-
-    expect(screen.getByRole('button', { name: '收起策略选择' })).toHaveAttribute('aria-expanded', 'true');
-    expect(skillPanel).not.toHaveClass('hidden');
-    expect(skillPanel).toHaveClass('flex');
-
+    fireEvent.click(trigger);
+    expect(await screen.findByText('最多选择 3 项')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: '均线金叉' }));
+    fireEvent.click(screen.getByRole('button', { name: '选择策略', hidden: true }));
+    expect(screen.queryByText('最多选择 3 项')).not.toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText(/分析 600519/), {
       target: { value: '分析 600519' },
     });
@@ -954,9 +1010,6 @@ describe('ChatPage', () => {
         }),
       );
     });
-
-    expect(screen.getByRole('button', { name: '展开策略选择' })).toHaveAttribute('aria-expanded', 'false');
-    expect(skillPanel).toHaveClass('hidden');
   });
 
   it('omits skills when all concrete skills are cleared', async () => {
@@ -966,8 +1019,10 @@ describe('ChatPage', () => {
       </MemoryRouter>
     );
 
+    fireEvent.click(await screen.findByRole('button', { name: '选择策略' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: '趋势分析' }));
     expect(screen.getByRole('checkbox', { name: '通用分析' })).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: '选择策略', hidden: true }));
 
     fireEvent.change(screen.getByPlaceholderText(/分析 600519/), {
       target: { value: '分析 AAPL' },
@@ -1003,6 +1058,7 @@ describe('ChatPage', () => {
       </MemoryRouter>
     );
 
+    fireEvent.click(await screen.findByRole('button', { name: '选择策略' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: '均线金叉' }));
     fireEvent.click(screen.getByRole('checkbox', { name: '缠论' }));
 
@@ -1029,7 +1085,9 @@ describe('ChatPage', () => {
       </MemoryRouter>
     );
 
+    fireEvent.click(await screen.findByRole('button', { name: '选择策略' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: '均线金叉' }));
+    fireEvent.click(screen.getByRole('button', { name: '选择策略', hidden: true }));
     fireEvent.click(screen.getByRole('button', { name: '用缠论分析茅台' }));
 
     await waitFor(() => {
@@ -1181,7 +1239,7 @@ describe('ChatPage', () => {
     const exportButton = await screen.findByRole('button', { name: '导出此条消息为 Markdown' });
     const actionGroup = exportButton.parentElement;
 
-    expect(actionGroup).toHaveClass('chat-message-actions');
+    expect(actionGroup).toHaveAttribute('data-chat-message-actions');
     expect(actionGroup?.className).not.toMatch(/pointer-events-none|opacity-0/);
   });
 
@@ -1910,6 +1968,61 @@ describe('ChatPage', () => {
         expect.objectContaining({
           skillName: '趋势分析',
         }),
+      );
+    });
+  });
+
+  it('discards a pending report context after starting a new chat', async () => {
+    const deferred = createDeferred<Awaited<ReturnType<typeof historyApi.getDetail>>>();
+    vi.mocked(historyApi.getDetail).mockImplementation(() => deferred.promise);
+
+    render(
+      <MemoryRouter initialEntries={['/chat?stock=600519&name=%E8%B4%B5%E5%B7%9E%E8%8C%85%E5%8F%B0&recordId=1']}>
+        <ChatPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByDisplayValue('请深入分析 贵州茅台(600519)')).toBeInTheDocument();
+    expect(screen.getByText('正在加载历史分析上下文；现在可直接发送追问。')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '开启新对话' }));
+    expect(mockStartNewChat).toHaveBeenCalled();
+    expect(screen.queryByText('正在加载历史分析上下文；现在可直接发送追问。')).not.toBeInTheDocument();
+
+    deferred.resolve({
+      meta: {
+        id: 1,
+        queryId: 'q-1',
+        stockCode: '600519',
+        stockName: '贵州茅台',
+        reportType: 'detailed',
+        createdAt: '2026-03-18T08:00:00Z',
+        currentPrice: 1523.6,
+        changePct: 1.8,
+      },
+      summary: {
+        analysisSummary: '趋势延续',
+        operationAdvice: '继续观察',
+        trendPrediction: '高位震荡',
+        sentimentScore: 78,
+      },
+      strategy: {
+        stopLoss: '1450',
+      },
+    });
+
+    fireEvent.change(screen.getByPlaceholderText(/分析 600519/), {
+      target: { value: '新会话继续分析' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+
+    await waitFor(() => {
+      expect(mockStartStream).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          message: '新会话继续分析',
+          context: undefined,
+        }),
+        expect.objectContaining({ skillName: '趋势分析' }),
       );
     });
   });

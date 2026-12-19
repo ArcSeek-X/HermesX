@@ -33,3 +33,4 @@ export * from './HrsDictSelect';
 
 export * from './SearchConditions';
 export * from './UserChoise';
+export * from './Chatbot';
