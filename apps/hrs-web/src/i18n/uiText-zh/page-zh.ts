@@ -222,9 +222,9 @@ export const pageZh = {
   'chat.statusCheckingTitle': '正在确认问股运行环境', // 【页面】问股-正在确认状态标题
   'chat.statusUnavailableMessage': '当前无法确认问股运行环境，因此暂不发送。你可以手动重新检查，问题内容不会丢失。', // 【页面】问股-状态不可用消息
   'chat.statusUnavailableTitle': '暂时无法读取问股运行状态', // 【页面】问股-状态不可用标题
-  'chat.stopAnalysis': '停止分析', // 【页面】问股-停止分析按钮
+  'chat.stopAnalysis': '暂停分析', // 【页面】问股-暂停分析按钮
   'chat.stopRequestFailed': '停止请求未送达，分析仍在继续。请再次停止或稍后重试。', // 【页面】问股-停止请求失败提示
-  'chat.stoppingAnalysis': '正在停止…', // 【页面】问股-正在停止状态
+  'chat.stoppingAnalysis': '正在暂停…', // 【页面】问股-正在暂停状态
   // decisionSignals.*
   'decisionSignals.action': '动作', // 【页面】AI建议-信号动作标签
   'decisionSignals.active': '有效', // 【页面】AI建议-有效信号状态

@@ -494,7 +494,7 @@ def test_litellm_stream_keeps_existing_execution_signature(tmp_path: Path) -> No
     assert [event["type"] for event in events] == ["accepted", "done"]
     assert events[0]["backend"] == "litellm"
     assert executor.prepare_turn.call_args.kwargs["context"]["report_language"] == "ko"
-    assert "cancel_event" not in executor.execute_turn.call_args.kwargs
+    assert executor.execute_turn.call_args.kwargs["cancel_event"] is not None
 
 
 def test_litellm_non_streaming_error_keeps_legacy_detail(tmp_path: Path) -> None:

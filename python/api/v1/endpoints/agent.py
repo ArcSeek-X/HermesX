@@ -55,11 +55,11 @@ logger = logging.getLogger(__name__)
 # 本模块的 APIRouter；由 api.v1.router 挂到 /api/v1/agent。
 router = APIRouter()
 
-# 活跃 Codex SSE 流注册表：request_id -> 取消事件；注册与注销均在
-# _ACTIVE_CODEX_STREAMS_LOCK 保护下进行，取消端点据此通知对应流。
-_ACTIVE_CODEX_STREAMS: Dict[str, threading.Event] = {}
+# 活跃 Agent SSE 流注册表：request_id -> 取消事件；注册与注销均在
+# _ACTIVE_AGENT_STREAMS_LOCK 保护下进行，取消端点据此通知对应流。
+_ACTIVE_AGENT_STREAMS: Dict[str, threading.Event] = {}
 # 保护活动流注册表的互斥锁；注册、查询与注销都需持有。
-_ACTIVE_CODEX_STREAMS_LOCK = threading.Lock()
+_ACTIVE_AGENT_STREAMS_LOCK = threading.Lock()
 
 class ChatRequest(BaseModel):
     """Agent 对话请求体。使用场景：同步与流式对话共用；兼容旧字段 strategies。@author: Lensgcx (GaoCangxiong)
@@ -722,7 +722,7 @@ async def agent_chat_stream(request: ChatRequest):
       - done: analysis complete, contains 'content' and 'success'
       - error: error occurred, contains 'message'
 
-    以 SSE 推送上述事件；活动流注册在 _ACTIVE_CODEX_STREAMS，取消端点据此通知正在执行的后端。pipeline_* 事件表示分析预算耗尽后的提前终止，不是执行异常。
+    以 SSE 推送上述事件；活动流注册在 _ACTIVE_AGENT_STREAMS，取消端点据此通知正在执行的后端。pipeline_* 事件表示分析预算耗尽后的提前终止，不是执行异常。
 
     Args:
         request: 对话请求体。
@@ -741,17 +741,17 @@ async def agent_chat_stream(request: ChatRequest):
     queue: asyncio.Queue = asyncio.Queue()
     cancel_event = threading.Event()
     request_id = request.request_id or str(uuid.uuid4())
-    if backend_id == "codex_app_server":
-        with _ACTIVE_CODEX_STREAMS_LOCK:
-            if request_id in _ACTIVE_CODEX_STREAMS:
-                raise HTTPException(
-                    status_code=409,
-                    detail={
-                        "error": "request_conflict",
-                        "message": "This Agent request is already running",
-                    },
-                )
-            _ACTIVE_CODEX_STREAMS[request_id] = cancel_event
+    # 所有后端都注册取消事件：Codex 由自身循环消费，LiteLLM 在 Agent 循环的步骤边界检查。
+    with _ACTIVE_AGENT_STREAMS_LOCK:
+        if request_id in _ACTIVE_AGENT_STREAMS:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "error": "request_conflict",
+                    "message": "This Agent request is already running",
+                },
+            )
+        _ACTIVE_AGENT_STREAMS[request_id] = cancel_event
 
     skills = request.effective_skills
     stream_ctx = _build_agent_chat_context(request, config, skills)
@@ -768,7 +768,7 @@ async def agent_chat_stream(request: ChatRequest):
         Side Effects:
             把事件放入队列供 event_generator 读取。
         """
-        if backend_id == "codex_app_server" and cancel_event.is_set():
+        if cancel_event.is_set():
             return
         # Enrich tool events with display names
         # 用 TOOL_DISPLAY_NAMES 给工具事件补中文名，SSE 事件本身只携带稳定工具标识。
@@ -793,9 +793,8 @@ async def agent_chat_stream(request: ChatRequest):
         try:
             execute_kwargs = {
                 "progress_callback": progress_callback,
+                "cancel_event": cancel_event,
             }
-            if backend_id == "codex_app_server":
-                execute_kwargs["cancel_event"] = cancel_event
             result = executor.execute_turn(
                 turn,
                 **execute_kwargs,
@@ -891,7 +890,8 @@ async def agent_chat_stream(request: ChatRequest):
                 if event.get("type") in ("done", "error"):
                     break
         finally:
-            if backend_id == "codex_app_server" and (fut is None or not fut.done()):
+            if fut is None or not fut.done():
+                # 客户端断开或流提前结束时通知后端停止；LiteLLM 会在下一个步骤边界退出。
                 cancel_event.set()
             try:
                 if backend_id == "codex_app_server" and fut is not None:
@@ -916,10 +916,9 @@ async def agent_chat_stream(request: ChatRequest):
             except Exception as exc:
                 logger.warning("agent executor cleanup error (ignored): %s", exc, exc_info=True)
             finally:
-                if backend_id == "codex_app_server":
-                    with _ACTIVE_CODEX_STREAMS_LOCK:
-                        if _ACTIVE_CODEX_STREAMS.get(request_id) is cancel_event:
-                            _ACTIVE_CODEX_STREAMS.pop(request_id, None)
+                with _ACTIVE_AGENT_STREAMS_LOCK:
+                    if _ACTIVE_AGENT_STREAMS.get(request_id) is cancel_event:
+                        _ACTIVE_AGENT_STREAMS.pop(request_id, None)
 
     return StreamingResponse(
         event_generator(),
@@ -934,9 +933,10 @@ async def agent_chat_stream(request: ChatRequest):
 
 @router.post("/chat/stream/{request_id}/cancel")
 async def cancel_agent_chat_stream(request_id: str):
-    """Signal cancellation while the original Codex SSE remains open.
+    """Signal cancellation while the original SSE stream remains open.
 
     保持原 SSE 连接不中断，只置位取消事件，由流式生成器在检查点收尾。
+    Codex 由自身循环消费该事件；LiteLLM 在 Agent 循环的步骤边界检查。
 
     Args:
         request_id: 待取消的请求 ID。
@@ -947,8 +947,8 @@ async def cancel_agent_chat_stream(request_id: str):
     Side Effects:
         置位对应 threading.Event。
     """
-    with _ACTIVE_CODEX_STREAMS_LOCK:
-        cancel_event = _ACTIVE_CODEX_STREAMS.get(request_id)
+    with _ACTIVE_AGENT_STREAMS_LOCK:
+        cancel_event = _ACTIVE_AGENT_STREAMS.get(request_id)
     if cancel_event is None:
         raise HTTPException(
             status_code=404,

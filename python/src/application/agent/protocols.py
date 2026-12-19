@@ -92,6 +92,7 @@ class StageFailureReason(str, Enum):
     STAGE_FAILURE = "stage_failure"
     TIMEOUT = "timeout"
     BUDGET_SKIP = "budget_skip"
+    CANCELLED = "cancelled"
 
 
 def normalize_stage_failure_reason(reason: Any) -> StageFailureReason:
@@ -99,14 +100,16 @@ def normalize_stage_failure_reason(reason: Any) -> StageFailureReason:
 
     Custom agents and older integrations may supply arbitrary strings.  Fact
     collection must never turn an unknown diagnostic value into a pipeline
-    failure, so only the two special reasons are preserved and every other
-    value falls back to ``stage_failure``.
+    failure, so only the explicitly supported reasons are preserved and every
+    other value falls back to ``stage_failure``.
     """
     normalized = str(getattr(reason, "value", reason) or "").strip().lower()
     if normalized == StageFailureReason.TIMEOUT.value:
         return StageFailureReason.TIMEOUT
     if normalized == StageFailureReason.BUDGET_SKIP.value:
         return StageFailureReason.BUDGET_SKIP
+    if normalized == StageFailureReason.CANCELLED.value:
+        return StageFailureReason.CANCELLED
     return StageFailureReason.STAGE_FAILURE
 
 

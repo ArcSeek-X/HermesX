@@ -156,10 +156,11 @@ class AgentChatExecutor:
                     assistant_message_id=assistant_message_id,
                 )
         else:
-            if not self.backend.runtime_owns_loop:
-                failure_note = f"[分析失败] {result.error or '未知错误'}"
-            elif result.error_code == "cancelled":
+            # 取消是两种后端共有的终态语义；其余失败文案保持各后端既有行为。
+            if result.error_code == "cancelled":
                 failure_note = "[已停止] 本次分析已由用户停止。"
+            elif not self.backend.runtime_owns_loop:
+                failure_note = f"[分析失败] {result.error or '未知错误'}"
             elif result.error_code == "timeout":
                 failure_note = "[已超时] 本次分析已在时间限制内结束。"
             else:

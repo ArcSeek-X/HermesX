@@ -692,3 +692,42 @@ class TestAgentExecutor(_TestAgentExecutorFixture, unittest.TestCase):
 
         self.assertTrue(result.success)
         self.assertEqual(result.model, "gemini/gemini-2.0-flash, openai/gpt-4o-mini")
+
+    def test_run_agent_loop_stops_before_next_step_when_cancelled(self):
+        """取消事件置位后，循环应在下一个步骤边界返回取消结果而不是继续调用模型。"""
+        import threading
+
+        registry = _make_registry_with_echo()
+        adapter = _make_mock_adapter()
+        adapter.call_with_tools.return_value = LLMResponse(
+            content="first tool call",
+            tool_calls=[ToolCall(id="c1", name="echo", arguments={"message": "a"})],
+            usage={"total_tokens": 5},
+            provider="openai",
+            model="openai/gpt-test",
+        )
+        cancel_event = threading.Event()
+
+        def cancel_after_first_call(*_args, **_kwargs):
+            cancel_event.set()
+            return LLMResponse(
+                content="first tool call",
+                tool_calls=[ToolCall(id="c1", name="echo", arguments={"message": "a"})],
+                usage={"total_tokens": 5},
+                provider="openai",
+                model="openai/gpt-test",
+            )
+
+        adapter.call_with_tools.side_effect = cancel_after_first_call
+
+        result = run_agent_loop(
+            messages=[{"role": "user", "content": "Analyze"}],
+            tool_registry=registry,
+            llm_adapter=adapter,
+            max_steps=5,
+            cancel_event=cancel_event,
+        )
+
+        self.assertFalse(result.success)
+        self.assertEqual(result.failure_reason.value, "cancelled")
+        self.assertEqual(adapter.call_with_tools.call_count, 1)

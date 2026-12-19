@@ -207,9 +207,9 @@ export const pageZhHant = {
   'chat.statusCheckingTitle': '正在確認問股运行環境', // 【页面】问股-正在確認狀態標題
   'chat.statusUnavailableMessage': '目前无法確認問股运行環境，因此暫不發送。你可以手動重新检查，問題內容不會丢失。', // 【页面】问股-狀態不可用消息
   'chat.statusUnavailableTitle': '暫時无法讀取問股运行狀態', // 【页面】问股-狀態不可用標題
-  'chat.stopAnalysis': '停止分析', // 【页面】问股-停止分析按鈕
+  'chat.stopAnalysis': '暫停分析', // 【页面】问股-暫停分析按鈕
   'chat.stopRequestFailed': '停止請求未送达，分析仍在繼續。請再次停止或稍後重試。', // 【页面】问股-停止請求失敗提示
-  'chat.stoppingAnalysis': '正在停止…', // 【页面】问股-正在停止狀態
+  'chat.stoppingAnalysis': '正在暫停…', // 【页面】问股-正在暫停狀態
   'decisionSignals.action': '動作', // 【页面】AI建议-信號動作標簽
   'decisionSignals.active': '有效', // 【页面】AI建议-有效信號狀態
   'decisionSignals.activeOnly': '預設展示 active 信號', // 【页面】AI建议-仅展示有效信號說明

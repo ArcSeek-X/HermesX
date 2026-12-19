@@ -460,7 +460,8 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
           finalBackend = acceptedEvent.backend;
           set((s) => ({
             messages: [...s.messages, { ...userMessage, backend: acceptedEvent!.backend }],
-            serverCancellation: acceptedEvent!.backend === 'codex_app_server',
+            // LiteLLM 与 Codex 均支持服务端取消，停止时统一走取消接口。
+            serverCancellation: true,
             sessions: s.sessions.some((x) => x.session_id === streamSessionId)
               ? s.sessions
               : [

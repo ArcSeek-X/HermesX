@@ -207,9 +207,9 @@ export const pageEn = {
   'chat.statusCheckingTitle': 'Checking the ask-stock runtime', // 【页面】问股-
   'chat.statusUnavailableMessage': 'The ask-stock runtime cannot be confirmed, so sending is paused. You can check again manually; your question will be preserved.', // 【页面】问股-
   'chat.statusUnavailableTitle': 'Ask-stock status is temporarily unavailable', // 【页面】问股-
-  'chat.stopAnalysis': 'Stop analysis', // 【页面】问股-
+  'chat.stopAnalysis': 'Pause analysis', // 【页面】问股-
   'chat.stopRequestFailed': 'The stop request was not delivered, so analysis is still running. Try stopping again.', // 【页面】问股-
-  'chat.stoppingAnalysis': 'Stopping…', // 【页面】问股-
+  'chat.stoppingAnalysis': 'Pausing…', // 【页面】问股-
   'decisionSignals.action': 'Action', // 【页面】AI建议-
   'decisionSignals.active': 'Active', // 【页面】AI建议-
   'decisionSignals.activeOnly': 'Active signals are shown by default', // 【页面】AI建议-
