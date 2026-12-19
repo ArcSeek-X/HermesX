@@ -587,9 +587,6 @@ class SystemConfigService:
     ) -> Dict[str, Any]:
         """Return cheap generation backend status for unsaved settings draft."""
         issues = self._collect_generation_backend_issues(items=items, mask_token=mask_token)
-        errors = [issue for issue in issues if issue["severity"] == "error"]
-        if errors:
-            raise ConfigValidationError(issues=errors)
         effective_map = self._build_generation_backend_effective_map(
             items=items,
             mask_token=mask_token,

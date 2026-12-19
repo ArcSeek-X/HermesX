@@ -2,7 +2,6 @@
 
 from tests.application.runtime._system_config_service_support import (
     Config,
-    ConfigValidationError,
     GENERATION_ONLY_BACKEND_IDS,
     _SystemConfigServiceTestCaseFixture,
     os,
@@ -110,20 +109,21 @@ class SystemConfigServiceTestCase(_SystemConfigServiceTestCaseFixture, unittest.
         self.assertEqual(payload["primary"]["health_status"], "failed")
         self.assertEqual(payload["primary"]["last_error_code"], "unsafe_config")
 
-    def test_generation_backend_preview_invalid_numeric_returns_validation_error(self) -> None:
+    def test_generation_backend_preview_invalid_numeric_returns_failed_status(self) -> None:
         self._rewrite_env(
             "GENERATION_BACKEND=codex_cli",
             "GENERATION_FALLBACK_BACKEND=",
         )
 
-        with self.assertRaises(ConfigValidationError) as ctx:
-            self.service.preview_generation_backend_status(
-                items=[{"key": "GENERATION_BACKEND_TIMEOUT_SECONDS", "value": "not-int"}],
-                mask_token="******",
-            )
+        payload = self.service.preview_generation_backend_status(
+            items=[{"key": "GENERATION_BACKEND_TIMEOUT_SECONDS", "value": "not-int"}],
+            mask_token="******",
+        )
 
-        self.assertEqual(ctx.exception.issues[0]["key"], "GENERATION_BACKEND_TIMEOUT_SECONDS")
-        self.assertEqual(ctx.exception.issues[0]["severity"], "error")
+        self.assertEqual(payload["primary_backend_id"], "codex_cli")
+        self.assertFalse(payload["primary"]["available"])
+        self.assertEqual(payload["primary"]["health_status"], "failed")
+        self.assertEqual(payload["primary"]["last_error_code"], "unsafe_config")
 
     def test_generation_backend_status_saved_litellm_invalid_channel_returns_failed_status(self) -> None:
         self._rewrite_env(
@@ -156,18 +156,49 @@ class SystemConfigServiceTestCase(_SystemConfigServiceTestCaseFixture, unittest.
         self.assertEqual(payload["primary"]["health_status"], "failed")
         self.assertEqual(payload["primary"]["last_error_code"], "unsafe_config")
 
-    def test_generation_backend_preview_litellm_model_without_key_returns_validation_error(self) -> None:
+    def test_generation_backend_preview_litellm_model_without_key_returns_failed_status(self) -> None:
         self._rewrite_env("GENERATION_BACKEND=litellm")
 
         with patch.dict(os.environ, {"ENV_FILE": str(self.env_path)}, clear=True):
-            with self.assertRaises(ConfigValidationError) as ctx:
-                self.service.preview_generation_backend_status(
-                    items=[{"key": "LITELLM_MODEL", "value": "gemini/gemini-3-flash-preview"}],
-                    mask_token="******",
-                )
+            payload = self.service.preview_generation_backend_status(
+                items=[{"key": "LITELLM_MODEL", "value": "gemini/gemini-3-flash-preview"}],
+                mask_token="******",
+            )
 
-        self.assertEqual(ctx.exception.issues[0]["key"], "LITELLM_MODEL")
-        self.assertEqual(ctx.exception.issues[0]["code"], "missing_runtime_source")
+        self.assertEqual(payload["primary_backend_id"], "litellm")
+        self.assertFalse(payload["primary"]["available"])
+        self.assertEqual(payload["primary"]["health_status"], "failed")
+        self.assertEqual(payload["primary"]["last_error_code"], "unsafe_config")
+
+    def test_generation_backend_preview_incomplete_new_channel_returns_failed_status(self) -> None:
+        self._rewrite_env(
+            "GENERATION_BACKEND=litellm",
+            "LLM_CHANNELS=deepseek_v41",
+            "LLM_DEEPSEEK_V41_PROTOCOL=openai",
+            "LLM_DEEPSEEK_V41_BASE_URL=https://api.deepseek.com",
+            "LLM_DEEPSEEK_V41_API_KEY=sk-saved",
+            "LLM_DEEPSEEK_V41_MODELS=deepseek-v4-flash",
+            "LITELLM_MODEL=openai/deepseek-v4-flash",
+        )
+
+        payload = self.service.preview_generation_backend_status(
+            items=[
+                {"key": "LLM_CHANNELS", "value": "deepseek_v41,aihubmix"},
+                {"key": "LLM_AIHUBMIX_PROTOCOL", "value": "openai"},
+                {"key": "LLM_AIHUBMIX_BASE_URL", "value": "https://aihubmix.com/v1"},
+                {"key": "LLM_AIHUBMIX_ENABLED", "value": "true"},
+                {"key": "LLM_AIHUBMIX_API_KEY", "value": ""},
+                {"key": "LLM_AIHUBMIX_API_KEYS", "value": ""},
+                {"key": "LLM_AIHUBMIX_MODELS", "value": "gpt-5.5"},
+            ],
+            mask_token="******",
+        )
+
+        self.assertEqual(payload["primary_backend_id"], "litellm")
+        self.assertFalse(payload["primary"]["available"])
+        self.assertEqual(payload["primary"]["health_status"], "failed")
+        self.assertEqual(payload["primary"]["last_error_code"], "unsafe_config")
+        self.assertIn("requires an API key", payload["primary"]["last_error_message"])
 
     def test_generation_backend_preview_uses_openai_model_draft(self) -> None:
         self._rewrite_env(

@@ -499,6 +499,9 @@ class GenerationBackendStatusService:
             current_health = "failed"
         capabilities = self._capabilities_for_backend(backend_id)
         backend_type = "local_cli" if backend_id in LOCAL_CLI_GENERATION_BACKEND_IDS else "litellm"
+        detail_message = ""
+        if status_error is not None:
+            detail_message = str(status_error.details.get("message") or "").strip()
         return {
             "backend_id": backend_id,
             "backend_type": backend_type,
@@ -514,7 +517,7 @@ class GenerationBackendStatusService:
             "max_concurrency": self._max_concurrency_for_backend(backend_id, config),
             "usage_available": backend_id == LITELLM_BACKEND_ID,
             "last_error_code": _as_error_code(status_error.error_code) if status_error else None,
-            "last_error_message": status_error.message if status_error else None,
+            "last_error_message": (detail_message or status_error.message) if status_error else None,
         }
 
     def _status_for_error(

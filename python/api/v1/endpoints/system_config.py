@@ -327,7 +327,6 @@ def get_generation_backend_status(
     response_model=GenerationBackendStatusResponse,
     responses={
         200: {"description": "Generation backend status preview loaded"},
-        400: {"description": "Validation failed", "model": SystemConfigValidationErrorResponse},
         500: {"description": "Internal server error", "model": ErrorResponse},
     },
     summary="Preview generation backend status",
@@ -354,15 +353,6 @@ def preview_generation_backend_status(
             mask_token=request.mask_token,
         )
         return GenerationBackendStatusResponse.model_validate(payload)
-    except ConfigValidationError as exc:
-        raise HTTPException(
-            status_code=400,
-            detail={
-                "error": "validation_failed",
-                "message": "System configuration validation failed",
-                "issues": exc.issues,
-            },
-        )
     except Exception as exc:
         logger.error("Failed to preview generation backend status: %s", exc, exc_info=True)
         raise HTTPException(
