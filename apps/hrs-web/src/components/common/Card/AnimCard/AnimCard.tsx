@@ -3,7 +3,7 @@
  * @description 带动画入场效果的通用卡片组件（基于 motion/react）：
  *   - 入场动画：淡入 + 上移，按网格序号 ordinal 错位延迟（0.05s/位）；
  *   - 边框风格：default 无边框单层卡片 / gradient 渐变边框（外层衬底 + 内层盖板双层结构）；
- *   - backStyle：default 无背景 / gradientBackground 左上角主题色渐变背景（::before 伪元素实现，随 --primary 换肤）；
+ *   - backStyle：default 无背景 / gradientBackground 左上角主题色渐变背景（::before 伪元素实现，随 --primary 换肤）/ transparent 透明背景（移除卡片底色）；
  *   - onClick / tooltip：整卡可点击场景直接传给根元素（自动附带手型光标 + 悬停提示），无需再套一层 div。
  * 使用场景：列表页 / 仪表盘等卡片网格的批量入场展示，经 Card/index.ts 聚合导出。
  * @author Lensgcx (GaoCangxiong)
@@ -24,8 +24,8 @@ export type AnimCardProps = {
   borderStyle?: 'default' | 'lightBorder' | 'shadow' | 'gradient';
   /** 渐变边框角度（度），仅 gradient 模式生效，默认 135（左上角对角线） */
   gradBorderAngle?: number;
-  /** 卡片背景风格：default 无背景 / gradientBackground 渐变背景（左上角淡蓝色径向渐变 + 顶部白色线性高光），默认 default */
-  backStyle?: 'default' | 'gradientBackground';
+  /** 卡片背景风格：default 无额外背景 / gradientBackground 渐变背景（左上角淡蓝色径向渐变 + 顶部白色线性高光）/ transparent 透明背景（移除 card-surface 底色），默认 default */
+  backStyle?: 'default' | 'gradientBackground' | 'transparent';
   /** 卡片根元素 id（用于锚点定位、测试选择器等） */
   id?: string;
   /** 附加到卡片根元素的内联样式 */
@@ -42,12 +42,13 @@ export type AnimCardProps = {
   role?: string;
 };
 
-const baseStyle = 'card-surface flex overflow-hidden rounded-lg min-h-[110px]';
+const baseStyle = 'relative flex overflow-hidden rounded-lg min-h-[110px]';
 
-// 背景风格对应的 CSS 类名（default 无背景；gradientBackground 叠加 style/classify/card.scss 的渐变背景）
+// 背景风格对应的 CSS 类名（default 卡片底色；gradientBackground 底色 + 渐变高光；transparent 无底色，均见 style/classify/card.scss）
 const backStyleStyles = {
-  default: '',
-  gradientBackground: 'card-gradient-surface',
+  default: 'card-surface',
+  gradientBackground: 'card-surface card-gradient-surface',
+  transparent: '',
 } as const;
 
 
@@ -75,7 +76,7 @@ const AnimCard = forwardRef<HTMLDivElement, AnimCardProps>(function AnimCard({
   children,
 }, ref) {
 
-  // 渐变模式：底色由 card-surface 提供，card-gradient-border 只用 ::after 画 1px 描边
+  // 渐变模式：default/gradientBackground 的背景类自带底色，transparent 无底色；card-gradient-border 只用 ::after 画 1px 描边
   if (borderStyle === 'gradient') {
     return (
       <motion.div

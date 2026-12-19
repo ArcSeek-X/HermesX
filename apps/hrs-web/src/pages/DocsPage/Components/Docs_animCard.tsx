@@ -1,5 +1,5 @@
 /**
- * AnimCard 组件文档演示页：基础样式、错位入场动画、渐变边框与渐变背景。
+ * AnimCard 组件文档演示页：基础样式、错位入场动画、渐变边框、渐变背景与透明背景。
  */
 
 import React, { useState } from 'react';
@@ -21,6 +21,7 @@ const borderStyleOptions = [
 const backStyleOptions = [
   { value: 'default', label: 'default' },
   { value: 'gradientBackground', label: 'gradientBackground' },
+  { value: 'transparent', label: 'transparent' },
 ] as const;
 
 /**
@@ -28,7 +29,7 @@ const backStyleOptions = [
  *
  * AnimCard 是统一封装的动画卡片容器：自带 rounded-lg / bg-card 基础样式与
  * 「淡入 + 上移」入场动画；ordinal 控制错位延迟，borderStyle 支持 default 无边框、
- * lightBorder 浅灰边框与 gradient 渐变边框，backStyle=gradientBackground 叠加主题色渐变背景。
+ * lightBorder 浅灰边框与 gradient 渐变边框，backStyle=gradientBackground 叠加主题色渐变背景、transparent 移除卡片底色。
  */
 export const DocsAnimCardPage: React.FC = () => {
   const { t } = useUiLanguage();
@@ -41,7 +42,7 @@ export const DocsAnimCardPage: React.FC = () => {
           <h1 className="text-lg font-semibold text-primary-text">{t('layout.nav.development.docsAnimCard.title')}</h1>
           <p className="text-xs text-muted">
             统一封装的动画卡片容器（AnimCard）。默认无边框，自带 rounded-lg / bg-card 基础样式与「淡入 + 上移」入场动画；
-            ordinal 错位延迟逐个加载，borderStyle 支持 default 无边框 / lightBorder 浅灰边框 / gradient 渐变边框，backStyle=gradientBackground 叠加主题色渐变背景。
+            ordinal 错位延迟逐个加载，borderStyle 支持 default 无边框 / lightBorder 浅灰边框 / gradient 渐变边框，backStyle=gradientBackground 叠加主题色渐变背景、transparent 移除卡片底色。
           </p>
         </header>
 
@@ -76,7 +77,7 @@ export const DocsAnimCardPage: React.FC = () => {
         </DocsSection>
 
         {/* 2.5 投影阴影 */}
-        <DocsSection title="示例二·补充：投影阴影（borderStyle=shadow）" description="shadow 不使用描边，靠主题阴影 --shadow-soft-card 与底色拉开层级，悬停时加深到 --shadow-soft-card-strong；适合浮在页面之上的信息块。">
+        <DocsSection title="示例二·补充：投影阴影（borderStyle=shadow）" description="shadow 靠主题阴影 --shadow-soft-card 与底色拉开层级，悬停时加深到 --shadow-soft-card-strong；深色主题改用偏白的柔光外晕，模糊发散而非描边框。适合浮在页面之上的信息块。">
           <div className="grid gap-4 sm:grid-cols-2">
             <AnimCard borderStyle="shadow">
               <div className="flex min-h-28 w-full flex-col items-center justify-center gap-1 p-5 text-center">
@@ -148,10 +149,28 @@ export const DocsAnimCardPage: React.FC = () => {
           </div>
         </DocsSection>
 
+        {/* 4.5 透明背景 */}
+        <DocsSection title="示例四·补充：透明背景（backStyle=transparent）" description="transparent 移除 card-surface 的渐变底色，只保留圆角、relative 定位与入场动画，适合叠在自定义背景上的卡片；可与任意 borderStyle 叠加。">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <AnimCard backStyle="transparent">
+              <div className="flex min-h-28 w-full flex-col items-center justify-center gap-1 p-5 text-center">
+                <span className="text-sm font-medium text-primary-text">透明背景卡片</span>
+                <span className="text-xs text-muted-text">backStyle=transparent</span>
+              </div>
+            </AnimCard>
+            <AnimCard backStyle="transparent" borderStyle="lightBorder">
+              <div className="flex min-h-28 w-full flex-col items-center justify-center gap-1 p-5 text-center">
+                <span className="text-sm font-medium text-primary-text">透明背景 + 浅灰边框</span>
+                <span className="text-xs text-muted-text">可与 borderStyle 叠加使用</span>
+              </div>
+            </AnimCard>
+          </div>
+        </DocsSection>
+
         {/* 5. 网格组合 */}
         <DocsSection title="示例五：borderStyle × backStyle 组合矩阵" description="纵轴为 borderStyle，横轴为 backStyle，交叉处即两者的组合效果；ordinal 使整组卡片按顺序错位入场。">
           <div className="overflow-x-auto">
-            <div className="grid min-w-[560px] grid-cols-[8rem_1fr_1fr] items-stretch overflow-hidden rounded-lg border border-subtle">
+            <div className="grid min-w-[680px] grid-cols-[8rem_1fr_1fr_1fr] items-stretch overflow-hidden rounded-lg border border-subtle">
               {/* 左上角用对角线区分两个轴：右上为横轴 backStyle，左下为纵轴 borderStyle */}
               <div className="relative min-h-14 border-r border-b border-subtle">
                 <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">

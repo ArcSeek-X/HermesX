@@ -127,7 +127,7 @@ export const ThemeSetting = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   // 弹层定位：top 紧贴触发按钮底部、right 与按钮右边缘对齐
-  const [popoverStyle, setPopoverStyle] = useState<{ top: number; right: number } | null>(null); // 弹层 fixed 定位坐标（top/right），null 表示尚未计算
+  const [popoverStyle, setPopoverStyle] = useState<CSSProperties | null>(null);
 
   /** 依据触发按钮的位置计算弹层 fixed 定位 */
   const updatePopoverPosition = () => {
@@ -137,9 +137,15 @@ export const ThemeSetting = () => {
       return;
     }
     const rect = btn.getBoundingClientRect();
+    const viewportGap = 8;
+    const top = rect.bottom + viewportGap;
+    const width = Math.min(360, window.innerWidth - 2 * viewportGap);
     setPopoverStyle({
-      top: rect.bottom + 8,  // 紧贴按钮下沿 + 8px 间隔
-      right: window.innerWidth - rect.right, // 弹层右边缘与按钮右边缘对齐
+      top,
+      width,
+      // 优先与按钮右边缘对齐，窄屏时把弹层限制在视口内。
+      right: Math.max(viewportGap, Math.min(window.innerWidth - rect.right, window.innerWidth - width - viewportGap)),
+      maxHeight: window.innerHeight - top - viewportGap,
     });
   };
 
@@ -202,9 +208,9 @@ export const ThemeSetting = () => {
         <div
           role="dialog"
           aria-label={t('layout.header.themeSettings')}
-          className="hrs-theme-popover fixed z-[130] w-[360px] rounded-xl border border-border/80 bg-card p-4 shadow-lg"
+          className="hrs-theme-popover fixed z-[130] overflow-y-auto rounded-xl border border-border/80 bg-card p-4 shadow-lg"
           ref={popoverRef}
-          style={{ top: popoverStyle.top, right: popoverStyle.right }}
+          style={popoverStyle}
         >
           <div className="mb-3 text-xs font-medium text-muted-text">{t('theme.themeMode.settingTitle')}</div>
 
@@ -229,7 +235,7 @@ export const ThemeSetting = () => {
           >
             {/* mr-3 留出图标间距；w-auto! 覆盖组件默认等宽，让选中项按内容展开 */}
             {THEME_MODES.map((mode) => (
-              <Segment.Item key={mode.value} id={mode.value} className="mr-3 w-auto!">
+              <Segment.Item key={mode.value} id={mode.value} aria-label={t(mode.labelKey)} className="mr-3 w-auto!">
                 {(renderProps) => (
                   // 只在选中项渲染文字，未选中保持纯图标
                   <span className="inline-flex items-center gap-1.5">

@@ -11,6 +11,7 @@
  *
  * 类职责：
  *   .card-surface                 → 卡片基础底色（elevated → card 渐变）
+ *   .card-transparent             → 覆盖 card-surface 底色为透明，保留 relative 定位
  *   .card-light-border            → 浅灰 1px 描边
  *   .card-shadow                  → 投影阴影，悬停加深
  *   .card-gradient-border         → 单层渐变边框，需与 .card-surface 搭配
@@ -19,6 +20,7 @@
  *
  * 使用方式：叠加在已有的卡片容器上，例如
  *   <div className="card-surface rounded-lg">…</div>
+ *   <div className="card-surface card-transparent rounded-lg">…</div>
  *   <div className="card-surface card-light-border rounded-lg">…</div>
  *   <div className="card-surface card-shadow rounded-lg">…</div>
  *   <div className="card-surface card-gradient-border rounded-lg">…</div>
@@ -41,6 +43,14 @@
   }
 
   /*
+   * 透明底色：覆盖 .card-surface 的渐变底色，仅保留 relative 定位。
+   * 供需要卡片圆角与入场动画、但不要底板的应用区使用。
+   */
+  .card-transparent {
+    background: transparent;
+  }
+
+  /*
    * 浅灰描边，供需要轻量分区感的卡片使用，与 .card-surface 搭配。
    * 颜色取自主题 --border-dim-raw 的 8% 不透明度，等价于原来的 border border-dim 工具类组合。
    */
@@ -51,14 +61,16 @@
   /*
    * 阴影卡片：无描边，靠投影与底色拉开层级，适合浮在页面之上的信息块。
    * 阴影取自主题 --shadow-soft-card，随亮暗主题切换强度。
-   * 悬停时加深到 --shadow-soft-card-strong，提示卡片可交互。
+   * 悬停、按下或带 card-shadow-strong 时加深到 --shadow-soft-card-strong，提示卡片可交互。
    */
   .card-shadow {
     box-shadow: var(--shadow-soft-card);
     transition: box-shadow 200ms ease;
   }
 
-  .card-shadow:hover {
+  .card-shadow-strong,
+  .card-shadow:hover,
+  .card-shadow:active {
     box-shadow: var(--shadow-soft-card-strong);
   }
 
