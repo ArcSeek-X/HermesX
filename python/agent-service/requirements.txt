@@ -1,0 +1,3 @@
+# Install from this engineering root with python -m pip install -r requirements.txt.
+# Dependency versions are defined in pyproject.toml. MCP needs the [mcp] extra.
+.[server]

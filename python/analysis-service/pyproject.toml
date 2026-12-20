@@ -22,6 +22,7 @@ exclude = '''
 profile = "black"
 line_length = 120
 skip = [".git", "__pycache__", ".env", "venv", ".venv"]
+known_first_party = ["analysis_service", "api", "bot", "data_provider", "tests", "agent_service"]
 
 [tool.bandit]
 exclude_dirs = ["tests", "test_*.py"]

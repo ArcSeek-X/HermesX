@@ -37,12 +37,9 @@ numpy>=1.24.0               # Numeric computing
 json-repair>=0.55.1         # JSON repair
 orjson>=3.10,<4             # LiteLLM runtime JSON dependency; explicitly bundled in desktop builds
 
-# AI analysis
-# Keep the historical minimum version while excluding quarantined builds and avoiding future major breaks.
-litellm>=1.80.10,!=1.82.7,!=1.82.8,<2.0.0   # Unified LLM client (Gemini/Anthropic/OpenAI/DeepSeek etc.)
-tiktoken>=0.8.0,<0.12.0    # BPE tokenizer for LLM token counting (pin <0.12 to avoid plugin registration issues, #537)
-openai>=1.0.0               # OpenAI SDK (transitive dependency of litellm, kept explicit)
-PyYAML>=6.0                 # YAML parser for LITELLM_CONFIG support
+# Embedded AI runtime: install python/agent-service alongside these requirements.
+# LiteLLM, tokenization and provider SDK versions are owned by its pyproject.toml.
+PyYAML>=6.0                 # Trading skill YAML parser
 
 # Search engines for stock news
 tavily-python>=0.3.0        # Tavily Search API
