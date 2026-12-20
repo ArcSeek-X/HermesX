@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Shared generation backend contracts.
 
-R2-A1 起本模块是生成契约的**唯一真源**（原 ``src/llm/generation_backend.py``
-重导出 shim 已在 R2-A4 删除）。
+Public data types and backend interfaces are defined once here and exposed
+through ``agent_service.contracts`` and ``agent_service``.
 """
 
 from __future__ import annotations
@@ -33,6 +33,10 @@ class GenerationErrorCode(str, Enum):
     LOGIN_REQUIRED = "login_required"
     CAPABILITY_UNSUPPORTED = "capability_unsupported"
     UNSAFE_CONFIG = "unsafe_config"
+    SERVICE_UNAVAILABLE = "service_unavailable"
+    UNAUTHORIZED = "unauthorized"
+    DUPLICATE_REQUEST = "duplicate_request"
+    REQUEST_CAPACITY_EXCEEDED = "request_capacity_exceeded"
     UNKNOWN_BACKEND_ERROR = "unknown_backend_error"
 
 
