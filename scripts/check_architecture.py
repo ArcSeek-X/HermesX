@@ -26,8 +26,8 @@ entirely). Private member accesses use the ``private:<name>`` key namespace so
 they never collide with import keys.
 
 Known limitation: computed dynamic imports require a separate registry audit.
-Literal importlib/__import__ calls are checked in data_provider; dynamic calls
-in the other layers are not resolved by this scanner.
+Literal importlib/__import__ calls are checked for provider layering and the
+analysis service's AI dependency boundary.
 
 HermesX 后端的依赖方向守护脚本（ARCHITECTURE_TARGET.md 分层规则的可执行形式）。
 用 ast 扫描工作区，与已签入的基线对比，使既有技术债不阻塞开发、但任何新增的跨层依赖都会被发现。
@@ -52,7 +52,13 @@ PYTHON_ROOT = REPO_ROOT / "python"
 DEFAULT_BASELINE = Path(__file__).resolve().parent / "architecture_baseline.json"
 BASELINE_VERSION = 1
 
-SCAN_ROOTS: tuple[str, ...] = ("api", "bot", "src", "data_provider")
+AGENT_SOURCE_ROOT = "agent-service/src"
+ANALYSIS_SOURCE_ROOT = "src"
+ANALYSIS_PACKAGE = "analysis_service"
+SCAN_ROOTS: tuple[str, ...] = (
+    "api", "bot", "src/analysis_service", "data_provider", "main.py", "server.py",
+    AGENT_SOURCE_ROOT + "/agent_service", "agent-service/api", "agent-service/server.py",
+)
 SKIP_DIR_NAMES = frozenset({
     "__pycache__",
     ".git",
@@ -80,44 +86,46 @@ class Rule:
 
 # Keep this table in sync with ARCHITECTURE_TARGET.md section 2.
 RULES: tuple[Rule, ...] = (
+    Rule("main.py", (), "Analysis CLI uses the public AI API"),
+    Rule("server.py", (), "Analysis HTTP entrypoint uses the public AI API"),
     Rule(
         "data_provider/",
-        ("api", "bot", "src.bootstrap", "src.application"),
+        ("api", "bot", "analysis_service.bootstrap", "analysis_service.application"),
         "Providers use domain/config and registered application ports, never drivers or concrete use cases",
     ),
     Rule(
         "api/",
-        ("src.storage", "src.repositories", "src.infrastructure", "data_provider"),
+        ("analysis_service.storage", "analysis_service.repositories", "analysis_service.infrastructure", "data_provider"),
         "HTTP drivers call application use cases, not persistence or providers",
     ),
     Rule(
         "bot/",
-        ("src.storage", "src.repositories", "src.infrastructure", "data_provider"),
+        ("analysis_service.storage", "analysis_service.repositories", "analysis_service.infrastructure", "data_provider"),
         "Bot drivers call application use cases, not persistence or providers",
     ),
     Rule(
-        "src/services/",
+        "src/analysis_service/services/",
         ("fastapi", "sqlalchemy", "api.", "bot."),
         "Application services must stay transport- and ORM-agnostic",
     ),
     Rule(
-        "src/core/",
+        "src/analysis_service/core/",
         ("fastapi", "sqlalchemy", "api.", "bot."),
         "Core orchestration must not depend on drivers",
     ),
     Rule(
-        "src/domain/",
+        "src/analysis_service/domain/",
         (
             "fastapi",
             "sqlalchemy",
             "data_provider",
-            "src.services",
-            "src.core",
-            "src.storage",
-            "src.config",
-            "src.repositories",
-            "src.infrastructure",
-            "src.application",
+            "analysis_service.services",
+            "analysis_service.core",
+            "analysis_service.storage",
+            "analysis_service.config",
+            "analysis_service.repositories",
+            "analysis_service.infrastructure",
+            "analysis_service.application",
             "api.",
             "bot.",
         ),
@@ -126,14 +134,14 @@ RULES: tuple[Rule, ...] = (
         "be re-coupled to the use-case layer)",
     ),
     Rule(
-        "src/application/",
+        "src/analysis_service/application/",
         (
             "fastapi",
             "sqlalchemy",
             "data_provider",
-            "src.repositories",
-            "src.infrastructure",
-            "src.storage",
+            "analysis_service.repositories",
+            "analysis_service.infrastructure",
+            "analysis_service.storage",
             "api.",
             "bot.",
         ),
@@ -146,27 +154,27 @@ RULES: tuple[Rule, ...] = (
         forbid_private_members=True,
     ),
     Rule(
-        "src/infrastructure/",
+        "src/analysis_service/infrastructure/",
         ("api.", "bot."),
         "Infrastructure adapters must not depend on entry drivers",
     ),
     Rule(
-        "src/bootstrap/",
+        "src/analysis_service/bootstrap/",
         ("api.", "bot."),
         "Bootstrap wires adapters and lifecycle; drivers inject themselves",
     ),
     Rule(
-        "src/config/",
+        "src/analysis_service/config/",
         (
             "fastapi",
             "sqlalchemy",
             "data_provider",
-            "src.services",
-            "src.core",
-            "src.repositories",
-            "src.infrastructure",
-            "src.storage",
-            "src.application",
+            "analysis_service.services",
+            "analysis_service.core",
+            "analysis_service.repositories",
+            "analysis_service.infrastructure",
+            "analysis_service.storage",
+            "analysis_service.application",
             "api.",
             "bot.",
         ),
@@ -177,19 +185,54 @@ RULES: tuple[Rule, ...] = (
         "through ``GenerationRuntimePort`` (``src.utils`` remains allowed as a legacy "
         "shared helper)",
     ),
+    Rule(
+        AGENT_SOURCE_ROOT + "/agent_service/contracts/",
+        ("src", "data_provider", "api", "bot", "fastapi", "sqlalchemy",
+         "agent_service.infrastructure", "agent_service.application", "agent_service.bootstrap", "agent_service.config"),
+        "Public AI contracts must remain independent of host and runtime implementations",
+    ),
+    Rule(
+        AGENT_SOURCE_ROOT + "/agent_service/domain/",
+        ("src", "data_provider", "api", "bot", "fastapi", "sqlalchemy",
+         "agent_service.infrastructure", "agent_service.application", "agent_service.bootstrap", "agent_service.config"),
+        "AI domain rules have no dependency on runtime or host implementations",
+    ),
+    Rule(
+        AGENT_SOURCE_ROOT + "/agent_service/application/",
+        ("src", "data_provider", "api", "bot", "fastapi", "sqlalchemy",
+         "agent_service.infrastructure", "agent_service.bootstrap"),
+        "AI application depends on its own ports and domain",
+        forbid_private_members=True,
+    ),
+    Rule(
+        AGENT_SOURCE_ROOT + "/agent_service/config/",
+        ("src", "data_provider", "api", "bot", "fastapi", "sqlalchemy",
+         "agent_service.infrastructure", "agent_service.application", "agent_service.bootstrap"),
+        "AI configuration is independent of host and runtime implementations",
+    ),
+    Rule(
+        AGENT_SOURCE_ROOT + "/agent_service/",
+        (ANALYSIS_PACKAGE, "data_provider", "api", "bot"),
+        "The reusable AI package must not depend on the analysis service",
+    ),
+    Rule(
+        "agent-service/",
+        (ANALYSIS_PACKAGE, "data_provider", "bot"),
+        "Standalone AI HTTP entrypoints must not depend on stock analysis modules",
+    ),
     # Fallback for every ``src/`` subtree without a more specific rule above
     # (``src/agent``, ``src/schemas``, ``src/utils``, root modules
     # such as ``src/notification.py``, ...). Specific rules win because
     # ``_rule_for`` returns the first match.
     Rule(
-        "src/",
+        "src/analysis_service/",
         ("api.", "bot."),
         "Backend layers must not depend on entry drivers",
     ),
 )
 
 # Explicit port contracts only; importing a sibling implementation stays forbidden.
-PROVIDER_APPLICATION_PORTS = ("src.application.runtime.provider_diagnostic_ports",)
+PROVIDER_APPLICATION_PORTS = ("analysis_service.application.runtime.provider_diagnostic_ports",)
 
 
 def _provider_port_import(node: ast.AST, targets: list[str]) -> bool:
@@ -202,7 +245,7 @@ def _provider_port_import(node: ast.AST, targets: list[str]) -> bool:
     )
 
 
-def _provider_dynamic_targets(tree: ast.AST) -> dict[int, list[str]]:
+def _literal_dynamic_targets(tree: ast.AST) -> dict[int, list[str]]:
     """Resolve literal dynamic imports, including aliases; computed registries remain an audit concern."""
     from importlib.util import resolve_name
 
@@ -247,6 +290,13 @@ def _matches(module: str, forbidden: str) -> bool:
 
 def _package_parts(relative_path: Path) -> list[str]:
     """Return the package parts a relative import is resolved against."""
+    if relative_path.is_relative_to(AGENT_SOURCE_ROOT):
+        relative_path = relative_path.relative_to(AGENT_SOURCE_ROOT)
+    elif relative_path.is_relative_to("agent-service"):
+        relative_path = relative_path.relative_to("agent-service")
+    elif relative_path.is_relative_to(ANALYSIS_SOURCE_ROOT):
+        # ``src`` only holds the package directory; it is not part of the module path.
+        relative_path = relative_path.relative_to(ANALYSIS_SOURCE_ROOT)
     parts = list(relative_path.with_suffix("").parts)
     if parts and parts[-1] == "__init__":
         parts.pop()
@@ -286,9 +336,40 @@ def _statement_targets(node: ast.AST, relative_path: Path) -> list[str]:
         if alias.name == "*":
             continue
         targets.append(f"{base}.{alias.name}" if base else alias.name)
+    # ``from src import storage`` names the package directory, not a module path;
+    # normalise it to the real package so rules match the rewritten layout.
+    targets = [
+        ANALYSIS_PACKAGE + target[len(ANALYSIS_SOURCE_ROOT):]
+        if target == ANALYSIS_SOURCE_ROOT or target.startswith(ANALYSIS_SOURCE_ROOT + ".")
+        else target
+        for target in targets
+    ]
     # Shortest first: ``from data_provider.base import X`` should be recorded as
     # ``data_provider.base`` rather than ``data_provider.base.X``.
     return sorted(dict.fromkeys(targets), key=lambda item: (item.count("."), len(item)))
+
+
+# Imports through these package attributes still reach implementation modules,
+# even when written as ``from agent_service import infrastructure``.
+AI_PUBLIC_MODULES = {"agent_service", "agent_service.contracts"}
+AI_INTERNAL_PACKAGES = {
+    "agent_service": {"application", "bootstrap", "config", "domain", "infrastructure"},
+    "agent_service.contracts": {"agent", "completion", "events", "generation", "text", "tool_callback", "vision"},
+}
+
+
+def _analysis_private_ai_target(node: ast.AST, targets: list[str]) -> str | None:
+    """Only permit the two public AI import entrypoints in analysis source."""
+    if isinstance(node, ast.ImportFrom) and targets[0] in AI_PUBLIC_MODULES:
+        base = targets[0]
+        for alias in node.names:
+            if alias.name.startswith("_") or alias.name in AI_INTERNAL_PACKAGES[base]:
+                return f"{base}.{alias.name}"
+        return None
+    return next(
+        (target for target in targets if target.startswith("agent_service.") and target not in AI_PUBLIC_MODULES),
+        None,
+    )
 
 
 def _private_member_target(node: ast.AST) -> str | None:
@@ -320,11 +401,13 @@ def _rule_for(relative_path: str) -> Rule | None:
 def _iter_python_files(root: Path) -> Iterable[tuple[Path, Path]]:
     """遍历所有扫描根（api/bot/src）下的 .py 文件，跳过 SKIP_DIR_NAMES 中的目录，逐个产出 (绝对路径, 相对路径) 对（按路径排序）。"""
     for scan_root in SCAN_ROOTS:
-        base = root / scan_root
-        if not base.is_dir():
-            continue
-        for path in sorted(base.rglob("*.py")):
-            relative_path = path.relative_to(root)
+        project_root = root
+        if not scan_root.startswith("agent-service/") and (root / "analysis-service").is_dir():
+            project_root = root / "analysis-service"
+        base = project_root / scan_root
+        paths = [base] if base.is_file() else sorted(base.rglob("*.py"))
+        for path in paths:
+            relative_path = path.relative_to(project_root)
             if any(part in SKIP_DIR_NAMES for part in relative_path.parts):
                 continue
             yield path, relative_path
@@ -346,24 +429,33 @@ def scan(root: Path) -> tuple[Counter[tuple[str, str]], list[str]]:
             parse_errors.append(f"{relative}: {exc}")
             continue
 
-        dynamic = _provider_dynamic_targets(tree) if relative.startswith("data_provider/") else {}
+        is_analysis = not relative.startswith("agent-service/")
+        is_provider = relative.startswith("data_provider/")
+        dynamic = _literal_dynamic_targets(tree) if is_analysis else {}
         for node in ast.walk(tree):
             if rule.forbid_private_members:
                 private_target = _private_member_target(node)
                 if private_target:
                     violations[(relative, private_target)] += 1
-            targets = _statement_targets(node, relative_path) or dynamic.get(id(node), [])
+            statement_targets = _statement_targets(node, relative_path)
+            targets = statement_targets or dynamic.get(id(node), [])
             if not targets:
                 continue
-            if relative.startswith("data_provider/") and _provider_port_import(node, targets):
+            if is_provider and _provider_port_import(node, targets):
                 continue
-            matched: list[str] = []
+            # Existing layer rules only resolve dynamic imports in data_provider.
+            # The analysis-wide AI rules also cover literal dynamic imports.
+            forbidden_modules = rule.forbidden if statement_targets or is_provider else ()
+            if is_analysis:
+                forbidden_modules += ("litellm", "openai", "tiktoken")
+                private_ai_target = _analysis_private_ai_target(node, targets)
+                if private_ai_target:
+                    violations[(relative, private_ai_target)] += 1
+                    continue
             for target in targets:
-                if any(_matches(target, forbidden) for forbidden in rule.forbidden):
-                    matched.append(target)
+                if any(_matches(target, forbidden) for forbidden in forbidden_modules):
+                    violations[(relative, target)] += 1
                     break
-            for target in matched:
-                violations[(relative, target)] += 1
 
     return violations, parse_errors
 
