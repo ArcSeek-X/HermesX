@@ -6,8 +6,8 @@
 纯常量、无依赖，因此可被 ``src/config``（字段注册与校验）直接消费。
 
 解析与降级策略（``resolve_*`` / ``normalize_backend_id``）需要
-``src.application.generation.ports`` 的 ``GenerationError``，仍留在
-``src/application/generation/catalog.py``（领域层不得反向依赖应用层）。
+``agent_service.contracts`` 的 ``GenerationError``，仍留在
+``agent_service/application/generation/catalog.py``（领域层不得反向依赖应用层）。
 """
 
 from __future__ import annotations

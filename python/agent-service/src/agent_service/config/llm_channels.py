@@ -10,13 +10,10 @@ Agent 主模型 / 尝试顺序解析。这里只处理「渠道配置 -> 路由�
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
-from src.domain.generation.hermes_rules import route_identity_candidates
-
-if TYPE_CHECKING:  # pragma: no cover - 仅用于类型标注，避免 settings <-> llm_channels 循环导入
-    from src.config.settings import Config
+from agent_service.domain.generation.hermes_rules import route_identity_candidates
 
 _MANAGED_LITELLM_KEY_PROVIDERS = {"gemini", "vertex_ai", "anthropic", "openai", "deepseek"}
 SUPPORTED_LLM_CHANNEL_PROTOCOLS = ("openai", "anthropic", "gemini", "vertex_ai", "deepseek", "ollama")
@@ -150,7 +147,7 @@ def get_configured_llm_models(model_list: List[Dict[str, Any]]) -> List[str]:
     return models
 
 
-# W4.5：别名→wire model 解析下沉 ``src/domain/generation/wire_models``，厂商参数表
+# W4.5：别名→wire model 解析下沉 ``agent_service/domain/generation/wire_models``，厂商参数表
 # （thinking / 固定温度 / 温度归一）留在 infrastructure，用例层改经
 # ``GenerationRuntimePort`` 取用。故 ``src/config`` 不再向 infrastructure 开任何薄委托。
 
@@ -172,7 +169,7 @@ def resolve_unified_llm_temperature(model: str) -> float:
         "openai": "OPENAI_TEMPERATURE",
         "deepseek": "OPENAI_TEMPERATURE",
     }
-    preferred_env = provider_temperature_env.get(_get_litellm_provider(model))
+    preferred_env = provider_temperature_env.get(get_litellm_provider(model))
     if preferred_env:
         preferred_value = os.getenv(preferred_env)
         if preferred_value and preferred_value.strip():
@@ -193,7 +190,7 @@ def resolve_unified_llm_temperature(model: str) -> float:
 
 
 # 从模型字符串提取 LiteLLM 供应商前缀
-def _get_litellm_provider(model: str) -> str:
+def get_litellm_provider(model: str) -> str:
     """Extract the LiteLLM provider prefix from a model string."""
     if not model:
         return ""
@@ -203,20 +200,20 @@ def _get_litellm_provider(model: str) -> str:
 
 
 # 判断模型是否走直接 env/provider 解析（非托管 key 供应商）
-def _uses_direct_env_provider(model: str) -> bool:
+def uses_direct_env_provider(model: str) -> bool:
     """Whether runtime handles the model via direct litellm env/provider resolution."""
-    provider = _get_litellm_provider(model)
+    provider = get_litellm_provider(model)
     return bool(provider) and provider not in _MANAGED_LITELLM_KEY_PROVIDERS
 
 
 # 宽松匹配 Hermes/溯源路由集合（非精确可用性判断）
-def _matches_route_set(model: str, routes: set[str]) -> bool:
+def matches_route_set(model: str, routes: set[str]) -> bool:
     """Loose safety match for Hermes/provenance checks, not normal route availability."""
     return bool(route_identity_candidates(model) & set(routes or set()))
 
 
 # 精确匹配 Router 顶层 model_name（用于常规可用性判断）
-def _matches_exact_route(model: str, routes: set[str]) -> bool:
+def matches_exact_route(model: str, routes: set[str]) -> bool:
     """Match the Router's top-level model_name exactly for normal availability checks."""
     normalized_model = str(model or "").strip()
     return bool(normalized_model) and normalized_model in set(routes or set())
@@ -239,7 +236,7 @@ def normalize_agent_litellm_model(
 
 
 # 返回 Agent 实际主模型（优先 Agent 专用配置，回退全局 LITELLM_MODEL）
-def get_effective_agent_primary_model(config: "Config") -> str:
+def get_effective_agent_primary_model(config: Any) -> str:
     """Return the effective Agent primary model with fallback inheritance."""
     configured_router_models = set(
         get_configured_llm_models(getattr(config, "llm_model_list", []) or [])
@@ -254,7 +251,7 @@ def get_effective_agent_primary_model(config: "Config") -> str:
 
 
 # 返回 Agent 模型尝试顺序（主模型 + 全局兜底，去重）
-def get_effective_agent_models_to_try(config: "Config") -> List[str]:
+def get_effective_agent_models_to_try(config: Any) -> List[str]:
     """Return Agent model try-order: primary + global fallbacks (deduped)."""
     configured_router_models = set(
         get_configured_llm_models(getattr(config, "llm_model_list", []) or [])
@@ -277,3 +274,56 @@ def get_effective_agent_models_to_try(config: "Config") -> List[str]:
         seen.add(dedupe_key)
         ordered_models.append(normalized_model)
     return ordered_models
+
+
+# 取某模型对应的多 API Key 列表（按供应商前缀匹配，用于负载均衡/重试）
+def get_api_keys_for_model(model: str, config: Any) -> List[str]:
+    """Return explicitly managed API keys for a litellm model (legacy path only).
+
+    When llm_model_list is populated (channels / YAML), the Router handles key
+    selection, so this function is not needed.  Kept for backward compat when
+    no Router is built and a direct litellm.completion() call is needed.
+    """
+    provider = get_litellm_provider(model)
+    if provider in {"gemini", "vertex_ai"}:
+        return [k for k in config.gemini_api_keys if k and len(k) >= 8]
+    if provider == "anthropic":
+        return [k for k in config.anthropic_api_keys if k and len(k) >= 8]
+    if provider == "deepseek":
+        return [k for k in config.deepseek_api_keys if k and len(k) >= 8]
+    if provider == "openai":
+        return [k for k in config.openai_api_keys if k and len(k) >= 8]
+    # Other LiteLLM-native providers – API key resolved from env vars
+    return []
+
+
+# 返回发送给 LiteLLM 的额外请求参数（如该模型专属的 provider 参数）
+def extra_litellm_params(model: str, config: Any) -> Dict[str, Any]:
+    """Build extra litellm params for a model (legacy path only).
+
+    When llm_model_list is populated, the Router already carries api_base
+    and headers per-deployment, so this is not called.
+    """
+    params: Dict[str, Any] = {}
+    # deepseek/ provider: litellm auto-resolves api_base, no manual override needed
+    if model.startswith("deepseek/"):
+        return params
+    if model.startswith("openai/") or "/" not in model:
+        if config.openai_base_url:
+            params["api_base"] = config.openai_base_url
+        if config.openai_base_url and "aihubmix.com" in config.openai_base_url:
+            params["extra_headers"] = {"APP-Code": "GPIJ3886"}
+    return params
+
+
+_FALSEY_ENV_VALUES = {"0", "false", "no", "off"}
+
+
+def parse_env_bool(value: Optional[str], default: bool = False) -> bool:
+    """Parse common truthy/falsey environment-style values."""
+    if value is None:
+        return default
+    normalized = value.strip().lower()
+    if not normalized:
+        return default
+    return normalized not in _FALSEY_ENV_VALUES

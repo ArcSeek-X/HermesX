@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Configuration field metadata registry.
 
-字段声明数据与帮助文案已拆到 ``src.config.field_definitions`` 与
-``src.config.field_help``（W5.3）；本模块保留分类元数据、可见性表，以及
+字段声明数据与帮助文案已拆到 ``analysis_service.config.field_definitions`` 与
+``analysis_service.config.field_help``（W5.3）；本模块保留分类元数据、可见性表，以及
 把两者装配成 Web 设置页 schema 的查询逻辑。
 """
 
@@ -11,8 +11,8 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Dict, List, Optional, Set
 
-from src.config.field_definitions import FIELD_DEFINITIONS
-from src.config.field_help import FIELD_HELP_METADATA
+from analysis_service.config.field_definitions import FIELD_DEFINITIONS
+from analysis_service.config.field_help import FIELD_HELP_METADATA
 
 SCHEMA_VERSION = "2026-06-29-claude-code-cli-backend"
 
@@ -194,7 +194,7 @@ WEB_SETTINGS_UNREGISTERED_KEYS: Set[str] = (
 )
 
 
-# W5.3：字段声明与帮助文案已分别拆到 src.config.field_definitions / field_help，
+# W5.3：字段声明与帮助文案已分别拆到 analysis_service.config.field_definitions / field_help，
 # 本模块只保留分类元数据、可见性表与查询/装配逻辑。
 
 

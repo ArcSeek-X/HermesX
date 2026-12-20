@@ -13,35 +13,24 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Callable, Any, Dict, List, Optional, Sequence, Set, Tuple
 
-from src.config import (
-    ANSPIRE_LLM_BASE_URL_DEFAULT,
-    ANSPIRE_LLM_MODEL_DEFAULT,
-    SUPPORTED_LLM_CHANNEL_PROTOCOLS,
-    Config,
-    _get_litellm_provider,
-    _uses_direct_env_provider,
-    canonicalize_llm_channel_protocol,
-    channel_allows_empty_api_key,
-    get_configured_llm_models,
-    normalize_agent_litellm_model,
-    normalize_llm_channel_model,
-    parse_env_bool,
-    resolve_llm_channel_protocol,
+from agent_service.config.channel_config import parse_litellm_yaml
+from agent_service.config.llm_channels import (
+    ANSPIRE_LLM_BASE_URL_DEFAULT, ANSPIRE_LLM_MODEL_DEFAULT, SUPPORTED_LLM_CHANNEL_PROTOCOLS,
+    get_litellm_provider, uses_direct_env_provider, canonicalize_llm_channel_protocol,
+    channel_allows_empty_api_key, get_configured_llm_models, normalize_agent_litellm_model,
+    normalize_llm_channel_model, parse_env_bool, resolve_llm_channel_protocol,
 )
-from src.domain.generation.hermes_rules import (
-    HERMES_DEFAULT_BASE_URL,
-    HERMES_DEFAULT_MODEL,
-    HERMES_DEFAULT_PROTOCOL,
-    is_reserved_hermes_name,
-    parse_hermes_channel,
-    route_identity_candidates,
+from agent_service.domain.generation.hermes_rules import (
+    HERMES_DEFAULT_BASE_URL, HERMES_DEFAULT_MODEL, HERMES_DEFAULT_PROTOCOL,
+    is_reserved_hermes_name, parse_hermes_channel, route_identity_candidates,
 )
-from src.domain.shared.url_security import _is_safe_base_url, _is_valid_llm_base_url
+from agent_service.domain.generation.url_security import is_safe_base_url, is_valid_llm_base_url
+
 
 @dataclass(frozen=True)
-class _LLMDiagnostic:
+class LLMDiagnostic:
     """Internal structured diagnosis for LLM test and discovery failures."""
 
     error_code: str
@@ -54,7 +43,7 @@ class _LLMDiagnostic:
 # ── SystemConfigService 私有静态规则（§4.3 拆分 F1：自类体内收口为模块级纯函数，
 #    消除对外层守卫 forbid_private_members 的跨对象私有访问；行为逐字不变。）────
 
-def _validate_numeric_range(key: str, numeric_value: float, validation: Dict[str, Any]) -> List[Dict[str, Any]]:
+def validate_numeric_range(key: str, numeric_value: float, validation: Dict[str, Any]) -> List[Dict[str, Any]]:
     """校验数值配置项是否落在允许范围内，返回问题列表。"""
     issues: List[Dict[str, Any]] = []
     min_value = validation.get("min")
@@ -85,16 +74,16 @@ def _validate_numeric_range(key: str, numeric_value: float, validation: Dict[str
     return issues
 
 
-def _split_csv(value: str) -> List[str]:
+def split_csv(value: str) -> List[str]:
     """按逗号拆分配置字符串并去空白。"""
     return [item.strip() for item in (value or "").split(",") if item.strip()]
 
 
-def _anspire_legacy_llm_enabled(effective_map: Dict[str, str]) -> bool:
+def anspire_legacy_llm_enabled(effective_map: Dict[str, str]) -> bool:
     """判断是否启用了 Anspire 遗留 LLM 配置。"""
     if not parse_env_bool(effective_map.get("ANSPIRE_LLM_ENABLED"), default=True):
         return False
-    for name in _split_csv(effective_map.get("LLM_CHANNELS") or ""):
+    for name in split_csv(effective_map.get("LLM_CHANNELS") or ""):
         if name.strip().lower() != "anspire":
             continue
         enabled_raw = effective_map.get("LLM_ANSPIRE_ENABLED")
@@ -104,7 +93,7 @@ def _anspire_legacy_llm_enabled(effective_map: Dict[str, str]) -> bool:
     return True
 
 
-def _has_model_not_found_signal(text: str) -> bool:
+def has_model_not_found_signal(text: str) -> bool:
     """检测错误文本中是否含模型不存在信号。"""
     lowered = text.lower()
 
@@ -126,7 +115,7 @@ def _has_model_not_found_signal(text: str) -> bool:
     return False
 
 
-def _has_model_access_denied_signal(text: str) -> bool:
+def has_model_access_denied_signal(text: str) -> bool:
     """检测错误文本中是否含模型访问被拒信号。"""
     lowered = text.lower()
     if "model" not in lowered:
@@ -151,10 +140,10 @@ def _has_model_access_denied_signal(text: str) -> bool:
     return any(token in lowered for token in access_denied_tokens)
 
 
-def _has_request_blocked_signal(text: str) -> bool:
+def has_request_blocked_signal(text: str) -> bool:
     """检测错误文本中是否含请求被拦截信号。"""
     lowered = text.lower()
-    if _has_transport_blocked_signal(lowered):
+    if has_transport_blocked_signal(lowered):
         return False
     blocked_tokens = (
         "your request was blocked",
@@ -169,7 +158,7 @@ def _has_request_blocked_signal(text: str) -> bool:
     return any(token in lowered for token in blocked_tokens)
 
 
-def _has_transport_blocked_signal(text: str) -> bool:
+def has_transport_blocked_signal(text: str) -> bool:
     """检测错误文本中是否含传输层阻断信号。"""
     lowered = text.lower()
     transport_tokens = (
@@ -183,7 +172,7 @@ def _has_transport_blocked_signal(text: str) -> bool:
     return any(token in lowered for token in transport_tokens)
 
 
-def _has_provider_prefix_mismatch_signal(text: str) -> bool:
+def has_provider_prefix_mismatch_signal(text: str) -> bool:
     """检测错误文本中是否含供应商前缀不匹配信号。"""
     lowered = text.lower()
     mismatch_tokens = (
@@ -197,10 +186,10 @@ def _has_provider_prefix_mismatch_signal(text: str) -> bool:
     return any(token in lowered for token in mismatch_tokens)
 
 
-def _validate_llm_channel_map(effective_map: Dict[str, str], updated_keys: Set[str]) -> List[Dict[str, Any]]:
+def validate_llm_channel_map(effective_map: Dict[str, str], updated_keys: Set[str], *, yaml_parser: Callable = parse_litellm_yaml) -> List[Dict[str, Any]]:
     """Validate channel-style LLM configuration stored in `.env`."""
     issues: List[Dict[str, Any]] = []
-    if _uses_litellm_yaml(effective_map):
+    if uses_litellm_yaml(effective_map, yaml_parser=yaml_parser):
         return issues
 
     raw_channels = (effective_map.get("LLM_CHANNELS") or "").strip()
@@ -299,7 +288,7 @@ def _validate_llm_channel_map(effective_map: Dict[str, str], updated_keys: Set[s
                 )
             continue
         issues.extend(
-            _validate_llm_channel_definition(
+            validate_llm_channel_definition(
                 channel_name=name,
                 protocol_value=protocol_value,
                 base_url_value=base_url_value,
@@ -314,7 +303,7 @@ def _validate_llm_channel_map(effective_map: Dict[str, str], updated_keys: Set[s
     return issues
 
 
-def _collect_llm_channel_models_from_map(effective_map: Dict[str, str]) -> List[str]:
+def collect_llm_channel_models_from_map(effective_map: Dict[str, str]) -> List[str]:
     """Collect normalized model names from channel-style env values."""
     raw_channels = (effective_map.get("LLM_CHANNELS") or "").strip()
     if not raw_channels:
@@ -383,7 +372,7 @@ def _collect_llm_channel_models_from_map(effective_map: Dict[str, str]) -> List[
     return models
 
 
-def _collect_hermes_channel_models_from_map(effective_map: Dict[str, str]) -> List[str]:
+def collect_hermes_channel_models_from_map(effective_map: Dict[str, str]) -> List[str]:
     """Collect valid reserved Hermes route aliases from channel-style env values."""
     raw_channels = (effective_map.get("LLM_CHANNELS") or "").strip()
     if not raw_channels:
@@ -401,7 +390,7 @@ def _collect_hermes_channel_models_from_map(effective_map: Dict[str, str]) -> Li
         if not enabled:
             continue
 
-        raw_models = _split_csv(effective_map.get(f"{prefix}_MODELS") or "")
+        raw_models = split_csv(effective_map.get(f"{prefix}_MODELS") or "")
         result = parse_hermes_channel(
             enabled=True,
             protocol=(effective_map.get(f"{prefix}_PROTOCOL") or HERMES_DEFAULT_PROTOCOL).strip(),
@@ -419,7 +408,7 @@ def _collect_hermes_channel_models_from_map(effective_map: Dict[str, str]) -> Li
     return models
 
 
-def _collect_non_hermes_channel_models_from_map(effective_map: Dict[str, str]) -> List[str]:
+def collect_non_hermes_channel_models_from_map(effective_map: Dict[str, str]) -> List[str]:
     """Collect enabled non-Hermes channel route aliases from channel-style env values."""
     raw_channels = (effective_map.get("LLM_CHANNELS") or "").strip()
     if not raw_channels:
@@ -445,7 +434,7 @@ def _collect_non_hermes_channel_models_from_map(effective_map: Dict[str, str]) -
         protocol_value = (effective_map.get(f"{prefix}_PROTOCOL") or "").strip()
         if name.lower() == "anspire" and not protocol_value:
             protocol_value = "openai"
-        raw_models = _split_csv(effective_map.get(f"{prefix}_MODELS") or "")
+        raw_models = split_csv(effective_map.get(f"{prefix}_MODELS") or "")
         if name.lower() == "anspire" and not raw_models:
             raw_models = [
                 (
@@ -469,8 +458,8 @@ def _collect_non_hermes_channel_models_from_map(effective_map: Dict[str, str]) -
 
 def _collect_mixed_hermes_routes_from_map(effective_map: Dict[str, str]) -> Set[str]:
     """从有效配置映射中收集混用 Hermes 的路由标识集合。"""
-    hermes_routes = set(_collect_hermes_channel_models_from_map(effective_map))
-    non_hermes_routes = set(_collect_non_hermes_channel_models_from_map(effective_map))
+    hermes_routes = set(collect_hermes_channel_models_from_map(effective_map))
+    non_hermes_routes = set(collect_non_hermes_channel_models_from_map(effective_map))
     return hermes_routes & non_hermes_routes
 
 
@@ -485,20 +474,20 @@ def _matches_exact_route(model: str, routes: Set[str]) -> bool:
     return bool(normalized_model) and normalized_model in set(routes or set())
 
 
-def _uses_litellm_yaml(effective_map: Dict[str, str]) -> bool:
+def uses_litellm_yaml(effective_map: Dict[str, str], *, yaml_parser: Callable = parse_litellm_yaml) -> bool:
     """Return True when a valid LiteLLM YAML config takes precedence over channels."""
     config_path = (effective_map.get("LITELLM_CONFIG") or "").strip()
     if not config_path:
         return False
-    return bool(Config.parse_litellm_yaml(config_path))
+    return bool(yaml_parser(config_path))
 
 
-def _collect_yaml_models_from_map(effective_map: Dict[str, str]) -> List[str]:
+def collect_yaml_models_from_map(effective_map: Dict[str, str], *, yaml_parser: Callable = parse_litellm_yaml) -> List[str]:
     """Collect declared router model names from LiteLLM YAML config."""
     config_path = (effective_map.get("LITELLM_CONFIG") or "").strip()
     if not config_path:
         return []
-    return get_configured_llm_models(Config.parse_litellm_yaml(config_path))
+    return get_configured_llm_models(yaml_parser(config_path))
 
 
 def _has_legacy_key_for_provider(provider: str, effective_map: Dict[str, str]) -> bool:
@@ -525,31 +514,31 @@ def _has_legacy_key_for_provider(provider: str, effective_map: Dict[str, str]) -
             or (effective_map.get("AIHUBMIX_KEY") or "").strip()
             or (effective_map.get("OPENAI_API_KEY") or "").strip()
             or (
-                _anspire_legacy_llm_enabled(effective_map)
+                anspire_legacy_llm_enabled(effective_map)
                 and (effective_map.get("ANSPIRE_API_KEYS") or "").strip()
             )
         )
     return False
 
 
-def _has_runtime_source_for_model(model: str, effective_map: Dict[str, str]) -> bool:
+def has_runtime_source_for_model(model: str, effective_map: Dict[str, str]) -> bool:
     """Whether the selected model still has a backing runtime source."""
-    if not model or _uses_direct_env_provider(model):
+    if not model or uses_direct_env_provider(model):
         return True
-    provider = _get_litellm_provider(model)
+    provider = get_litellm_provider(model)
     return _has_legacy_key_for_provider(provider, effective_map)
 
 
-def _validate_llm_runtime_selection(effective_map: Dict[str, str]) -> List[Dict[str, Any]]:
+def validate_llm_runtime_selection(effective_map: Dict[str, str], *, yaml_parser: Callable = parse_litellm_yaml) -> List[Dict[str, Any]]:
     """Validate selected primary/fallback/vision models against configured channels."""
     issues: List[Dict[str, Any]] = []
 
     available_models = (
-        _collect_yaml_models_from_map(effective_map)
-        or _collect_llm_channel_models_from_map(effective_map)
+        collect_yaml_models_from_map(effective_map, yaml_parser=yaml_parser)
+        or collect_llm_channel_models_from_map(effective_map)
     )
     available_model_set = set(available_models)
-    hermes_route_set = set(_collect_hermes_channel_models_from_map(effective_map))
+    hermes_route_set = set(collect_hermes_channel_models_from_map(effective_map))
     mixed_hermes_routes = _collect_mixed_hermes_routes_from_map(effective_map)
     if not available_model_set:
         raw_channels = (effective_map.get("LLM_CHANNELS") or "").strip()
@@ -562,7 +551,7 @@ def _validate_llm_runtime_selection(effective_map: Dict[str, str]) -> List[Dict[
             configured_models=available_model_set,
         )
         primary_model = (effective_map.get("LITELLM_MODEL") or "").strip()
-        if primary_model and not _has_runtime_source_for_model(primary_model, effective_map):
+        if primary_model and not has_runtime_source_for_model(primary_model, effective_map):
             issues.append(
                 {
                     "key": "LITELLM_MODEL",
@@ -581,7 +570,7 @@ def _validate_llm_runtime_selection(effective_map: Dict[str, str]) -> List[Dict[
         if (
             configured_agent_model_raw
             and configured_agent_model
-            and not _has_runtime_source_for_model(
+            and not has_runtime_source_for_model(
                 configured_agent_model,
                 effective_map,
             )
@@ -627,7 +616,7 @@ def _validate_llm_runtime_selection(effective_map: Dict[str, str]) -> List[Dict[
         ]
         invalid_fallbacks = [
             model for model in fallback_models
-            if not _has_runtime_source_for_model(model, effective_map)
+            if not has_runtime_source_for_model(model, effective_map)
         ]
         if invalid_fallbacks:
             issues.append(
@@ -659,7 +648,7 @@ def _validate_llm_runtime_selection(effective_map: Dict[str, str]) -> List[Dict[
                     "actual": vision_model,
                 }
             )
-        elif vision_model and not _has_runtime_source_for_model(vision_model, effective_map):
+        elif vision_model and not has_runtime_source_for_model(vision_model, effective_map):
             issues.append(
                 {
                     "key": "VISION_MODEL",
@@ -694,7 +683,7 @@ def _validate_llm_runtime_selection(effective_map: Dict[str, str]) -> List[Dict[
     if (
         primary_model
         and not _matches_exact_route(primary_model, available_model_set)
-        and not _uses_direct_env_provider(primary_model)
+        and not uses_direct_env_provider(primary_model)
     ):
         issues.append(
             {
@@ -720,7 +709,7 @@ def _validate_llm_runtime_selection(effective_map: Dict[str, str]) -> List[Dict[
         configured_agent_model_raw
         and configured_agent_model
         and not _matches_exact_route(configured_agent_model, available_model_set)
-        and not _uses_direct_env_provider(configured_agent_model)
+        and not uses_direct_env_provider(configured_agent_model)
     ):
         issues.append(
             {
@@ -781,7 +770,7 @@ def _validate_llm_runtime_selection(effective_map: Dict[str, str]) -> List[Dict[
     invalid_fallbacks = [
         model for model in fallback_models
         if not _matches_exact_route(model, available_model_set)
-        and not _uses_direct_env_provider(model)
+        and not uses_direct_env_provider(model)
     ]
     if invalid_fallbacks:
         issues.append(
@@ -816,7 +805,7 @@ def _validate_llm_runtime_selection(effective_map: Dict[str, str]) -> List[Dict[
     elif (
         vision_model
         and not _matches_exact_route(vision_model, available_model_set)
-        and not _uses_direct_env_provider(vision_model)
+        and not uses_direct_env_provider(vision_model)
     ):
         issues.append(
             {
@@ -835,7 +824,7 @@ def _validate_llm_runtime_selection(effective_map: Dict[str, str]) -> List[Dict[
     return issues
 
 
-def _validate_llm_channel_definition(
+def validate_llm_channel_definition(
     *,
     channel_name: str,
     protocol_value: str,
@@ -850,7 +839,7 @@ def _validate_llm_channel_definition(
     if not require_complete:
         return []
 
-    issues, resolved_protocol = _validate_llm_channel_connection(
+    issues, resolved_protocol = validate_llm_channel_connection(
         channel_name=channel_name,
         protocol_value=protocol_value,
         base_url_value=base_url_value,
@@ -892,7 +881,7 @@ def _validate_llm_channel_definition(
     return issues
 
 
-def _validate_llm_channel_connection(
+def validate_llm_channel_connection(
     *,
     channel_name: str,
     protocol_value: str,
@@ -935,7 +924,7 @@ def _validate_llm_channel_connection(
                 "actual": "",
             }
         )
-    elif base_url_value and not _is_valid_llm_base_url(base_url_value):
+    elif base_url_value and not is_valid_llm_base_url(base_url_value):
         issues.append(
             {
                 "key": base_url_key,
@@ -946,7 +935,7 @@ def _validate_llm_channel_connection(
                 "actual": base_url_value,
             }
         )
-    elif base_url_value and not _is_safe_base_url(base_url_value):
+    elif base_url_value and not is_safe_base_url(base_url_value):
         issues.append(
             {
                 "key": base_url_key,
