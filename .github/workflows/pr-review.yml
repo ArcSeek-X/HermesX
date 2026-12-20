@@ -60,10 +60,10 @@ jobs:
               /\.(py|md|ts|tsx)$/.test(filename) ||
               filename === 'README.md' ||
               filename === 'AGENTS.md' ||
-              filename === 'python/requirements.txt' ||
+              filename === 'python/analysis-service/requirements.txt' ||
               filename === '.github/requirements-ci.txt' ||
-              filename === 'python/pyproject.toml' ||
-              filename === 'python/setup.cfg' ||
+              filename === 'python/analysis-service/pyproject.toml' ||
+              filename === 'python/analysis-service/setup.cfg' ||
               filename === '.github/PULL_REQUEST_TEMPLATE.md' ||
               filename === 'docker/Dockerfile' ||
               filename === 'docker-compose.yml' ||

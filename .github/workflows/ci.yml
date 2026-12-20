@@ -62,13 +62,14 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
           cache-dependency-path: |
-            python/requirements.txt
+            python/analysis-service/requirements.txt
+            python/agent-service/pyproject.toml
             .github/requirements-ci.txt
       - name: 📦 Install dependencies
         run: |
           python -m pip install --upgrade pip
           for attempt in 1 2 3; do
-            if python -m pip install -r .github/requirements-ci.txt; then
+            if python -m pip install -r .github/requirements-ci.txt 'python/agent-service[mcp]'; then
               break
             fi
             if [ "$attempt" -eq 3 ]; then
@@ -139,7 +140,9 @@ jobs:
         with:
           python-version: '3.12'
           cache: 'pip'
-          cache-dependency-path: python/requirements.txt
+          cache-dependency-path: |
+            python/analysis-service/requirements.txt
+            python/agent-service/pyproject.toml
       - name: 🟢 Setup Node
         uses: actions/setup-node@v6
         with:
@@ -166,7 +169,9 @@ jobs:
         with:
           python-version: '3.12'
           cache: 'pip'
-          cache-dependency-path: python/requirements.txt
+          cache-dependency-path: |
+            python/analysis-service/requirements.txt
+            python/agent-service/pyproject.toml
       - name: 🟢 Setup Node
         uses: actions/setup-node@v6
         with:

@@ -1,5 +1,5 @@
 # Backend CI dependencies.
--r ../python/requirements.txt
+-r ../python/analysis-service/requirements.txt
 
 # Test and lint tooling used by backend-gate.
 flake8
