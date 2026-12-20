@@ -2,13 +2,13 @@
 """生成链路运行时端口契约（application 层，R2-A3）。
 
 分层说明（R2 §5.5）：``src/application/{analysis,runtime}`` 对生成实现
-（现 ``src/infrastructure/generation/`` 的 backend factory / generation_params /
+（``agent_service.infrastructure.generation`` 的 backend factory / generation_params /
 errors / usage / provider_cache / local_cli_backend）的依赖经本模块 4 个端口收口，由
 ``src/infrastructure/generation/adapters/`` 提供实现，``src/bootstrap/generation.py``
 的 ``configure_generation_runtime()`` 装配（T5f ``ConfigProbePort`` 同型）。
 
 端口只收纳**真正发生外部调用或跨进程状态读写**的原语；纯规则已分别下沉
-``src/domain/generation/{hermes_rules,diagnostics,response_content,local_cli_policy}``。
+``agent_service/domain/generation/{hermes_rules,diagnostics,response_content,local_cli_policy}``。
 异常与返回值语义原样穿透，不做包装：上游以原始异常类型/文案做参数恢复判定与
 诊断脱敏，包装即漂移语义。
 
@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, Optional, Protocol
 
-from src.application.generation.ports import (
+from agent_service.contracts import (
     GenerationBackend,
     GenerationCapabilities,
     GenerationError,

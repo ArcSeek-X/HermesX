@@ -8,10 +8,10 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
-# W4.5：别名 → wire model 的纯解析真源已下沉 ``src.domain.generation.wire_models``；
+# W4.5：别名 → wire model 的纯解析真源已下沉 ``agent_service.domain.generation.wire_models``；
 # 此处保留同名 re-import，既有 ``from ...generation_params import
 # resolve_litellm_wire_model`` 消费方（llm_adapter / 测试）无需改动，且实现单源。
-from src.domain.generation.wire_models import (
+from agent_service.domain.generation.wire_models import (
     find_model_list_entries,
     find_model_list_entry,
     resolve_litellm_wire_model,

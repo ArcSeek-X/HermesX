@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any, Callable, Dict, List, Optional
 
-from src.infrastructure.generation.generation_params import (
+from agent_service.infrastructure.generation.generation_params import (
     GenerationParamRecovery,
     apply_litellm_param_recovery,
     remember_litellm_generation_param_recovery,

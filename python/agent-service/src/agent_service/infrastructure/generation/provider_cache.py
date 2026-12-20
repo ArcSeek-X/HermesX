@@ -655,7 +655,7 @@ def _apply_anthropic_system_cache_control(call_kwargs: Dict[str, Any]) -> bool:
 
 def _safe_hmac_token(value: Any, *, domain: str) -> Optional[str]:
     """用域 HMAC 安全地派生 token 片段（不泄露密钥）。"""
-    from src.infrastructure.generation.usage import build_domain_hmac
+    from agent_service.infrastructure.generation.usage import build_domain_hmac
 
     hmac_fields = build_domain_hmac(value, domain=domain)
     digest = hmac_fields.get("hmac")

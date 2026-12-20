@@ -1,31 +1,11 @@
-# -*- coding: utf-8 -*-
-"""GeminiAnalyzer 运行时外部调用端口（application 层契约，§4.3 拆分 A2）。
-
-分层说明（ARCHITECTURE_TARGET §4.3/§4.1）：``src/application/analysis/analyzer.py`` 是点名的"高耦合
-拆分对象"，其对 litellm SDK（``Router`` 构造、``litellm.completion`` 直调、
-Hermes 无代理客户端成对调用、fallback 模型零价注册）的依赖经本端口绑定
-``src/infrastructure/providers/analyzer_runtime.py`` 适配器，由 bootstrap
-``configure_analyzer_runtime`` 装配（T5f ConfigProbePort 同型）。
-
-用例层保留全部分支策略（mixed-route 阻断、deployment 入参整形、kwargs 构造）与
-异常分类/脱敏规则，端口只收纳"真正发生外部调用"的原语。``build_router`` /
-``completion_direct`` / ``completion_no_proxy`` 返回不透明 SDK 句柄/响应对象
-（``Any``，T5e create_hotspot_provider 同型）：Router 句柄随后由编排层以
-``handle.completion(**kwargs)`` 方法形态多态调用，不透明句柄参数化是形状例外
-（docstring 注明）。SDK/网络异常原样穿透端口——上游
-``call_litellm_with_param_recovery`` 以原始异常类型与文案为恢复判定输入，
-包装即漂移语义。适配器对 ``litellm.completion`` / ``litellm.Router`` /
-``open_hermes_no_proxy_client`` 均按调用时刻解析属性/命名空间，保持既有
-monkey-patch 测试语义（T5e-0b 拍板先例）。
-"""
-
+"""Runtime port for LiteLLM Router and completion SDK operations."""
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Protocol
 
 
-class AnalyzerLLMPort(Protocol):
-    """analyzer LLM 运行时外部调用原语端口。"""
+class LiteLLMRuntimePort(Protocol):
+    """LiteLLM 运行时外部调用原语端口。"""
 
     def build_router(self, *, model_list: List[Dict[str, Any]]) -> Optional[Any]:
         """从 deployment 列表构造 litellm ``Router``；返回不透明 Router 句柄。

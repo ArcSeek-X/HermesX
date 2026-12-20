@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, Optional, Tuple
 
-from src.application.generation.ports import (
+from agent_service.contracts import (
     GenerationBackend,
     GenerationCapabilities,
     GenerationResult,

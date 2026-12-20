@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, Optional
 
-from src.application.generation.ports import GenerationCapabilities, GenerationError
+from agent_service.contracts import GenerationCapabilities, GenerationError
 
 
 class GenerationRuntimeAdapter:
@@ -27,7 +27,7 @@ class GenerationRuntimeAdapter:
         request_overrides: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """将生成参数应用到请求配置。"""
-        from src.infrastructure.generation import generation_params
+        from agent_service.infrastructure.generation import generation_params
 
         return generation_params.apply_litellm_generation_params(
             call_kwargs,
@@ -50,7 +50,7 @@ class GenerationRuntimeAdapter:
         log_label: str = "[LiteLLM]",
     ) -> Any:
         """带故障恢复的生成调用。"""
-        from src.infrastructure.generation import errors
+        from agent_service.infrastructure.generation import errors
 
         return errors.call_litellm_with_param_recovery(
             call,
@@ -64,13 +64,13 @@ class GenerationRuntimeAdapter:
 
     def resolve_preset(self, backend_id: str) -> Any:
         """解析生成参数预设。"""
-        from src.infrastructure.generation import local_cli_backend
+        from agent_service.infrastructure.generation import local_cli_backend
 
         return local_cli_backend.resolve_local_cli_preset(backend_id)
 
     def config_error(self, config: Any, backend_id: str) -> Optional[GenerationError]:
         """构造配置错误信息。"""
-        from src.infrastructure.generation import local_cli_backend
+        from agent_service.infrastructure.generation import local_cli_backend
 
         preset = local_cli_backend.resolve_local_cli_preset(backend_id)
         backend = local_cli_backend.LocalCliGenerationBackend(
@@ -82,13 +82,13 @@ class GenerationRuntimeAdapter:
 
     def capabilities(self) -> GenerationCapabilities:
         """返回运行时支持的能力集合。"""
-        from src.infrastructure.generation import local_cli_backend
+        from agent_service.infrastructure.generation import local_cli_backend
 
         return local_cli_backend.LocalCliGenerationBackend.capabilities
 
     def thinking_extra_body(self, model: str) -> Optional[Dict[str, Any]]:
         """转接 ``llm_adapter`` 的 thinking 载荷表（延迟 import 避免拉起 litellm）。"""
-        from src.infrastructure.agent_runtime.llm_adapter import (
+        from agent_service.infrastructure.agent_runtime.llm_adapter import (
             get_thinking_extra_body as _impl,
         )
 
@@ -100,7 +100,7 @@ class GenerationRuntimeAdapter:
         model_list: Optional[list] = None,
     ) -> list:
         """转接 ``llm_adapter`` 的别名→wire model 展开（延迟 import）。"""
-        from src.infrastructure.agent_runtime.llm_adapter import (
+        from agent_service.infrastructure.agent_runtime.llm_adapter import (
             resolve_fallback_litellm_wire_models as _impl,
         )
 

@@ -2,7 +2,7 @@
 """Hermes 渠道技术适配（R2-A4）。
 
 R2-A2 起 Hermes 的**纯规则**（模型名 / URL / 路由来源 / 错误脱敏）真源在
-``src.domain.generation.hermes_rules``；本模块只保留需要 httpx/openai SDK 的
+``agent_service.domain.generation.hermes_rules``；本模块只保留需要 httpx/openai SDK 的
 ``open_hermes_no_proxy_client``。
 
 原 ``src/llm/hermes.py`` 是「纯规则重导出 + 客户端构造」的过渡 shim，R2-A4
@@ -14,7 +14,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from typing import Any, Iterator
 
-from src.domain.generation.hermes_rules import canonicalize_hermes_base_url
+from agent_service.domain.generation.hermes_rules import canonicalize_hermes_base_url
 
 
 @contextmanager

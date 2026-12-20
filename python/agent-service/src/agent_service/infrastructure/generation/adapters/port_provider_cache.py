@@ -15,7 +15,7 @@ class ProviderCacheAdapter:
 
     def apply_hints(self, call_kwargs: Dict[str, Any], route_context: Any, config: Any) -> Any:
         """将供应商缓存提示应用到请求参数。"""
-        from src.infrastructure.generation import provider_cache
+        from agent_service.infrastructure.generation import provider_cache
 
         return provider_cache.apply_prompt_cache_hints(call_kwargs, route_context, config)
 
@@ -29,7 +29,7 @@ class ProviderCacheAdapter:
         call_type: str,
     ) -> Any:
         """构建供应商缓存路由上下文。"""
-        from src.infrastructure.generation import provider_cache
+        from agent_service.infrastructure.generation import provider_cache
 
         return provider_cache.build_provider_cache_route_context(
             model=model,
@@ -41,6 +41,6 @@ class ProviderCacheAdapter:
 
     def filter_telemetry(self, usage: Dict[str, Any], config: Any) -> Dict[str, Any]:
         """过滤缓存遥测数据中的敏感字段。"""
-        from src.infrastructure.generation import provider_cache
+        from agent_service.infrastructure.generation import provider_cache
 
         return provider_cache.filter_prompt_cache_telemetry(usage, config)

@@ -18,8 +18,7 @@ import secrets
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src.utils.project_paths import runtime_path
-from typing import Any, Dict, Iterable, Mapping, Optional, Sequence
+from typing import Any, Callable, Dict, Iterable, Mapping, Optional, Sequence
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +45,7 @@ _LEGACY_AUDIT_MARKER_NAMES = frozenset(
 )
 
 _HMAC_SECRET_CACHE: Optional[bytes] = None
+_USAGE_PATH_RESOLVER: Callable[[str], Path] = Path
 _DROP_RAW_USAGE_VALUE = object()
 _OPENAI_LITELLM_PROVIDER = "openai"
 _OPENAI_COMPATIBLE_PROVIDER = "openai_compatible"
@@ -781,6 +781,18 @@ def _audit_scalar(value: Any, *, max_len: int) -> Optional[str]:
     return text[:max_len]
 
 
+def configure_usage_path_resolver(resolver: Callable[[str], Path]) -> None:
+    """Inject the host's runtime path resolver before generation starts.
+
+    Standalone callers use paths relative to their working directory. Reset
+    the cached secret if the resolver changes, preserving idempotent setup.
+    """
+    global _USAGE_PATH_RESOLVER, _HMAC_SECRET_CACHE
+    if resolver is not _USAGE_PATH_RESOLVER:
+        _USAGE_PATH_RESOLVER = resolver
+        _HMAC_SECRET_CACHE = None
+
+
 def _load_usage_hmac_secret() -> Optional[bytes]:
     """加载并缓存用量 HMAC 密钥（优先环境变量）。"""
     global _HMAC_SECRET_CACHE
@@ -821,7 +833,7 @@ def _load_usage_hmac_secret() -> Optional[bytes]:
 def _usage_hmac_secret_path() -> Path:
     """返回用量 HMAC 密钥在数据库目录中的存储路径。"""
     db_path = os.getenv("DATABASE_PATH", "./data/stock_analysis.db")
-    return runtime_path(db_path).resolve().parent / ".llm_usage_hmac_secret"
+    return _USAGE_PATH_RESOLVER(db_path).expanduser().resolve().parent / ".llm_usage_hmac_secret"
 
 
 def _to_plain(value: Any) -> Dict[str, Any]:
@@ -968,7 +980,7 @@ def _infer_provider(model: str, provider: Optional[str]) -> str:
     normalized_model = (model or "").strip().lower()
     normalized_provider = (provider or "").strip().lower()
     try:
-        from src.infrastructure.generation.provider_cache import infer_provider_family
+        from agent_service.infrastructure.generation.provider_cache import infer_provider_family
 
         inferred = infer_provider_family(model=normalized_model, provider=normalized_provider)
         if inferred:

@@ -8,13 +8,13 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from src.domain.generation.backend_identity import (
+from agent_service.domain.generation.backend_identity import (
     LOCAL_CLI_GENERATION_BACKEND_IDS,
     LITELLM_BACKEND_ID,
 )
-from src.application.generation.ports import GenerationBackend, GenerationError, GenerationErrorCode
-from src.infrastructure.generation.litellm_backend import LiteLLMCallable, LiteLLMGenerationBackend
-from src.infrastructure.generation.local_cli_backend import LocalCliGenerationBackend
+from agent_service.contracts import GenerationBackend, GenerationError, GenerationErrorCode
+from agent_service.infrastructure.generation.litellm_backend import LiteLLMCallable, LiteLLMGenerationBackend
+from agent_service.infrastructure.generation.local_cli_backend import LocalCliGenerationBackend
 
 
 def create_generation_backend(

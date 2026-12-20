@@ -23,19 +23,19 @@ import threading
 import time
 from typing import Any, Callable, Dict, Iterator, Mapping, Optional, Sequence
 
-# R2-A2：脱敏规则真源已下沉 ``src.domain.generation.diagnostics``。
+# R2-A2：脱敏规则真源已下沉 ``agent_service.domain.generation.diagnostics``。
 # 这里保留同对象导入（非复制实现），供本模块 12 处内部诊断调用与
 # ``tests/test_local_cli_backend.py`` 使用；R2-A4 物理搬包时改为直接 import 新路径。
-from src.domain.generation.diagnostics import (
+from agent_service.domain.generation.diagnostics import (
     PREVIEW_LIMIT as _PREVIEW_LIMIT,
     redact_diagnostic_text,
 )
-from src.domain.generation.backend_identity import (
+from agent_service.domain.generation.backend_identity import (
     CLAUDE_CODE_CLI_BACKEND_ID,
     CODEX_CLI_BACKEND_ID,
     OPENCODE_CLI_BACKEND_ID,
 )
-from src.application.generation.ports import (
+from agent_service.contracts import (
     GenerationBackend,
     GenerationCapabilities,
     GenerationError,
@@ -44,10 +44,10 @@ from src.application.generation.ports import (
 )
 
 # R2-A3：timeout / 输出上限 / 并发上下限与有效并发放大规则真源已下沉
-# ``src.domain.generation.local_cli_policy``。这里保留同对象导入（非复制实现），
+# ``agent_service.domain.generation.local_cli_policy``。这里保留同对象导入（非复制实现），
 # 供本模块内部调用与 ``tests/test_local_cli_backend.py`` 使用；
 # R2-A4 物理搬包时改为直接 import 新路径。
-from src.domain.generation.local_cli_policy import (
+from agent_service.domain.generation.local_cli_policy import (
     DEFAULT_GENERATION_BACKEND_MAX_CONCURRENCY,
     DEFAULT_LOCAL_CLI_BACKEND_MAX_CONCURRENCY,
     DEFAULT_LOCAL_CLI_MAX_OUTPUT_BYTES,
@@ -307,7 +307,7 @@ SAFE_LOCAL_CLI_PRESETS = {
 
 
 # R2-A3：``effective_local_cli_concurrency`` 真源在
-# ``src.domain.generation.local_cli_policy``（见顶部导入）。
+# ``agent_service.domain.generation.local_cli_policy``（见顶部导入）。
 
 
 def build_local_cli_env(source: Optional[Mapping[str, str]] = None) -> Dict[str, str]:
@@ -336,7 +336,7 @@ def _popen_session_kwargs() -> Dict[str, Any]:
 
 
 # R2-A2：``redact_diagnostic_text`` 及其脱敏辅助簇（URL / webhook / 敏感参数识别）
-# 已整体下沉 ``src.domain.generation.diagnostics``。本模块通过顶部同对象导入使用，
+# 已整体下沉 ``agent_service.domain.generation.diagnostics``。本模块通过顶部同对象导入使用，
 # 不再保留实现副本；R2-A4 物理搬包时改为直接 import 新路径。
 
 
