@@ -14,12 +14,12 @@ A股自选股智能分析系统 - 分析服务层
 import uuid
 from typing import List, Optional
 
-from src.application.analysis.analyzer import AnalysisResult
-from src.application.market.market_review import run_market_review
-from src.application.analysis.pipeline import StockAnalysisPipeline
-from src.config import Config, get_config
-from src.domain.shared.enums import ReportType
-from src.application.notification.notification import NotificationService
+from analysis_service.application.analysis.analyzer import AnalysisResult
+from analysis_service.application.market.market_review import run_market_review
+from analysis_service.application.analysis.pipeline import StockAnalysisPipeline
+from analysis_service.config import Config, get_config
+from analysis_service.domain.shared.enums import ReportType
+from analysis_service.application.notification.notification import NotificationService
 
 
 def analyze_stock(

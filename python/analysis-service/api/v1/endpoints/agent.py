@@ -23,9 +23,9 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 from api.deps import get_agent_conversation_service
 from api.v1.schemas.system_config import AgentBackendStatusResponse
-from src.application.agent import AgentConversationService
-from src.config import get_config
-from src.application.runtime.agent_model import list_agent_model_deployments
+from analysis_service.application.agent import AgentConversationService
+from analysis_service.config import get_config
+from agent_service import list_agent_model_deployments
 
 # Tool name -> Chinese display name mapping
 # 工具标识到中文展示名的映射，供 SSE 进度事件直接渲染，避免前端硬编码一套翻译。
@@ -197,9 +197,18 @@ async def get_agent_models():
     Returns:
         AgentModelsResponse: 已配置模型部署及主/备标记。
     """
-    config = get_config()
-    from src.application.agent.agent_backend import AgentBackendConfigError, resolve_agent_backend_id
+    from agent_service.contracts import GenerationError
+    from analysis_service.bootstrap.agent import fetch_remote_agent_models
+    from analysis_service.application.agent.agent_backend import AgentBackendConfigError, resolve_agent_backend_id
 
+    try:
+        remote_models = await asyncio.to_thread(fetch_remote_agent_models)
+    except GenerationError as exc:
+        raise HTTPException(status_code=503, detail={"error_code": exc.error_code.value}) from exc
+    if remote_models is not None:
+        return AgentModelsResponse(models=[AgentModelDeployment(**item) for item in remote_models])
+
+    config = get_config()
     try:
         selected_backend = resolve_agent_backend_id(config)
     except AgentBackendConfigError:
@@ -253,8 +262,8 @@ def _build_skills_response(config) -> SkillsResponse:
     Returns:
         SkillsResponse: 可用技能与默认选中项。
     """
-    from src.application.agent.factory import get_skill_manager
-    from src.application.agent.skills.defaults import get_primary_default_skill_id
+    from analysis_service.application.agent.factory import get_skill_manager
+    from analysis_service.application.agent.skills.defaults import get_primary_default_skill_id
 
     skill_manager = get_skill_manager(config)
     available_skills = sorted(
@@ -503,7 +512,7 @@ async def send_chat_to_notification(request: SendChatRequest):
     Side Effects:
         触发外部通知发送。
     """
-    from src.application.notification.notification import NotificationService
+    from analysis_service.application.notification.notification import NotificationService
 
     loop = asyncio.get_running_loop()
     success = await loop.run_in_executor(
@@ -531,7 +540,7 @@ def _build_executor(config, skills: Optional[List[str]] = None):
     Returns:
         Agent 执行器实例。
     """
-    from src.bootstrap.agent import build_agent_chat_executor
+    from analysis_service.bootstrap.agent import build_agent_chat_executor
 
     return build_agent_chat_executor(config, skills=skills)
 
@@ -545,7 +554,7 @@ def _get_agent_chat_status(config) -> Dict[str, Any]:
     Returns:
         Dict[str, Any]: 后端可用性、实验标记与版本等字段。
     """
-    from src.application.runtime.agent_backend_status import AgentBackendStatusService
+    from analysis_service.application.runtime.agent_backend_status import AgentBackendStatusService
 
     return AgentBackendStatusService(config=config).get_status()
 
@@ -561,7 +570,7 @@ def _select_agent_chat_backend(config) -> str:
     Returns:
         str: 后端标识。
     """
-    from src.application.runtime.agent_backend_status import evaluate_agent_backend_config
+    from analysis_service.application.runtime.agent_backend_status import evaluate_agent_backend_config
 
     evaluation = evaluate_agent_backend_config(config)
     if not evaluation["available"]:
@@ -661,9 +670,9 @@ async def agent_research(request: ResearchRequest):
         context = {"stock_code": request.stock_code}
 
     try:
-        from src.application.agent.research import ResearchAgent
-        from src.application.agent.factory import get_tool_registry
-        from src.bootstrap.agent import build_agent_llm_adapter
+        from analysis_service.application.agent.research import ResearchAgent
+        from analysis_service.application.agent.factory import get_tool_registry
+        from analysis_service.bootstrap.agent import build_agent_llm_adapter
 
         registry = get_tool_registry()
         llm_adapter = build_agent_llm_adapter(config)

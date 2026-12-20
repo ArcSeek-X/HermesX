@@ -12,8 +12,10 @@ from __future__ import annotations
 
 def configure_analyzer_runtime() -> None:
     """装配 Analyzer LLM 运行时端口（幂等：seam 仅非 None 覆盖）。"""
-    from src.application.analysis.analyzer_runtime_ports import AnalyzerLLMPort  # noqa: F401  契约锚点
-    from src.infrastructure.providers.analyzer_runtime import AnalyzerLLMAdapter
-    from src.application.analysis.analyzer import set_analyzer_llm_port
+    from analysis_service.application.analysis.analyzer_runtime_ports import AnalyzerLLMPort  # noqa: F401  契约锚点
+    from agent_service import LiteLLMRuntimeAdapter as AnalyzerLLMAdapter
+    from analysis_service.application.analysis.analyzer import set_analyzer_llm_port, set_remote_generation_factory
+    from analysis_service.infrastructure.agent_client import build_remote_client
 
     set_analyzer_llm_port(AnalyzerLLMAdapter())
+    set_remote_generation_factory(build_remote_client)

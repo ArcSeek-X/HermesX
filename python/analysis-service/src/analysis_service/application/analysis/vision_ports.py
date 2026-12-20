@@ -9,13 +9,15 @@
 Key 轮询、Prompt、重试退避与结果解析仍留在应用层用例中——它们属于识别业务的可观察
 行为（配置优先级、重试语义、审计日志），而不是厂商适配细节。
 
-实现见 ``src.infrastructure.generation.vision_litellm.LitellmVisionAdapter``；未显式
+实现见 ``agent_service.infrastructure.generation.vision_litellm.LitellmVisionAdapter``；未显式
 装配时由用例层惰性创建默认适配器（``set_vision_completion_port`` 可替换）。
 """
 
 from __future__ import annotations
 
-from typing import Dict, Optional, Protocol, runtime_checkable
+from typing import Callable, Dict, Optional, Protocol, runtime_checkable
+
+from agent_service.contracts import VisionRequest, VisionResult
 
 
 @runtime_checkable
@@ -44,11 +46,22 @@ class VisionCompletionPort(Protocol):
 
 # —— Vision 端口的 bootstrap seam（W5.5）——
 #
-# application 不得 import ``src.infrastructure``；默认实现改由下面这对 hook 取得：
+# application 不得 import ``analysis_service.infrastructure``；默认实现改由下面这对 hook 取得：
 # 具体实现（``LitellmVisionAdapter``）由入口（``main.py`` / ``api_lifecycle`` /
-# 测试 conftest）经 ``src.bootstrap.analysis.configure_vision_completion_port()`` 注册。
+# 测试 conftest）经 ``analysis_service.bootstrap.analysis.configure_vision_completion_port()`` 注册。
 # 与取数/持久化端口一致，未注册时直接抛错，把漏装配暴露在启动期而不是静默失败。
 _vision_completion_port: Optional[VisionCompletionPort] = None
+_vision_generation_port: Optional[Callable[[VisionRequest], VisionResult]] = None
+
+
+def set_vision_generation_port(port: Optional[Callable[[VisionRequest], VisionResult]]) -> None:
+    """Register image generation with model selection delegated to the AI service."""
+    global _vision_generation_port
+    _vision_generation_port = port
+
+
+def get_vision_generation_port() -> Optional[Callable[[VisionRequest], VisionResult]]:
+    return _vision_generation_port
 
 
 def set_vision_completion_port(port: Optional[VisionCompletionPort]) -> None:
@@ -62,7 +75,7 @@ def get_vision_completion_port() -> VisionCompletionPort:
     if _vision_completion_port is None:
         raise RuntimeError(
             "VisionCompletionPort 未装配：请在启动链路调用 "
-            "src.bootstrap.analysis.configure_vision_completion_port()（CLI 见 "
-            "main.py，API 见 src.bootstrap.api_lifecycle，测试见 tests/conftest.py）"
+            "analysis_service.bootstrap.analysis.configure_vision_completion_port()（CLI 见 "
+            "main.py，API 见 analysis_service.bootstrap.api_lifecycle，测试见 tests/conftest.py）"
         )
     return _vision_completion_port

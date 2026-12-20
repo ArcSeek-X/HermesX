@@ -33,11 +33,11 @@ from dataclasses import dataclass, field
 from math import ceil
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
 
-from src.application.agent.chat_context import build_visible_chat_history
-from src.application.agent.dashboard_payload import sanitize_agent_dashboard_payload
-from src.application.agent.disagreement import build_agent_disagreement_summary
-from src.application.agent.llm_ports import AgentLLMPort
-from src.application.agent.protocols import (
+from analysis_service.application.agent.chat_context import build_visible_chat_history
+from analysis_service.application.agent.dashboard_payload import sanitize_agent_dashboard_payload
+from analysis_service.application.agent.disagreement import build_agent_disagreement_summary
+from agent_service.contracts import AgentLLMPort
+from analysis_service.application.agent.protocols import (
     AgentContext,
     AgentRunStats,
     StageFailureReason,
@@ -47,32 +47,32 @@ from src.application.agent.protocols import (
     normalize_decision_signal,
     normalize_stage_failure_reason,
 )
-from src.application.agent.skills.defaults import is_skill_agent_name
-from src.application.agent.skills.engine import EvidencePartition, StrategyEngine, StrategyResult, StrategyResultStatus
-from src.application.agent.skills.scheduler import AgentSkillScheduler, SkillBatchResult
-from src.application.agent.risk_override import (
+from analysis_service.application.agent.skills.defaults import is_skill_agent_name
+from analysis_service.application.agent.skills.engine import EvidencePartition, StrategyEngine, StrategyResult, StrategyResultStatus
+from analysis_service.application.agent.skills.scheduler import AgentSkillScheduler, SkillBatchResult
+from analysis_service.application.agent.risk_override import (
     RiskOverrideApplication,
     build_risk_override_application,
     build_risk_override_plan,
 )
-from src.application.agent.runtime_facts import (
+from analysis_service.application.agent.runtime_facts import (
     AgentRuntimeFacts,
     DegradationBoundary,
     DegradedEvent,
     PipelineTerminationFact,
     build_agent_runtime_facts,
 )
-from src.application.agent.runner import parse_dashboard_json
-from src.application.agent.stock_scope import resolve_stock_scope
-from src.application.agent.stream_events import stream_event
-from src.application.agent.tools.registry import ToolRegistry
-from src.config import AGENT_MAX_STEPS_DEFAULT, get_config
-from src.domain.shared.report_language import normalize_report_language
+from analysis_service.application.agent.runner import parse_dashboard_json
+from analysis_service.application.agent.stock_scope import resolve_stock_scope
+from agent_service.contracts import stream_event
+from analysis_service.application.agent.tools.registry import ToolRegistry
+from analysis_service.config import AGENT_MAX_STEPS_DEFAULT, get_config
+from analysis_service.domain.shared.report_language import normalize_report_language
 
 if TYPE_CHECKING:
-    from src.application.agent.executor import AgentResult
+    from analysis_service.application.agent.executor import AgentResult
 
-from src.application.agent.dashboard_finalizer import (
+from analysis_service.application.agent.dashboard_finalizer import (
     _adjust_operation_advice,
     _adjust_sentiment_score,
     _coerce_level_value,
@@ -385,7 +385,7 @@ class AgentOrchestrator:
 
         Returns an ``AgentResult`` (same type as ``AgentExecutor.run``).
         """
-        from src.application.agent.executor import AgentResult
+        from analysis_service.application.agent.executor import AgentResult
 
         ctx = self._build_context(task, context)
         ctx.meta["response_mode"] = "dashboard"
@@ -435,7 +435,7 @@ class AgentOrchestrator:
         context: Optional[Dict[str, Any]] = None,
     ) -> PreparedOrchestratorChatTurn:
         """Prepare context and persist the user turn before SSE acceptance."""
-        from src.application.agent.conversation import conversation_manager
+        from analysis_service.application.agent.conversation import conversation_manager
 
         scope_resolution = resolve_stock_scope(message, context)
         ctx = self._build_context(message, scope_resolution.effective_context)
@@ -465,8 +465,8 @@ class AgentOrchestrator:
         progress_callback: Optional[Callable] = None,
     ) -> "AgentResult":
         """Execute an accepted multi-agent Chat turn and persist its result."""
-        from src.application.agent.executor import AgentResult
-        from src.application.agent.conversation import conversation_manager
+        from analysis_service.application.agent.executor import AgentResult
+        from analysis_service.application.agent.conversation import conversation_manager
 
         orch_result = self._execute_pipeline(
             turn.context,
@@ -795,10 +795,10 @@ class AgentOrchestrator:
 
     def _build_agent_chain(self, ctx: AgentContext) -> list:
         """Instantiate the ordered agent list based on ``self.mode``."""
-        from src.application.agent.agents.technical_agent import TechnicalAgent
-        from src.application.agent.agents.intel_agent import IntelAgent
-        from src.application.agent.agents.decision_agent import DecisionAgent
-        from src.application.agent.agents.risk_agent import RiskAgent
+        from analysis_service.application.agent.agents.technical_agent import TechnicalAgent
+        from analysis_service.application.agent.agents.intel_agent import IntelAgent
+        from analysis_service.application.agent.agents.decision_agent import DecisionAgent
+        from analysis_service.application.agent.agents.risk_agent import RiskAgent
 
         self._skill_agent_names = set()
 
@@ -834,7 +834,7 @@ class AgentOrchestrator:
         lightweight agent wrappers for each.
         """
         try:
-            from src.application.agent.skills.router import SkillRouter
+            from analysis_service.application.agent.skills.router import SkillRouter
             common_kwargs = dict(
                 tool_registry=self.tool_registry,
                 llm_adapter=self.llm_adapter,
@@ -846,7 +846,7 @@ class AgentOrchestrator:
             if not selected:
                 return []
 
-            from src.application.agent.skills.skill_agent import SkillAgent
+            from analysis_service.application.agent.skills.skill_agent import SkillAgent
             agents = []
             for skill_id in selected:
                 agent = self._prepare_agent(SkillAgent(
@@ -1002,7 +1002,7 @@ class AgentOrchestrator:
         consensus and stores it in context so the decision agent can use it.
         """
         try:
-            from src.application.agent.skills.aggregator import SkillAggregator
+            from analysis_service.application.agent.skills.aggregator import SkillAggregator
             aggregator = SkillAggregator()
             consensus = aggregator.aggregate(ctx)
             if consensus:

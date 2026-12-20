@@ -20,44 +20,34 @@ from typing import Optional, Dict, Any, List, Tuple, Callable
 
 from json_repair import repair_json
 
-from src.application.agent.provider_trace import resolved_model_provider_identity
-from src.application.agent.skills.defaults import CORE_TRADING_SKILL_POLICY_ZH
-from src.config import (
+from analysis_service.application.agent.skills.defaults import CORE_TRADING_SKILL_POLICY_ZH
+from analysis_service.config import (
     Config,
-    extra_litellm_params,
-    get_api_keys_for_model,
     get_config,
-    get_configured_llm_models,
     resolve_news_window_days,
 )
-from src.domain.generation.hermes_rules import (
-    HERMES_CHANNEL_NAME,
-    build_hermes_redaction_values,
-    canonicalize_hermes_model_ref,
-    filter_non_hermes_deployments,
-    hermes_blocked_route_candidates,
-    is_masked_secret_placeholder,
-    route_deployment_origins,
-    route_has_hermes,
-    sanitize_hermes_error_text,
-)
-from src.application.generation.catalog import (
-    resolve_generation_backend_id,
-    resolve_generation_fallback_backend_id,
-)
-from src.domain.generation.backend_identity import (
+from agent_service import AllModelsFailedError as _AllModelsFailedError
+from agent_service import (
     LOCAL_CLI_GENERATION_BACKEND_IDS,
     LITELLM_BACKEND_ID,
+    LiteLLMCompletionExecutor,
+    dispatch_litellm_completion,
+    generate_with_backend_fallback,
+    get_hermes_config_error,
+    get_mixed_hermes_route_error,
+    initialize_litellm_router,
+    redact_diagnostic_text,
+    resolve_generation_backend_id,
+    resolve_generation_fallback_backend_id,
+    sanitize_hermes_exception_text,
 )
-from src.application.generation.ports import (
+from agent_service.contracts import (
     GenerationBackend,
     GenerationError,
     GenerationErrorCode,
 )
-from src.domain.generation.diagnostics import redact_diagnostic_text
-from src.domain.generation.response_content import strip_leading_think_wrapper
-from src.data.stock_mapping import STOCK_NAME_MAP
-from src.domain.shared.report_language import (
+from analysis_service.data.stock_mapping import STOCK_NAME_MAP
+from analysis_service.domain.shared.report_language import (
     get_signal_level,
     get_no_data_text,
     get_placeholder_text,
@@ -70,34 +60,34 @@ from src.domain.shared.report_language import (
     localize_trend_prediction,
     normalize_report_language,
 )
-from src.domain.analysis.chip_rules import (
+from analysis_service.domain.analysis.chip_rules import (
     build_chip_structure as _build_chip_structure_from_data,
     has_meaningful_chip_data as _has_meaningful_chip_data,
     safe_float as _safe_float,
 )
-from src.domain.analysis.prompt_sanitizer import (
+from analysis_service.domain.analysis.prompt_sanitizer import (
     sanitize_trend_analysis_for_prompt as _sanitize_trend_analysis_for_prompt,
 )
-from src.domain.decision.action import build_action_fields
-from src.domain.decision.scale import (
+from analysis_service.domain.decision.action import build_action_fields
+from analysis_service.domain.decision.scale import (
     CANONICAL_DECISION_SCALE_PROMPT_ZH,
     score_band_metadata,
 )
-from src.domain.decision.stability_rules import (
+from analysis_service.domain.decision.stability_rules import (
     as_dict_for_decision_guard as _as_dict_for_decision_guard,
     capital_flow_bias_with_status as _capital_flow_bias_with_status,
     first_list_value as _first_list_value,
     first_numeric_value as _first_numeric_value,
     is_significant_structural_risk as _is_significant_structural_risk,
 )
-from src.application.analysis.report_schema import AnalysisReportSchema
-from src.domain.market.context import detect_market, get_market_role, get_market_guidelines
-from src.application.market.daily_market_context import format_daily_market_context_prompt_section
-from src.application.reporting.market_phase_prompt import format_market_phase_prompt_section
-from src.application.reporting.market_structure_prompt import format_market_structure_prompt_section
+from analysis_service.application.analysis.report_schema import AnalysisReportSchema
+from analysis_service.domain.market.context import detect_market, get_market_role, get_market_guidelines
+from analysis_service.application.market.daily_market_context import format_daily_market_context_prompt_section
+from analysis_service.application.reporting.market_phase_prompt import format_market_phase_prompt_section
+from analysis_service.application.reporting.market_structure_prompt import format_market_structure_prompt_section
 
-from src.domain.analysis.result import AnalysisResult
-from src.application.analysis.result_policy import (
+from analysis_service.domain.analysis.result import AnalysisResult
+from analysis_service.application.analysis.result_policy import (
     _localized_text,
     _normalize_risk_warning_values,
     check_content_integrity,
@@ -120,7 +110,7 @@ from src.application.analysis.result_policy import (
     _set_structural_hold_wording,
     populate_decision_action_fields,
 )
-from src.application.reporting.analysis_prompt import (
+from analysis_service.application.reporting.analysis_prompt import (
     AnalysisPromptBuilder,
     SYSTEM_PROMPT,
     LEGACY_DEFAULT_SYSTEM_PROMPT,
@@ -130,7 +120,7 @@ from src.application.reporting.analysis_prompt import (
     _phase_aware_quote_labels,
     _should_hide_regular_session_ohlc,
 )
-from src.application.analysis.response_parser import AnalysisResponseParser
+from analysis_service.application.analysis.response_parser import AnalysisResponseParser
 
 logger = logging.getLogger(__name__)
 
@@ -139,6 +129,14 @@ logger = logging.getLogger(__name__)
 # 模块级 import ports：seam 仅持有运行时绑定的端口对象，bootstrap 装配时才引用两侧类型
 # （延续 S2d 断环惯例，避免包内用例件与分析器构造期的潜在导入环）。
 _analyzer_llm_port = None
+_remote_generation_factory = None
+_INVALID_REMOTE_CONFIG = object()
+
+
+def set_remote_generation_factory(factory) -> None:
+    """Bind the transport selector at bootstrap."""
+    global _remote_generation_factory
+    _remote_generation_factory = factory
 
 
 def set_analyzer_llm_port(port) -> None:
@@ -242,7 +240,7 @@ def call_litellm_with_param_recovery(
     """生成参数恢复重试的模块级转发（R2-A3）。
 
     保留本名字是因为 ``tests/test_market_analyzer_generate_text.py`` 有 4 处
-    ``patch("src.application.analysis.analyzer.call_litellm_with_param_recovery")``
+    ``patch("analysis_service.application.analysis.analyzer.call_litellm_with_param_recovery")``
     锚点；转发到 ``GenerationRuntimePort.completion_with_recovery`` 后 patch 语义
     不变。测试 re-point 后（R2-A4 同期）本函数删除。
     """
@@ -305,63 +303,18 @@ def _legacy_audit_marker_specs(
     return markers
 
 
-def _legacy_router_provider_alias(model: str) -> str:
-    """legacy Router 别名：按 provider 前缀归组（§4.3 A2 F1 型提模块级，原
-    GeminiAnalyzer 静态方法；调用点均在类内，收口为裸调用）。"""
-    provider = model.split("/", 1)[0] if "/" in model else "openai"
-    return f"__legacy_{provider}__"
-
-
-class _LiteLLMStreamError(RuntimeError):
-    """Internal error wrapper that records whether any text was streamed."""
-
-    def __init__(self, message: str, *, partial_received: bool = False):
-        """构造分析器并装配生成相关依赖。"""
-        super().__init__(message)
-        self.partial_received = partial_received
-
-
-class _AllModelsFailedError(Exception):
-    """Raised when every model in the fallback chain fails.
-
-    This includes both LLM call errors and JSON parse errors (when a
-    ``response_validator`` is provided to :meth:`GeminiAnalyzer._call_litellm`).
-
-    The ``last_response_text`` attribute holds the raw text from the last model
-    that *did* return a response (but whose JSON could not be validated), so
-    callers can still attempt a best-effort text fallback.
-
-    ``last_model`` and ``last_usage`` record the model name and token usage
-    from the last attempt so callers can persist usage even on fallback.
-    """
-
-    def __init__(
-        self,
-        message: str,
-        *,
-        last_response_text: Optional[str] = None,
-        last_model: Optional[str] = None,
-        last_usage: Optional[Dict[str, Any]] = None,
-    ):
-        """构造分析器并装配生成相关依赖。"""
-        super().__init__(message)
-        self.last_response_text = last_response_text
-        self.last_model = last_model
-        self.last_usage = last_usage or {}
-
-
-from src.utils.data_processing import normalize_report_signal_attribution
+from analysis_service.utils.data_processing import normalize_report_signal_attribution
 
 
 # ---------- chip_structure fallback (Issue #589) ----------
 
 
 # W5.1：风险短语判定/数值归一/资金流方向、趋势 Prompt 清洗、筹码健康度等纯规则
-# 已分别下沉到 src.domain.decision.stability_rules、src.domain.analysis.prompt_sanitizer
-# 与 src.domain.analysis.chip_rules；本文件只保留编排与字段回写。
+# 已分别下沉到 analysis_service.domain.decision.stability_rules、analysis_service.domain.analysis.prompt_sanitizer
+# 与 analysis_service.domain.analysis.chip_rules；本文件只保留编排与字段回写。
 
 
-# dict 归一/列表取值/数值解析/资金流方向纯规则已下沉 src.domain.decision.stability_rules（W5.1）
+# dict 归一/列表取值/数值解析/资金流方向纯规则已下沉 analysis_service.domain.decision.stability_rules（W5.1）
 
 
 class GeminiAnalyzer:
@@ -415,8 +368,10 @@ class GeminiAnalyzer:
         self._router = None
         self._legacy_router_model_list: List[Dict[str, Any]] = []
         self._litellm_available = False
+        self._remote_generation = None
+        self._remote_config = None
         self._init_litellm()
-        if not self._litellm_available:
+        if not self._litellm_available and self._remote_generation is None:
             try:
                 backend_id, _fallback_backend_id = self._resolve_generation_backend_config()
             except GenerationError:
@@ -449,7 +404,7 @@ class GeminiAnalyzer:
 
         resolved_state = getattr(self, "_resolved_prompt_state", None)
         if resolved_state is None:
-            from src.application.agent.factory import resolve_skill_prompt_state
+            from analysis_service.application.agent.factory import resolve_skill_prompt_state
 
             prompt_state = resolve_skill_prompt_state(
                 self._get_runtime_config(),
@@ -528,157 +483,56 @@ class GeminiAnalyzer:
 - 所有面向用户的人类可读文本值必须使用中文。
 """
 
-    def _has_channel_config(self, config: Config) -> bool:
-        """Check if multi-channel config (channels / YAML / legacy model_list) is active."""
-        return bool(config.llm_model_list) and not all(
-            e.get('model_name', '').startswith('__legacy_') for e in config.llm_model_list
-        )
-
-    @staticmethod
-    def _build_legacy_router_model_list_from_config(
-        model: str,
-        model_list: List[Dict[str, Any]],
-    ) -> List[Dict[str, Any]]:
-        """Build legacy-router candidates from configured legacy llm_model_list entries."""
-        if not model:
-            return []
-        target_model = model
-        target_legacy_alias = _legacy_router_provider_alias(model)
-        legacy_entries: List[Dict[str, Any]] = []
-        for entry in model_list or []:
-            if not isinstance(entry, dict):
-                continue
-            model_name = str(entry.get("model_name") or "").strip()
-            if model_name != target_legacy_alias:
-                continue
-
-            params = entry.get("litellm_params")
-            if not isinstance(params, dict):
-                continue
-
-            api_key = str(params.get("api_key") or "").strip()
-            if not api_key or len(api_key) < 8:
-                continue
-
-            deployed_params = dict(params)
-            deployed_params["model"] = target_model
-            deployed_params["api_key"] = api_key
-            legacy_entries.append({
-                "model_name": target_model,
-                "litellm_params": deployed_params,
-            })
-
-        return legacy_entries
-
     def _init_litellm(self) -> None:
-        """Initialize litellm Router from channels / YAML / legacy keys."""
-        config = self._get_runtime_config()
-        if self._get_hermes_config_error(config) is not None:
-            logger.error("Analyzer LLM: Hermes channel configuration blocks legacy fallback")
-            return
-        litellm_model = config.litellm_model
-        if not litellm_model:
-            backend_id = ""
+        """Initialize the configured transport before touching local credentials."""
+        if _remote_generation_factory is not None:
             try:
-                backend_id = resolve_generation_backend_id(config)
-            except GenerationError:
-                pass
-            if backend_id in LOCAL_CLI_GENERATION_BACKEND_IDS:
-                logger.info(
-                    "Analyzer LiteLLM: LITELLM_MODEL not configured; using %s generation backend",
-                    backend_id,
-                )
-            else:
-                logger.warning("Analyzer LLM: LITELLM_MODEL not configured")
-            return
-
-        self._litellm_available = True
-
-        # --- Channel / YAML path: build Router from pre-built model_list ---
-        if self._has_channel_config(config):
-            model_list = config.llm_model_list
-            if self._get_mixed_hermes_route_error(config, litellm_model) is not None:
-                self._litellm_available = False
-                logger.error("Analyzer LLM: mixed Hermes/non-Hermes route requires deployment-level no-proxy support")
-                return
-            router_model_list = model_list
-            if route_has_hermes(model_list, litellm_model):
-                # Hermes-only routes are dispatched directly with a request-scoped
-                # no-proxy OpenAI client. Keeping them out of Router prevents the
-                # default proxy-aware transport from seeing the Hermes bearer key.
-                router_model_list = filter_non_hermes_deployments(model_list)
-                if not router_model_list:
-                    self._litellm_available = True
-                    logger.info("Analyzer LLM: Hermes-only route will use direct no-proxy completion")
-                    return
-            # Router 构造/签名不兼容兜底收纳 AnalyzerLLMPort.build_router（§4.3 A2）；
-            # 保留 try/else 形态：else 分支的初始化 info 日志仅在构造成功时打印。
-            try:
-                self._router = _get_analyzer_llm_port().build_router(
-                    model_list=router_model_list,
-                )
-            except TypeError:  # pragma: no cover - 适配器内部已兜底，兼容外部 patch 形态
-                self._router = None
-            else:
-                unique_models = list(dict.fromkeys(
-                    e['litellm_params']['model'] for e in model_list
-                ))
-                logger.info(
-                    f"Analyzer LLM: Router initialized from channels/YAML — "
-                    f"{len(router_model_list)} deployment(s), models: {unique_models}"
-                )
-                return
-
-        # --- Legacy path: build Router for multi-key, or use single key ---
-        keys = get_api_keys_for_model(litellm_model, config)
-        legacy_model_list = self._build_legacy_router_model_list_from_config(
-            litellm_model,
-            config.llm_model_list,
-        )
-        if len(legacy_model_list) <= 1 and keys:
-            extra_params = extra_litellm_params(litellm_model, config)
-            configured_model_list = [
-                {
-                    "model_name": litellm_model,
-                    "litellm_params": {
-                        "model": litellm_model,
-                        "api_key": k,
-                        **extra_params,
-                    },
+                remote_client = _remote_generation_factory()
+            except (GenerationError, ValueError) as exc:
+                remote_client = _INVALID_REMOTE_CONFIG
+                self._remote_config = {
+                    "available": False,
+                    "error": exc if isinstance(exc, GenerationError) else GenerationError(
+                        GenerationErrorCode.CAPABILITY_UNSUPPORTED, "configuration", False, False,
+                        "agent-service", details={"reason": "invalid_service_configuration"},
+                    ),
                 }
-                for k in keys
-            ]
-            if not legacy_model_list:
-                legacy_model_list = configured_model_list
-            elif len(legacy_model_list) < len(configured_model_list):
-                legacy_model_list = configured_model_list
-
-        if len(legacy_model_list) > 1:
-            self._legacy_router_model_list = legacy_model_list
-            # 同上：legacy 路径 Router 构造经端口，else 仅构造成功时打 info。
-            try:
-                self._router = _get_analyzer_llm_port().build_router(
-                    model_list=legacy_model_list,
-                )
-            except TypeError:  # pragma: no cover - 适配器内部已兜底，兼容外部 patch 形态
+            if remote_client is _INVALID_REMOTE_CONFIG:
+                self._remote_mode = True
+                self._remote_generation = None
                 self._router = None
-            else:
-                logger.info(
-                    f"Analyzer LLM: Legacy Router initialized with {len(legacy_model_list)} keys "
-                    f"for {litellm_model}"
-                )
+                self._legacy_router_model_list = []
+                self._litellm_available = False
+                logger.warning("Remote generation service is unavailable: %s", self._remote_config["error"])
                 return
+            if remote_client is not None:
+                self._remote_mode = True
+                self._remote_generation = remote_client
+                self._router = None
+                self._legacy_router_model_list = []
+                self._litellm_available = False
+                try:
+                    self._remote_config = remote_client.text_configuration()
+                except GenerationError as exc:
+                    # A transient outage must not fail analyzer construction; the
+                    # error is surfaced through availability and the next call.
+                    self._remote_config = {"available": False, "error": exc}
+                if self._remote_config.get("error") is not None:
+                    logger.warning("Remote generation backend is not available: %s", self._remote_config["error"])
+                return
+        state = initialize_litellm_router(self._get_runtime_config(), _get_analyzer_llm_port())
+        self._router = state.router
+        self._legacy_router_model_list = state.legacy_model_list
+        self._litellm_available = state.available
 
-        if keys:
-            logger.info(f"Analyzer LLM: litellm initialized (model={litellm_model})")
-        else:
-            logger.info(
-                f"Analyzer LLM: litellm initialized (model={litellm_model}, "
-                f"API key from environment)"
-            )
+    def _is_remote_mode(self) -> bool:
+        """Whether the AI service, rather than embedded local credentials, is selected."""
+        return getattr(self, "_remote_mode", False)
 
     def is_available(self) -> bool:
         """Check whether the configured generation backend is available."""
+        if self._is_remote_mode():
+            return (getattr(self, "_remote_config", None) or {}).get("error") is None
         backend_error = self.get_generation_backend_config_error()
         if backend_error is not None:
             return self._can_use_generation_fallback(backend_error)
@@ -713,14 +567,16 @@ class GeminiAnalyzer:
 
     def get_generation_backend_config_error(self) -> Optional[GenerationError]:
         """Return a structured backend config error, if the backend cannot run."""
+        if self._is_remote_mode():
+            return (getattr(self, "_remote_config", None) or {}).get("error")
         try:
             backend_id, _fallback_backend_id = self._resolve_generation_backend_config()
             config = self._get_runtime_config()
-            hermes_error = self._get_hermes_config_error(config)
+            hermes_error = get_hermes_config_error(config)
             if hermes_error is not None:
                 return hermes_error
             for model in [getattr(config, "litellm_model", "")] + list(getattr(config, "litellm_fallback_models", []) or []):
-                mixed_error = self._get_mixed_hermes_route_error(config, model)
+                mixed_error = get_mixed_hermes_route_error(config, model)
                 if mixed_error is not None:
                     return mixed_error
             if backend_id in LOCAL_CLI_GENERATION_BACKEND_IDS:
@@ -732,144 +588,6 @@ class GeminiAnalyzer:
             return exc
         return None
 
-    def _get_hermes_config_error(self, config: Config) -> Optional[GenerationError]:
-        """返回 Hermes 配置错误信息。"""
-        issues = list(getattr(config, "llm_channel_config_issues", []) or [])
-        if not getattr(config, "llm_blocks_legacy_fallback", False) or not issues:
-            return None
-        blocked_routes = set(getattr(config, "llm_blocked_hermes_routes", []) or [])
-        selected_models = [
-            ("LITELLM_MODEL", getattr(config, "litellm_model", "") or ""),
-            *[
-                ("LITELLM_FALLBACK_MODELS", fallback_model)
-                for fallback_model in list(getattr(config, "litellm_fallback_models", []) or [])
-            ],
-        ]
-        selected_blocked_route = ""
-        selected_field = ""
-        for field_name, model in selected_models:
-            raw_model = str(model or "").strip()
-            if not raw_model:
-                continue
-            candidates = hermes_blocked_route_candidates(raw_model)
-            candidates.add(raw_model)
-            try:
-                candidates.add(canonicalize_hermes_model_ref(raw_model).route_model)
-            except (TypeError, ValueError) as exc:
-                logger.debug("Failed to canonicalize selected Hermes route candidate %r: %s", raw_model, exc)
-            matched = candidates & blocked_routes
-            if matched:
-                selected_blocked_route = sorted(matched)[0]
-                selected_field = field_name
-                break
-        if blocked_routes and not selected_blocked_route and getattr(config, "llm_model_list", None):
-            return None
-        first = issues[0]
-        code = (
-            "explicit_hermes_route_invalid"
-            if selected_blocked_route
-            else first.get("code", "invalid_hermes_channel")
-        )
-        return GenerationError(
-            error_code=GenerationErrorCode.UNSAFE_CONFIG,
-            stage="configuration",
-            retryable=False,
-            fallbackable=False,
-            backend=LITELLM_BACKEND_ID,
-            provider=HERMES_CHANNEL_NAME,
-            details={
-                "field": selected_field or first.get("field", "LLM_HERMES_API_KEY"),
-                "code": code,
-                "reason": code,
-                "message": first.get("message", "Hermes channel configuration is invalid"),
-                "issues": issues,
-                "route_name": selected_blocked_route or None,
-            },
-        )
-
-    def _get_mixed_hermes_route_error(self, config: Config, model: str) -> Optional[GenerationError]:
-        """返回混用 Hermes 路由的配置错误。"""
-        if not model:
-            return None
-        origins = route_deployment_origins(getattr(config, "llm_model_list", []) or [], model)
-        if not origins.is_mixed:
-            return None
-        return GenerationError(
-            error_code=GenerationErrorCode.UNSAFE_CONFIG,
-            stage="configuration",
-            retryable=False,
-            fallbackable=False,
-            backend=LITELLM_BACKEND_ID,
-            provider=HERMES_CHANNEL_NAME,
-            details={
-                "field": "LLM_CHANNELS",
-                "code": "mixed_hermes_route_unsupported",
-                "reason": "router_deployment_no_proxy_unavailable",
-                "route_name": model,
-            },
-        )
-
-    def _hermes_redaction_values_for_model(self, config: Config, model: str = "") -> set[str]:
-        """收集 Hermes 异常文本需脱敏的值。"""
-        redactions: set[str] = set()
-        deployments = list(getattr(config, "llm_model_list", []) or [])
-        selected_deployments = deployments
-        if model:
-            origins = route_deployment_origins(deployments, model)
-            selected_deployments = list(origins.hermes_deployments or [])
-            if not selected_deployments and not origins.has_hermes:
-                return redactions
-        for deployment in selected_deployments:
-            if not isinstance(deployment, dict):
-                continue
-            if not route_has_hermes([deployment], str(deployment.get("model_name") or "")):
-                continue
-            params = deployment.get("litellm_params") or {}
-            if isinstance(params, dict):
-                redactions.update(build_hermes_redaction_values(params.get("api_key")))
-        return redactions
-
-    def _sanitize_hermes_exception_text(
-        self,
-        exc: Any,
-        *,
-        config: Optional[Config] = None,
-        model: str = "",
-    ) -> str:
-        """清洗 Hermes 异常文本中的敏感信息。"""
-        runtime_config = config or self._get_runtime_config()
-        redactions = self._hermes_redaction_values_for_model(runtime_config, model)
-        if not redactions:
-            return str(exc)
-        return sanitize_hermes_error_text(exc, redaction_values=redactions)
-
-    def _litellm_redaction_values_for_model(self, config: Config, model: str = "") -> set[str]:
-        """收集 LiteLLM 异常文本需脱敏的值。"""
-        redactions = self._hermes_redaction_values_for_model(config, model)
-        try:
-            redactions.update(build_hermes_redaction_values(*get_api_keys_for_model(model, config)))
-        except Exception:
-            pass
-        origins = route_deployment_origins(getattr(config, "llm_model_list", []) or [], model)
-        for deployment in (*origins.hermes_deployments, *origins.non_hermes_deployments):
-            params = deployment.get("litellm_params") if isinstance(deployment, dict) else None
-            if isinstance(params, dict):
-                redactions.update(build_hermes_redaction_values(params.get("api_key")))
-        return redactions
-
-    def _sanitize_litellm_exception_text(
-        self,
-        exc: Any,
-        *,
-        config: Optional[Config] = None,
-        model: str = "",
-    ) -> str:
-        """清洗 LiteLLM 异常文本中的敏感信息。"""
-        runtime_config = config or self._get_runtime_config()
-        redactions = self._litellm_redaction_values_for_model(runtime_config, model)
-        sanitized = sanitize_hermes_error_text(exc, redaction_values=redactions)
-        return redact_diagnostic_text(sanitized, limit=500)
-
     def _dispatch_litellm_completion(
         self,
         model: str,
@@ -879,229 +597,24 @@ class GeminiAnalyzer:
         use_channel_router: bool,
         router_model_names: set[str],
     ) -> Any:
-        """Dispatch a LiteLLM completion through router or direct fallback.
-
-        外部调用原语（无代理成对补全/零价注册/裸补全）收纳 AnalyzerLLMPort
-        （§4.3 A2）；本方法保留全部路由分支策略与 kwargs 整形规则。
-        """
-        port = _get_analyzer_llm_port()
-        origins = route_deployment_origins(config.llm_model_list, model)
-        if origins.is_mixed:
-            raise RuntimeError("Hermes/non-Hermes mixed generation route is not supported without deployment-level no-proxy client support")
-        if origins.is_hermes_only:
-            deployment = origins.hermes_deployments[0]
-            params = dict(deployment.get("litellm_params") or {})
-            api_key = str(params.get("api_key") or "").strip()
-            base_url = str(params.get("api_base") or "").strip()
-            if is_masked_secret_placeholder(api_key):
-                raise RuntimeError("Hermes API key is a masked placeholder and cannot be used for generation")
-            timeout = float(call_kwargs.get("timeout") or 30.0)
-            hermes_kwargs = dict(call_kwargs)
-            hermes_kwargs["model"] = str(params.get("model") or model)
-            hermes_kwargs["stream"] = False
-            hermes_kwargs.pop("api_key", None)
-            hermes_kwargs.pop("api_base", None)
-            return port.completion_no_proxy(
-                api_key=api_key,
-                base_url=base_url,
-                timeout=timeout,
-                call_kwargs=hermes_kwargs,
-            )
-
-        # W4.5：厂商参数规则经 ``GenerationRuntimePort`` 取用，不再从 ``src.config``
-        # 转发到 infrastructure。
-        wire_models = _get_generation_runtime_port().resolve_fallback_wire_models(
-            model, config.llm_model_list
+        return dispatch_litellm_completion(
+            model,
+            call_kwargs,
+            config=config,
+            use_channel_router=use_channel_router,
+            router_model_names=router_model_names,
+            router=self._router,
+            port=_get_analyzer_llm_port(),
+            runtime_port=_get_generation_runtime_port(),
         )
-        port.register_fallback_pricing(wire_models)
-        effective_kwargs = dict(call_kwargs)
-        if use_channel_router and self._router and model in router_model_names:
-            return self._router.completion(**effective_kwargs)
-        if self._router and model == config.litellm_model and not use_channel_router:
-            return self._router.completion(**effective_kwargs)
-
-        keys = get_api_keys_for_model(model, config)
-        if keys:
-            effective_kwargs["api_key"] = keys[0]
-        effective_kwargs.update(extra_litellm_params(model, config))
-        return port.completion_direct(**effective_kwargs)
-
-    def _normalize_usage(
-        self,
-        usage_obj: Any,
-        *,
-        model: str = "",
-        provider: Optional[str] = None,
-        messages: Optional[List[Dict[str, Any]]] = None,
-    ) -> Dict[str, Any]:
-        """Normalize usage objects from LiteLLM responses/chunks."""
-        if not usage_obj:
-            usage = _get_generation_usage_port().attach_hmacs({}, messages) if messages is not None else {}
-            return _get_provider_cache_port().filter_telemetry(usage, self._get_runtime_config())
-        usage = _get_generation_usage_port().normalize(usage_obj, model=model, provider=provider)
-        if messages is not None:
-            usage = _get_generation_usage_port().attach_hmacs(usage, messages)
-        return _get_provider_cache_port().filter_telemetry(usage, self._get_runtime_config())
-
-    @staticmethod
-    def _get_response_field(obj: Any, key: str) -> Any:
-        """Read a field from dict-like or object-like LiteLLM payloads."""
-        if isinstance(obj, dict):
-            return obj.get(key)
-        return getattr(obj, key, None)
-
-    def _extract_text_blocks(self, blocks: Any, *, strip: bool = True) -> str:
-        """Extract final-answer text from OpenAI-compatible content blocks.
-
-        Some reasoning models (including MiniMax) expose thinking and final
-        answer blocks in the same list.  Thinking blocks can also carry a
-        ``text`` field, so concatenating every block corrupts structured output
-        by prefixing the JSON answer with chain-of-thought text.
-        """
-        if not blocks:
-            return ""
-
-        parts: List[str] = []
-        for block in blocks:
-            if isinstance(block, str):
-                parts.append(block)
-                continue
-
-            block_type = ""
-            text = None
-            if isinstance(block, dict):
-                block_type = str(block.get("type") or "").strip().lower()
-                text = block.get("text")
-                if text is None:
-                    text = block.get("content")
-            else:
-                block_type = str(getattr(block, "type", "") or "").strip().lower()
-                text = getattr(block, "text", None)
-                if text is None:
-                    text = getattr(block, "content", None)
-
-            # Keep untyped legacy blocks for compatibility, but typed blocks
-            # must explicitly represent final output text.
-            if block_type and block_type not in {"text", "output_text"}:
-                continue
-            if isinstance(text, str) and text:
-                parts.append(text)
-
-        result = "".join(parts)
-        return result.strip() if strip else result
-
-    def _extract_completion_text(self, response: Any) -> str:
-        """Extract text from non-stream LiteLLM completion responses."""
-        choices = self._get_response_field(response, "choices")
-        if not choices:
-            return ""
-
-        choice = choices[0]
-        message = self._get_response_field(choice, "message")
-
-        content_blocks = self._get_response_field(choice, "content_blocks")
-        if content_blocks is None and message is not None:
-            content_blocks = self._get_response_field(message, "content_blocks")
-        block_text = self._extract_text_blocks(content_blocks)
-        if block_text:
-            return strip_leading_think_wrapper(block_text)
-
-        content = None
-        if message is not None:
-            content = self._get_response_field(message, "content")
-        if content is None:
-            content = self._get_response_field(choice, "content")
-
-        if isinstance(content, list):
-            return strip_leading_think_wrapper(self._extract_text_blocks(content))
-        if isinstance(content, str):
-            return strip_leading_think_wrapper(content)
-        return str(content).strip() if content is not None else ""
-
-    def _extract_stream_text(self, chunk: Any) -> str:
-        """Extract provider-agnostic text delta from a LiteLLM streaming chunk."""
-        choices = chunk.get("choices") if isinstance(chunk, dict) else getattr(chunk, "choices", None)
-        if not choices:
-            return ""
-
-        choice = choices[0]
-        delta = choice.get("delta") if isinstance(choice, dict) else getattr(choice, "delta", None)
-        message = choice.get("message") if isinstance(choice, dict) else getattr(choice, "message", None)
-
-        content: Any = None
-        if isinstance(delta, dict):
-            content = delta.get("content")
-        elif isinstance(delta, str):
-            content = delta
-        elif delta is not None:
-            content = getattr(delta, "content", None)
-
-        if content is None:
-            if isinstance(message, dict):
-                content = message.get("content")
-            elif message is not None:
-                content = getattr(message, "content", None)
-
-        if isinstance(content, list):
-            return self._extract_text_blocks(content, strip=False)
-
-        return content if isinstance(content, str) else ""
-
-    def _consume_litellm_stream(
-        self,
-        stream_response: Any,
-        *,
-        model: str,
-        usage_model: Optional[str] = None,
-        provider: Optional[str] = None,
-        progress_callback: Optional[Callable[[int], None]] = None,
-    ) -> Tuple[str, Dict[str, Any]]:
-        """Consume a LiteLLM stream into a single text payload."""
-        chunks: List[str] = []
-        usage: Dict[str, Any] = {}
-        chars_received = 0
-        next_emit_at = 1
-
-        try:
-            for chunk in stream_response:
-                chunk_usage = _get_generation_usage_port().extract_payload(chunk)
-                normalized_usage = self._normalize_usage(
-                    chunk_usage,
-                    model=usage_model or model,
-                    provider=provider,
-                )
-                if normalized_usage:
-                    usage = normalized_usage
-
-                delta_text = self._extract_stream_text(chunk)
-                if not delta_text:
-                    continue
-
-                chunks.append(delta_text)
-                chars_received += len(delta_text)
-                if progress_callback and chars_received >= next_emit_at:
-                    progress_callback(chars_received)
-                    next_emit_at = chars_received + 160
-        except Exception as exc:
-            raise _LiteLLMStreamError(
-                f"{model} stream interrupted: {exc}",
-                partial_received=chars_received > 0,
-            ) from exc
-
-        response_text = strip_leading_think_wrapper("".join(chunks))
-        if not response_text:
-            raise _LiteLLMStreamError(
-                f"{model} stream returned empty response",
-                partial_received=False,
-            )
-
-        if progress_callback and chars_received > 0:
-            progress_callback(chars_received)
-
-        return response_text, usage
 
     def get_generation_backend(self, backend_id: Optional[str] = None) -> GenerationBackend:
         """Return the configured generation backend."""
+        if self._is_remote_mode():
+            if self._remote_generation is None:
+                raise self._remote_config["error"]
+            resolved_backend_id = backend_id or self._remote_config.get("backend_id") or LITELLM_BACKEND_ID
+            return self._remote_generation.generation_backend(resolved_backend_id, self.TEXT_SYSTEM_PROMPT)
         config = self._get_runtime_config()
         resolved_backend_id = backend_id or self._resolve_generation_backend_config()[0]
         return _get_generation_backend_factory_port().create(
@@ -1123,101 +636,25 @@ class GeminiAnalyzer:
     ) -> Tuple[str, str, Dict[str, Any]]:
         """Compatibility wrapper around the configured generation backend."""
         preflight_error = self.get_generation_backend_config_error()
-        if preflight_error is not None and not self._can_use_generation_fallback(preflight_error):
-            raise preflight_error
-        backend_id, fallback_backend_id = self._resolve_generation_backend_config()
-        try:
+        if preflight_error is not None:
+            if self._is_remote_mode() or not self._can_use_generation_fallback(preflight_error):
+                raise preflight_error
+        if self._is_remote_mode():
+            # The AI service owns the model and backend fallback chain, so a
+            # failure is surfaced instead of retrying with local credentials.
+            backend_id = self._remote_config.get("backend_id") or LITELLM_BACKEND_ID
             result = self.get_generation_backend(backend_id).generate(
-                prompt,
-                generation_config,
-                system_prompt=system_prompt,
-                stream=stream,
+                prompt, generation_config, system_prompt=system_prompt, stream=stream,
                 stream_progress_callback=stream_progress_callback,
-                response_validator=response_validator,
-                audit_context=audit_context,
+                response_validator=response_validator, audit_context=audit_context,
             )
-        except GenerationError as exc:
-            if not exc.fallbackable or not fallback_backend_id:
-                raise
-            try:
-                fallback_backend = self.get_generation_backend(fallback_backend_id)
-            except GenerationError as fallback_exc:
-                raise GenerationError(
-                    error_code=fallback_exc.error_code,
-                    stage="fallback",
-                    retryable=False,
-                    fallbackable=False,
-                    backend=fallback_backend_id,
-                    provider=fallback_exc.provider,
-                    details={
-                        "primary_error": {
-                            "error_code": exc.error_code.value,
-                            "backend": exc.backend,
-                            "provider": exc.provider,
-                            "stage": exc.stage,
-                            "details": exc.details,
-                        },
-                        "fallback_error": fallback_exc.details,
-                    },
-                ) from fallback_exc
-            try:
-                result = fallback_backend.generate(
-                    prompt,
-                    generation_config,
-                    system_prompt=system_prompt,
-                    stream=stream,
-                    stream_progress_callback=stream_progress_callback,
-                    response_validator=response_validator,
-                    audit_context=audit_context,
-                )
-            except _AllModelsFailedError:
-                raise
-            except GenerationError as fallback_exc:
-                raise GenerationError(
-                    error_code=fallback_exc.error_code,
-                    stage="fallback",
-                    retryable=False,
-                    fallbackable=False,
-                    backend=fallback_backend_id,
-                    provider=fallback_exc.provider,
-                    details={
-                        "reason": "fallback_backend_failed",
-                        "primary_error": {
-                            "error_code": exc.error_code.value,
-                            "backend": exc.backend,
-                            "provider": exc.provider,
-                            "stage": exc.stage,
-                            "details": exc.details,
-                        },
-                        "fallback_error": {
-                            "error_code": fallback_exc.error_code.value,
-                            "backend": fallback_exc.backend,
-                            "provider": fallback_exc.provider,
-                            "stage": fallback_exc.stage,
-                            "details": fallback_exc.details,
-                        },
-                    },
-                ) from fallback_exc
-            except Exception as fallback_exc:
-                raise GenerationError(
-                    error_code=GenerationErrorCode.UNKNOWN_BACKEND_ERROR,
-                    stage="fallback",
-                    retryable=False,
-                    fallbackable=False,
-                    backend=fallback_backend_id,
-                    provider=fallback_backend_id,
-                    details={
-                        "reason": "fallback_backend_failed",
-                        "primary_error": {
-                            "error_code": exc.error_code.value,
-                            "backend": exc.backend,
-                            "provider": exc.provider,
-                            "stage": exc.stage,
-                            "details": exc.details,
-                        },
-                        "fallback_error": str(fallback_exc),
-                    },
-                ) from fallback_exc
+            return result.text, result.model, result.usage
+        backend_id, fallback_backend_id = self._resolve_generation_backend_config()
+        result = generate_with_backend_fallback(
+            self.get_generation_backend, backend_id, fallback_backend_id, prompt, generation_config,
+            system_prompt=system_prompt, stream=stream, stream_progress_callback=stream_progress_callback,
+            response_validator=response_validator, audit_context=audit_context,
+        )
         return result.text, result.model, result.usage
 
     def _call_litellm_impl(
@@ -1231,232 +668,27 @@ class GeminiAnalyzer:
         response_validator: Optional[Callable[[str], None]] = None,
         audit_context: Optional[Dict[str, Any]] = None,
     ) -> Tuple[str, str, Dict[str, Any]]:
-        """Call LLM via litellm with fallback across configured models.
-
-        When channels/YAML are configured, every model goes through the Router
-        (which handles per-model key selection, load balancing, and retries).
-        In legacy mode, the primary model may use the Router while fallback
-        models fall back to direct completion via AnalyzerLLMPort
-        （§4.3 A2：裸补全/无代理补全/Router 构造均经端口，见 _dispatch_litellm_completion）。
-
-        Args:
-            prompt: User prompt text.
-            generation_config: Dict with optional keys: temperature, max_output_tokens, max_tokens.
-            response_validator: Optional callable that accepts the raw response text and raises
-                an exception if the response is unacceptable (e.g. not valid JSON).  When it
-                raises, the current model is treated as failed and the next fallback model is
-                tried.  If all models fail validation, :class:`_AllModelsFailedError` is raised
-                with ``last_response_text`` set to the last raw response received.
-
-        Returns:
-            Tuple of (response text, model_used, usage). On success model_used is the full model
-            name and usage is a dict with prompt_tokens, completion_tokens, total_tokens.
-        """
-        config = self._get_runtime_config()
-        max_tokens = (
-            generation_config.get('max_output_tokens')
-            or generation_config.get('max_tokens')
-            or 8192
+        """Run shared LiteLLM generation using host configuration and telemetry ports."""
+        executor = LiteLLMCompletionExecutor(
+            config=self._get_runtime_config(),
+            router=self._router,
+            legacy_router_model_list=getattr(self, "_legacy_router_model_list", None) or [],
+            llm_port=_get_analyzer_llm_port(),
+            runtime_port=_get_generation_runtime_port(),
+            usage_port=_get_generation_usage_port(),
+            cache_port=_get_provider_cache_port(),
         )
-        requested_temperature = generation_config.get('temperature', 0.7)
-        requested_timeout = generation_config.get("timeout")
-
-        models_to_try = [config.litellm_model] + (config.litellm_fallback_models or [])
-        models_to_try = [m for m in models_to_try if m]
-
-        use_channel_router = self._has_channel_config(config)
-
-        last_error = None
-        last_response_text: Optional[str] = None
-        last_model: Optional[str] = None
-        last_usage: Dict[str, Any] = {}
-        effective_system_prompt = system_prompt or self.TEXT_SYSTEM_PROMPT
-        router_model_names = set(get_configured_llm_models(config.llm_model_list))
-        for model in models_to_try:
-            origins = route_deployment_origins(config.llm_model_list, model)
-            model_stream = bool(stream and not origins.has_hermes)
-            recovery_model_list = config.llm_model_list
-            legacy_router_model_list = getattr(self, "_legacy_router_model_list", None) or []
-            if legacy_router_model_list and model == config.litellm_model and not use_channel_router:
-                recovery_model_list = legacy_router_model_list
-            usage_model, usage_provider = resolved_model_provider_identity(model, recovery_model_list)
-
-            try:
-                def _attach_usage_audit(
-                    usage: Dict[str, Any],
-                    messages: List[Dict[str, Any]],
-                ) -> Dict[str, Any]:
-                    """附加本次生成的用量审计信息。"""
-                    if audit_context is None:
-                        return _get_provider_cache_port().filter_telemetry(
-                            _get_generation_usage_port().attach_hmacs(usage, messages),
-                            config,
-                        )
-                    effective_audit_context = dict(audit_context)
-                    effective_audit_context["provider"] = usage_provider
-                    effective_audit_context["transport"] = (
-                        effective_audit_context.get("transport") or "litellm"
-                    )
-                    return _get_provider_cache_port().filter_telemetry(
-                        _get_generation_usage_port().attach_legacy_audit(
-                            usage,
-                            messages,
-                            effective_audit_context,
-                        ),
-                        config,
-                    )
-
-                model_short = model.split("/")[-1] if "/" in model else model
-                extra = _get_generation_runtime_port().thinking_extra_body(model_short)
-                call_kwargs: Dict[str, Any] = {
-                    "model": model,
-                    "messages": [
-                        {"role": "system", "content": effective_system_prompt},
-                        {"role": "user", "content": prompt},
-                    ],
-                    "max_tokens": max_tokens,
-                }
-                if requested_timeout not in (None, ""):
-                    call_kwargs["timeout"] = requested_timeout
-                if extra:
-                    call_kwargs["extra_body"] = extra
-                uses_router = (
-                    (use_channel_router and self._router and model in router_model_names)
-                    or (self._router and model == config.litellm_model and not use_channel_router)
-                )
-                if not uses_router:
-                    try:
-                        keys = get_api_keys_for_model(model, config)
-                    except AttributeError:
-                        keys = []
-                    if keys:
-                        call_kwargs["api_key"] = keys[0]
-                    try:
-                        call_kwargs.update(extra_litellm_params(model, config))
-                    except AttributeError:
-                        pass
-                call_kwargs = _get_generation_runtime_port().apply_params(
-                    call_kwargs,
-                    model,
-                    requested_temperature,
-                    model_list=recovery_model_list,
-                )
-                route_context = _get_provider_cache_port().build_route_context(
-                    model=model,
-                    provider=usage_provider,
-                    call_kwargs=call_kwargs,
-                    model_list=recovery_model_list,
-                    call_type="analysis",
-                )
-                hint_result = _get_provider_cache_port().apply_hints(call_kwargs, route_context, config)
-                call_kwargs = hint_result.call_kwargs
-                if requested_timeout not in (None, ""):
-                    call_kwargs["timeout"] = requested_timeout
-                if hint_result.diagnostics:
-                    logger.debug("[PromptCache] %s", hint_result.diagnostics)
-
-                _stream_text: Optional[str] = None
-                _stream_usage: Dict[str, Any] = {}
-
-                if model_stream:
-                    try:
-                        stream_response = call_litellm_with_param_recovery(
-                            lambda kwargs: self._dispatch_litellm_completion(
-                                model,
-                                kwargs,
-                                config=config,
-                                use_channel_router=use_channel_router,
-                                router_model_names=router_model_names,
-                            ),
-                            model=model,
-                            call_kwargs={**call_kwargs, "stream": True},
-                            model_list=recovery_model_list,
-                            cache_recovery=False,
-                            logger=logger,
-                        )
-                        _stream_text, _stream_usage = self._consume_litellm_stream(
-                            stream_response,
-                            model=model,
-                            usage_model=usage_model,
-                            provider=usage_provider,
-                            progress_callback=stream_progress_callback,
-                        )
-                    except _LiteLLMStreamError as exc:
-                        safe_error = self._sanitize_litellm_exception_text(exc, config=config, model=model)
-                        if exc.partial_received:
-                            logger.warning(
-                                "[LiteLLM] %s stream failed after partial output, retrying non-stream for same model: %s",
-                                model,
-                                safe_error,
-                            )
-                        else:
-                            logger.warning(
-                                "[LiteLLM] %s stream unavailable before first chunk, falling back to non-stream: %s",
-                                model,
-                                safe_error,
-                            )
-                        last_error = RuntimeError(f"{type(exc).__name__}: {safe_error}")
-                    except Exception as exc:
-                        safe_error = self._sanitize_litellm_exception_text(exc, config=config, model=model)
-                        logger.warning(
-                            "[LiteLLM] %s stream request failed before first chunk, falling back to non-stream: %s",
-                            model,
-                            safe_error,
-                        )
-
-                if _stream_text is not None:
-                    last_response_text = _stream_text
-                    last_model = model
-                    _stream_usage = _attach_usage_audit(_stream_usage, call_kwargs["messages"])
-                    last_usage = _stream_usage
-                    if response_validator is not None:
-                        response_validator(_stream_text)
-                    return _stream_text, model, _stream_usage
-
-                response = call_litellm_with_param_recovery(
-                    lambda kwargs: self._dispatch_litellm_completion(
-                        model,
-                        kwargs,
-                        config=config,
-                        use_channel_router=use_channel_router,
-                        router_model_names=router_model_names,
-                    ),
-                    model=model,
-                    call_kwargs=call_kwargs,
-                    model_list=recovery_model_list,
-                    logger=logger,
-                )
-
-                content = self._extract_completion_text(response)
-                if content:
-                    usage_messages = None if audit_context is not None else call_kwargs["messages"]
-                    usage = self._normalize_usage(
-                        _get_generation_usage_port().extract_payload(response),
-                        model=usage_model or model,
-                        provider=usage_provider,
-                        messages=usage_messages,
-                    )
-                    if audit_context is not None:
-                        usage = _attach_usage_audit(usage, call_kwargs["messages"])
-                    last_response_text = content
-                    last_model = model
-                    last_usage = usage
-                    if response_validator is not None:
-                        response_validator(content)
-                    return (content, model, usage)
-                raise ValueError("LLM returned empty response")
-
-            except Exception as e:
-                safe_error = self._sanitize_litellm_exception_text(e, config=config, model=model)
-                logger.warning("[LiteLLM] %s failed: %s", model, safe_error)
-                last_error = RuntimeError(f"{type(e).__name__}: {safe_error}")
-                continue
-
-        raise _AllModelsFailedError(
-            f"All LLM models failed (tried {len(models_to_try)} model(s)). Last error: {last_error}",
-            last_response_text=last_response_text,
-            last_model=last_model,
-            last_usage=last_usage,
+        return executor.execute(
+            prompt,
+            generation_config,
+            system_prompt=system_prompt or self.TEXT_SYSTEM_PROMPT,
+            call_type="analysis",
+            stream=stream,
+            stream_progress_callback=stream_progress_callback,
+            response_validator=response_validator,
+            audit_context=audit_context,
+            dispatch=self._dispatch_litellm_completion,
+            completion_with_recovery=call_litellm_with_param_recovery,
         )
 
     def generate_text(
@@ -1796,7 +1028,7 @@ class GeminiAnalyzer:
             return result
 
         except Exception as e:
-            safe_error = self._sanitize_hermes_exception_text(e)
+            safe_error = sanitize_hermes_exception_text(e, config=self._get_runtime_config())
             logger.error("AI 分析 %s(%s) 失败: %s", name, code, safe_error)
             return AnalysisResult(
                 code=code,

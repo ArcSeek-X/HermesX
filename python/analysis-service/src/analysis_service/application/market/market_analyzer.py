@@ -20,23 +20,23 @@ from typing import Callable, Optional, Dict, Any, List, Tuple
 
 import pandas as pd
 
-from src.config import get_config
-from src.domain.shared.report_language import normalize_report_language
-from src.application.intelligence.search_service import SearchService
-from src.domain.market.profile import get_profile, MarketProfile
-from src.domain.market.strategy import get_market_strategy_blueprint
-from src.application.generation.catalog import (
+from analysis_service.config import get_config
+from analysis_service.domain.shared.report_language import normalize_report_language
+from analysis_service.application.intelligence.search_service import SearchService
+from analysis_service.domain.market.profile import get_profile, MarketProfile
+from analysis_service.domain.market.strategy import get_market_strategy_blueprint
+from agent_service import (
     resolve_generation_backend_id,
     resolve_generation_fallback_backend_id,
 )
-from src.application.generation.ports import GenerationError
-from src.domain.market.light import MARKET_LIGHT_REGIONS, MarketLightSnapshot
-from src.application.runtime.run_diagnostics import record_llm_run, record_llm_run_started
-from src.application.intelligence.intelligence_service import IntelligenceService
-from src.application.market.ports import MarketReviewDataPort
+from agent_service.contracts import GenerationError
+from analysis_service.domain.market.light import MARKET_LIGHT_REGIONS, MarketLightSnapshot
+from analysis_service.application.runtime.run_diagnostics import record_llm_run, record_llm_run_started
+from analysis_service.application.intelligence.intelligence_service import IntelligenceService
+from analysis_service.application.market.ports import MarketReviewDataPort
 
-from src.domain.market.review import MarketIndex, MarketOverview, MarketLightReviewResult
-from src.application.reporting.market_review_prompt import MarketReviewPromptBuilder
+from analysis_service.domain.market.review import MarketIndex, MarketOverview, MarketLightReviewResult
+from analysis_service.application.reporting.market_review_prompt import MarketReviewPromptBuilder
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # ``MarketAnalyzer`` 需要指数、涨跌统计与行业 / 概念排行取数能力。具体
 # ``DataFetcherManager`` 依赖由 :class:`MarketReviewDataPort` 适配器承接，
-# 默认工厂在进程启动时由 ``src.bootstrap.market.configure_market_review`` 写入；
+# 默认工厂在进程启动时由 ``analysis_service.bootstrap.market.configure_market_review`` 写入；
 # 未装配时降级为空概览并只警告一次，等价于原实现「所有数据源失败」的路径。
 _default_market_review_data_provider_factory: Optional[
     Callable[[], MarketReviewDataPort]
@@ -57,7 +57,7 @@ _null_provider_warned = False
 def set_default_market_review_data_provider_factory(
     factory: Optional[Callable[[], MarketReviewDataPort]],
 ) -> None:
-    """装配大盘复盘取数默认工厂（幂等，由 ``src.bootstrap.market`` 调用）。"""
+    """装配大盘复盘取数默认工厂（幂等，由 ``analysis_service.bootstrap.market`` 调用）。"""
     global _default_market_review_data_provider_factory
     _default_market_review_data_provider_factory = factory
 

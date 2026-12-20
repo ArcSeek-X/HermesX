@@ -9,19 +9,23 @@
 
 from __future__ import annotations
 
-from src.application.analysis import analyzer as analyzer_module
-from src.application.runtime import generation_backend_status as status_module
-from src.application.runtime import system_config_service as system_config_module
-from src.infrastructure.generation.adapters import (
+from agent_service import configure_usage_path_resolver
+from analysis_service.application.analysis import analyzer as analyzer_module
+from analysis_service.application.runtime import generation_backend_status as status_module
+from analysis_service.application.runtime import system_config_service as system_config_module
+from analysis_service.infrastructure.generation.adapters import (
     GenerationBackendFactoryAdapter,
     GenerationRuntimeAdapter,
     GenerationUsageAdapter,
     ProviderCacheAdapter,
 )
+from analysis_service.utils.project_paths import runtime_path
 
 
 def configure_generation_runtime() -> None:
     """装配生成链路四端口（幂等；重复调用只覆盖同类型对象）。"""
+
+    configure_usage_path_resolver(runtime_path)
 
     factory_port = GenerationBackendFactoryAdapter()
     runtime_port = GenerationRuntimeAdapter()
