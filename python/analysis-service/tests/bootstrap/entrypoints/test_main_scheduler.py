@@ -28,9 +28,9 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
         stock_codes = ["cn-stock", "jp-stock", "kr-stock", "us-stock", "none-stock"]
 
         with patch(
-            "src.domain.market.trading_calendar.get_market_for_stock",
+            "analysis_service.domain.market.trading_calendar.get_market_for_stock",
             side_effect=lambda code: {"cn-stock": "cn", "jp-stock": "jp", "kr-stock": "kr", "us-stock": "us"}.get(code),
-        ), patch("src.domain.market.trading_calendar.get_open_markets_today", return_value={"jp", "kr"}):
+        ), patch("analysis_service.domain.market.trading_calendar.get_open_markets_today", return_value={"jp", "kr"}):
             filtered_codes, effective_region, should_skip_all = main._compute_trading_day_filter(
                 config,
                 args,
@@ -65,10 +65,10 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
              patch("main.get_config", return_value=config), \
              patch("main._reload_runtime_config", return_value=config), \
              patch("main._build_schedule_time_provider", return_value=lambda: "18:00"), \
-             patch("src.infrastructure.observability.logging_config.setup_logging"), \
+             patch("analysis_service.infrastructure.observability.logging_config.setup_logging"), \
              patch("main.run_full_analysis") as run_full_analysis, \
              patch("main.logger.warning") as warning_log, \
-             patch("src.application.runtime.scheduler.run_with_schedule", side_effect=fake_run_with_schedule):
+             patch("analysis_service.application.runtime.scheduler.run_with_schedule", side_effect=fake_run_with_schedule):
             exit_code = main.main()
 
         self.assertEqual(exit_code, 0)
@@ -109,9 +109,9 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
              patch("main.get_config", return_value=startup_config), \
              patch("main._reload_runtime_config", return_value=runtime_config), \
              patch("main._build_schedule_time_provider", return_value=lambda: "09:30"), \
-             patch("src.infrastructure.observability.logging_config.setup_logging"), \
+             patch("analysis_service.infrastructure.observability.logging_config.setup_logging"), \
              patch("main.run_full_analysis") as run_full_analysis, \
-             patch("src.application.runtime.scheduler.run_with_schedule", side_effect=fake_run_with_schedule):
+             patch("analysis_service.application.runtime.scheduler.run_with_schedule", side_effect=fake_run_with_schedule):
             exit_code = main.main()
 
         self.assertEqual(exit_code, 0)
@@ -150,10 +150,10 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
              patch("main.get_config", return_value=config), \
              patch("main._reload_runtime_config", return_value=config) as reload_config, \
              patch("main._build_schedule_time_provider", return_value=lambda: "18:00"), \
-             patch("src.infrastructure.observability.logging_config.setup_logging"), \
+             patch("analysis_service.infrastructure.observability.logging_config.setup_logging"), \
              patch("main.run_full_analysis") as run_full_analysis, \
-             patch("src.bootstrap.alert.build_alert_worker", return_value=worker) as worker_cls, \
-             patch("src.application.runtime.scheduler.run_with_schedule", side_effect=fake_run_with_schedule):
+             patch("analysis_service.bootstrap.alert.build_alert_worker", return_value=worker) as worker_cls, \
+             patch("analysis_service.application.runtime.scheduler.run_with_schedule", side_effect=fake_run_with_schedule):
             exit_code = main.main()
 
         self.assertEqual(exit_code, 0)
@@ -199,10 +199,10 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
              patch("main.get_config", return_value=config), \
              patch("main._reload_runtime_config", return_value=config), \
              patch("main._build_schedule_time_provider", return_value=lambda: "18:00"), \
-             patch("src.infrastructure.observability.logging_config.setup_logging"), \
+             patch("analysis_service.infrastructure.observability.logging_config.setup_logging"), \
              patch("main.run_full_analysis") as run_full_analysis, \
-             patch("src.bootstrap.alert.build_alert_worker", return_value=worker) as worker_cls, \
-             patch("src.application.runtime.scheduler.run_with_schedule", side_effect=fake_run_with_schedule):
+             patch("analysis_service.bootstrap.alert.build_alert_worker", return_value=worker) as worker_cls, \
+             patch("analysis_service.application.runtime.scheduler.run_with_schedule", side_effect=fake_run_with_schedule):
             exit_code = main.main()
 
         self.assertEqual(exit_code, 0)
@@ -237,7 +237,7 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
              patch("main.start_api_server", side_effect=RuntimeError("port busy")), \
              patch("main.start_bot_stream_clients") as start_bots, \
              patch("main.run_full_analysis") as run_full_analysis, \
-             patch("src.application.runtime.scheduler.run_with_schedule", side_effect=fake_run_with_schedule), \
+             patch("analysis_service.application.runtime.scheduler.run_with_schedule", side_effect=fake_run_with_schedule), \
              patch("main.logger.error") as error_log:
             exit_code = main.main()
 
@@ -250,7 +250,7 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
         error_log.assert_called_once()
 
     def test_serve_with_enabled_schedule_uses_api_runtime_scheduler(self) -> None:
-        from src.application.runtime.runtime_scheduler import (
+        from analysis_service.application.runtime.runtime_scheduler import (
             CLI_SCHEDULER_OWNER_ENV,
             RUNTIME_SCHEDULER_ARGS_ENV,
             RUNTIME_SCHEDULER_RUN_IMMEDIATELY_ENV,
@@ -290,7 +290,7 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
              patch("main.start_api_server", side_effect=fake_start_api_server), \
              patch("main.start_bot_stream_clients") as start_bots, \
              patch("main.time.sleep", side_effect=KeyboardInterrupt), \
-             patch("src.application.runtime.scheduler.run_with_schedule") as run_with_schedule:
+             patch("analysis_service.application.runtime.scheduler.run_with_schedule") as run_with_schedule:
             exit_code = main.main()
 
         self.assertEqual(exit_code, 0)
@@ -309,7 +309,7 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
         run_with_schedule.assert_not_called()
 
     def test_serve_schedule_flag_enables_api_runtime_scheduler(self) -> None:
-        from src.application.runtime.runtime_scheduler import (
+        from analysis_service.application.runtime.runtime_scheduler import (
             CLI_SCHEDULER_OWNER_ENV,
             RUNTIME_SCHEDULER_ARGS_ENV,
             RUNTIME_SCHEDULER_FORCE_ENABLED_ENV,
@@ -348,7 +348,7 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
              patch("main.start_api_server", side_effect=fake_start_api_server), \
              patch("main.start_bot_stream_clients"), \
              patch("main.time.sleep", side_effect=KeyboardInterrupt), \
-             patch("src.application.runtime.scheduler.run_with_schedule") as run_with_schedule:
+             patch("analysis_service.application.runtime.scheduler.run_with_schedule") as run_with_schedule:
             exit_code = main.main()
 
         self.assertEqual(exit_code, 0)
@@ -368,7 +368,7 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
         run_with_schedule.assert_not_called()
 
     def test_serve_schedule_flag_passes_no_run_immediately_to_runtime_scheduler(self) -> None:
-        from src.application.runtime.runtime_scheduler import RUNTIME_SCHEDULER_RUN_IMMEDIATELY_ENV
+        from analysis_service.application.runtime.runtime_scheduler import RUNTIME_SCHEDULER_RUN_IMMEDIATELY_ENV
 
         args = self._make_args(
             serve=True,
@@ -390,7 +390,7 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
              patch("main.start_api_server", side_effect=fake_start_api_server), \
              patch("main.start_bot_stream_clients"), \
              patch("main.time.sleep", side_effect=KeyboardInterrupt), \
-             patch("src.application.runtime.scheduler.run_with_schedule") as run_with_schedule:
+             patch("analysis_service.application.runtime.scheduler.run_with_schedule") as run_with_schedule:
             exit_code = main.main()
 
         self.assertEqual(exit_code, 0)
@@ -398,7 +398,7 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
         run_with_schedule.assert_not_called()
 
     def test_serve_only_suppresses_startup_scheduler_without_disabling_runtime_owner(self) -> None:
-        from src.application.runtime.runtime_scheduler import (
+        from analysis_service.application.runtime.runtime_scheduler import (
             CLI_SCHEDULER_OWNER_ENV,
             RUNTIME_SCHEDULER_RUN_IMMEDIATELY_ENV,
             RUNTIME_SCHEDULER_SUPPRESS_START_ENV,
@@ -426,7 +426,7 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
              patch("main.start_api_server", side_effect=fake_start_api_server), \
              patch("main.start_bot_stream_clients") as start_bots, \
              patch("main.time.sleep", side_effect=KeyboardInterrupt), \
-             patch("src.application.runtime.scheduler.run_with_schedule") as run_with_schedule:
+             patch("analysis_service.application.runtime.scheduler.run_with_schedule") as run_with_schedule:
             exit_code = main.main()
 
         self.assertEqual(exit_code, 0)
@@ -442,7 +442,7 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
             "_INITIAL_PROCESS_ENV",
             {},
         ), patch(
-            "src.config.env_file.ConfigManager.read_config_map",
+            "analysis_service.config.env_file.ConfigManager.read_config_map",
             side_effect=RuntimeError("boom"),
         ):
             provider = main._build_schedule_time_provider("18:00")
@@ -460,7 +460,7 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
             "_INITIAL_PROCESS_ENV",
             {"SCHEDULE_TIME": "18:00"},
         ), patch(
-            "src.config.env_file.ConfigManager.read_config_map",
+            "analysis_service.config.env_file.ConfigManager.read_config_map",
             side_effect=AssertionError("should not read .env when process env override exists"),
         ):
             provider = main._build_schedule_time_provider("09:30")
@@ -478,7 +478,7 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
             "_INITIAL_PROCESS_ENV",
             {},
         ), patch(
-            "src.config.env_file.ConfigManager.read_config_map",
+            "analysis_service.config.env_file.ConfigManager.read_config_map",
             return_value={},
         ):
             provider = main._build_schedule_time_provider("09:30")
@@ -495,7 +495,7 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
             "_INITIAL_PROCESS_ENV",
             {},
         ), patch(
-            "src.config.env_file.ConfigManager.read_config_map",
+            "analysis_service.config.env_file.ConfigManager.read_config_map",
             return_value={"SCHEDULE_TIME": "  "},
         ):
             provider = main._build_schedule_time_provider("09:30")
@@ -505,7 +505,7 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
         current_time = datetime(2026, 3, 26, 12, 0, tzinfo=timezone.utc)
         target_date = date(2026, 3, 25)
 
-        with patch("src.domain.market.trading_calendar.get_effective_trading_date", return_value=target_date) as get_date:
+        with patch("analysis_service.domain.market.trading_calendar.get_effective_trading_date", return_value=target_date) as get_date:
             self.assertEqual(
                 main._resolve_daily_market_context_target_date("jp", current_time),
                 target_date,
@@ -542,10 +542,10 @@ class MainScheduleModeTestCase(_MainScheduleModeTestCaseFixture, unittest.TestCa
         with patch.object(main, "_refresh_stock_index_cache_for_analysis"), \
              patch.object(main, "_compute_trading_day_filter", return_value=(["600519"], "cn", False)), \
              patch("main._resolve_daily_market_context_target_date", return_value=target_date), \
-             patch("src.application.analysis.pipeline.StockAnalysisPipeline", return_value=pipeline), \
+             patch("analysis_service.application.analysis.pipeline.StockAnalysisPipeline", return_value=pipeline), \
              patch("main._prime_daily_market_context", return_value=("", "")), \
              patch("main._run_market_review_with_shared_lock", return_value="market report") as run_with_lock, \
-             patch("src.application.market.market_review.run_market_review") as run_market_review:
+             patch("analysis_service.application.market.market_review.run_market_review") as run_market_review:
             main.run_full_analysis(config, args, ["600519"])
 
         pipeline.run.assert_called_once()

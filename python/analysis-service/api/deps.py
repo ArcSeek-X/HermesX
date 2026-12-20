@@ -2,7 +2,7 @@
 """
 @file: deps.py
 @description: API 依赖注入统一出口：以 FastAPI Depends 可消费的函数形式转出配置、
-    服务与用例；数据库会话句柄的装配在 src.bootstrap.database，本模块只做转出，
+    服务与用例；数据库会话句柄的装配在 analysis_service.bootstrap.database，本模块只做转出，
     无状态用例按请求装配，应用生命周期级服务缓存在 request.app.state。
 @author: Lensgcx (GaoCangxiong)
 
@@ -12,7 +12,7 @@ API 依赖注入模块
 
 职责：
 1. 作为 API 依赖项的统一出口：数据库会话、配置、服务与用例
-2. 会话/数据库句柄的装配在 ``src.bootstrap.database``，本模块只转出
+2. 会话/数据库句柄的装配在 ``analysis_service.bootstrap.database``，本模块只转出
 
 使用场景：端点通过 ``Depends(get_xxx_service)`` 声明依赖；测试可用
 ``app.dependency_overrides[get_db] = ...`` 替换，因此转出的函数对象必须稳定。
@@ -20,29 +20,29 @@ API 依赖注入模块
 
 from fastapi import Request
 
-from src.application.agent import AgentConversationService
-from src.application.history import HistoryQueryService
-from src.application.market import LimitPoolService, SectorService
-from src.application.quote import QuoteService
-from src.application.recent_search import RecentSearchService
-from src.application.usage import UsageService
-from src.application.watchlist import WatchlistService
-from src.bootstrap.agent import build_agent_conversation_service
-from src.bootstrap.backtest import build_backtest_service
-from src.bootstrap.database import get_db, get_database_manager  # noqa: F401（对外转出）
-from src.bootstrap.history import build_history_query_service
-from src.bootstrap.market import build_limit_pool_service, build_sector_service
-from src.bootstrap.quote import build_quote_service, build_stock_metric_service
-from src.bootstrap.recent_search import build_recent_search_service
-from src.application.quote.stock_metric_service import StockMetricService
-from src.bootstrap.usage import build_usage_service
-from src.bootstrap.watchlist import build_watchlist_service
-from src.config import get_config, Config
-from src.application.backtest.service import BacktestService
-from src.application.runtime.system_config_service import SystemConfigService
-from src.application.runtime.runtime_scheduler import RuntimeSchedulerService
+from analysis_service.application.agent import AgentConversationService
+from analysis_service.application.history import HistoryQueryService
+from analysis_service.application.market import LimitPoolService, SectorService
+from analysis_service.application.quote import QuoteService
+from analysis_service.application.recent_search import RecentSearchService
+from analysis_service.application.usage import UsageService
+from analysis_service.application.watchlist import WatchlistService
+from analysis_service.bootstrap.agent import build_agent_conversation_service
+from analysis_service.bootstrap.backtest import build_backtest_service
+from analysis_service.bootstrap.database import get_db, get_database_manager  # noqa: F401（对外转出）
+from analysis_service.bootstrap.history import build_history_query_service
+from analysis_service.bootstrap.market import build_limit_pool_service, build_sector_service
+from analysis_service.bootstrap.quote import build_quote_service, build_stock_metric_service
+from analysis_service.bootstrap.recent_search import build_recent_search_service
+from analysis_service.application.quote.stock_metric_service import StockMetricService
+from analysis_service.bootstrap.usage import build_usage_service
+from analysis_service.bootstrap.watchlist import build_watchlist_service
+from analysis_service.config import get_config, Config
+from analysis_service.application.backtest.service import BacktestService
+from analysis_service.application.runtime.system_config_service import SystemConfigService
+from analysis_service.application.runtime.runtime_scheduler import RuntimeSchedulerService
 
-# ``get_db`` / ``get_database_manager`` 从 ``src.bootstrap.database`` 原样导出（不做
+# ``get_db`` / ``get_database_manager`` 从 ``analysis_service.bootstrap.database`` 原样导出（不做
 # 包装），保证 ``Depends(...)`` 与 ``dependency_overrides[...]`` 拿到的是同一个函数对象。
 # 若改为包装函数，测试里的 override 键将不再匹配，数据库替换会静默失效。
 
@@ -107,7 +107,15 @@ def get_runtime_scheduler_service(request: Request) -> RuntimeSchedulerService:
     """
     service = getattr(request.app.state, "runtime_scheduler_service", None)
     if service is None:
-        service = RuntimeSchedulerService()
+        from analysis_service.bootstrap.api_lifecycle import (
+            _resolve_cli_config_reloader,
+            _resolve_cli_task_runner,
+        )
+
+        service = RuntimeSchedulerService(
+            task_runner_provider=_resolve_cli_task_runner,
+            config_reloader=_resolve_cli_config_reloader,
+        )
         request.app.state.runtime_scheduler_service = service
     return service
 

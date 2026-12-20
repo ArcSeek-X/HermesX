@@ -16,9 +16,9 @@ from datetime import datetime
 from types import SimpleNamespace
 from typing import Any, Callable, Dict, List, Optional, Set
 
-from src.application.runtime.scheduler import Scheduler
-from src.config import Config, get_config
-from src.domain.shared.schedule_times import normalize_schedule_times
+from analysis_service.application.runtime.scheduler import Scheduler
+from analysis_service.config import Config, get_config
+from analysis_service.domain.shared.schedule_times import normalize_schedule_times
 
 logger = logging.getLogger(__name__)
 CLI_SCHEDULER_OWNER_ENV = "HRS_CLI_SCHEDULER_OWNS_SCHEDULE"
@@ -80,7 +80,7 @@ def build_agent_event_monitor_background_tasks(
     if not getattr(config, "agent_event_monitor_enabled", False):
         return []
 
-    from src.bootstrap.alert import build_alert_worker
+    from analysis_service.bootstrap.alert import build_alert_worker
 
     interval_seconds = _agent_event_monitor_interval_seconds(config)
     try:
@@ -117,10 +117,14 @@ class RuntimeSchedulerService:
         run_immediately_in_background: bool = False,
         background_tasks_provider: Optional[Callable[[Config], List[Dict[str, Any]]]] = None,
         schedule_args_overrides: Optional[Dict[str, Any]] = None,
+        config_reloader: Optional[Callable[[], Config]] = None,
+        task_runner_provider: Optional[Callable[[], Any]] = None,
     ) -> None:
         """装配调度服务：解析 owns_schedule（可被环境变量覆盖）、force_enabled、task_runner、后台任务提供方与计划参数覆盖，并初始化锁/调度器/状态字段。"""
         self._config_provider = config_provider
         self._task_runner = task_runner
+        self._config_reloader = config_reloader
+        self._task_runner_provider = task_runner_provider
         if owns_schedule is None:
             owns_schedule = os.getenv(CLI_SCHEDULER_OWNER_ENV, "").strip().lower() not in {
                 "1",
@@ -172,10 +176,11 @@ class RuntimeSchedulerService:
         return SimpleNamespace(**defaults)
 
     def _reload_config(self) -> Config:
-        """运行时重载配置：委托 main._reload_runtime_config 返回最新 Config。"""
-        from main import _reload_runtime_config
-
-        return _reload_runtime_config()
+        """运行时重载配置：由装配方注入，缺省时回退到进程级配置单例。"""
+        if self._config_reloader is not None:
+            return self._config_reloader()
+        Config.reset_instance()
+        return get_config()
 
     def _record_analysis_busy_skip(self) -> None:
         """记录一次因分析已在运行而被跳过的调度：记下跳过时间与原因，并输出警告日志。"""
@@ -188,10 +193,12 @@ class RuntimeSchedulerService:
         try:
             config = self._reload_config()
             runner = self._task_runner
+            if runner is None and self._task_runner_provider is not None:
+                runner = self._task_runner_provider()
             if runner is None:
-                from main import run_scheduled_analysis
-
-                runner = run_scheduled_analysis
+                raise RuntimeError(
+                    "RuntimeSchedulerService requires an injected analysis runner"
+                )
             self._last_run_at = datetime.now().isoformat()
             result = runner(config, self._make_schedule_args(), stock_codes)
             if result is False:

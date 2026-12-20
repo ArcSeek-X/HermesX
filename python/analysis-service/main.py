@@ -24,14 +24,22 @@ HermesX - A股自选股智能分析系统 - 主调度程序
 """
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+# The analysis package lives under ``src/``; entrypoints add it before importing.
+_SRC_ROOT = str(Path(__file__).resolve().parent / "src")
+if _SRC_ROOT not in sys.path:
+    sys.path.insert(0, _SRC_ROOT)
+
 import multiprocessing
 import os
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 from dotenv import dotenv_values
-from src.utils.project_paths import env_file_path
-from src.bootstrap.environment import (
+from analysis_service.utils.project_paths import env_file_path
+from analysis_service.bootstrap.environment import (
     bootstrap_environment,
     warn_if_public_webui_without_auth,
 )
@@ -76,12 +84,12 @@ import time
 import uuid
 from datetime import date, datetime, timezone, timedelta
 
-from src.webui_frontend import prepare_webui_frontend_assets
-from src.config import get_config, Config
-from src.brokers.futu.portfolio import FutuPortfolioError
+from analysis_service.webui_frontend import prepare_webui_frontend_assets
+from analysis_service.config import get_config, Config
+from analysis_service.brokers.futu.portfolio import FutuPortfolioError
 from data_provider.base import canonical_stock_code
-from src.domain.market.stock_list_parser import split_stock_list
-from src.application.quote.stock_code_utils import resolve_index_stock_code_for_analysis
+from analysis_service.domain.market.stock_list_parser import split_stock_list
+from analysis_service.application.quote.stock_code_utils import resolve_index_stock_code_for_analysis
 
 
 logger = logging.getLogger(__name__)
@@ -135,21 +143,21 @@ def _bootstrap_environment() -> None:
 
     Kept as a thin wrapper because lazy consumers (API / Bot) call it through
     this module. The idempotency guard now lives in
-    :func:`src.bootstrap.environment.bootstrap_environment`.
+    :func:`analysis_service.bootstrap.environment.bootstrap_environment`.
     """
     bootstrap_environment()
 
 
 def _setup_bootstrap_logging(debug: bool = False) -> None:
     """Initialize stderr-only logging before config is loaded."""
-    from src.bootstrap.logging_setup import setup_bootstrap_logging
+    from analysis_service.bootstrap.logging_setup import setup_bootstrap_logging
 
     setup_bootstrap_logging(debug=debug)
 
 
 def _setup_runtime_logging(log_dir: str, debug: bool = False) -> bool:
     """Switch to configured logging, falling back to console on file I/O errors."""
-    from src.bootstrap.logging_setup import setup_runtime_logging
+    from analysis_service.bootstrap.logging_setup import setup_runtime_logging
 
     return setup_runtime_logging(log_dir, debug=debug)
 
@@ -161,7 +169,7 @@ def _get_stock_analysis_pipeline():
     that never call ``main()`` still get ``USE_PROXY`` applied.
     """
     _bootstrap_environment()
-    from src.application.analysis.pipeline import StockAnalysisPipeline as _Pipeline
+    from analysis_service.application.analysis.pipeline import StockAnalysisPipeline as _Pipeline
 
     return _Pipeline
 
@@ -411,7 +419,7 @@ def _compute_trading_day_filter(
     if force_run or not getattr(config, 'trading_day_check_enabled', True):
         return (stock_codes, None, False)
 
-    from src.domain.market.trading_calendar import (
+    from analysis_service.domain.market.trading_calendar import (
         get_market_for_stock,
         get_open_markets_today,
         compute_effective_region,
@@ -441,7 +449,7 @@ def _run_market_review_with_shared_lock(
     **kwargs: Any,
 ) -> Any:
     """在共享锁下执行大盘复盘。"""
-    from src.application.market.market_review_lock import (
+    from analysis_service.application.market.market_review_lock import (
         release_market_review_lock,
         try_acquire_market_review_lock,
     )
@@ -473,7 +481,7 @@ def _is_multi_market_region(region: str) -> bool:
 def _refresh_stock_index_cache_for_analysis(config: Config) -> None:
     """Best-effort stock-index refresh for CLI/scheduled analysis paths."""
     try:
-        from src.application.quote.stock_index_remote_service import (
+        from analysis_service.application.quote.stock_index_remote_service import (
             refresh_remote_stock_index_cache,
             settings_from_config,
         )
@@ -495,7 +503,7 @@ def _resolve_portfolio_stock_codes(args: argparse.Namespace) -> Optional[List[st
     if portfolio != "futu":  # argparse prevents this for CLI callers; keep API callers safe.
         raise ValueError(f"不支持的 portfolio: {portfolio}")
 
-    from src.brokers.futu.portfolio import load_futu_stock_codes
+    from analysis_service.brokers.futu.portfolio import load_futu_stock_codes
 
     stock_codes = [
         canonical_stock_code(code)
@@ -522,7 +530,7 @@ def _prime_daily_market_context(
     if no_market_review or not region:
         return ("", "") if return_full_report else ""
 
-    from src.application.market.daily_market_context import DailyMarketContextService
+    from analysis_service.application.market.daily_market_context import DailyMarketContextService
 
     if not _is_multi_market_region(region):
         service = getattr(pipeline, "_daily_market_context_service", None)
@@ -595,7 +603,7 @@ def _resolve_daily_market_context_target_date(
     normalized_region = str(region or "cn").strip().lower()
     market = normalized_region if normalized_region in {"cn", "hk", "us", "jp", "kr"} else "cn"
 
-    from src.domain.market.trading_calendar import get_effective_trading_date
+    from analysis_service.domain.market.trading_calendar import get_effective_trading_date
 
     return get_effective_trading_date(
         _resolve_daily_market_context_market(market, normalized_region),
@@ -654,7 +662,7 @@ def _run_auto_backtest(config: Config) -> None:
         if not getattr(config, 'backtest_enabled', False):
             return
 
-        from src.bootstrap.backtest import build_backtest_service
+        from analysis_service.bootstrap.backtest import build_backtest_service
 
         logger.info("开始自动回测...")
         service = build_backtest_service()
@@ -705,8 +713,8 @@ def run_full_analysis(
 
     # Import pipeline modules outside the broad try/except so that import-time
     # failures propagate to the caller instead of being silently swallowed.
-    from src.application.market.market_review import run_market_review
-    from src.application.analysis.pipeline import StockAnalysisPipeline
+    from analysis_service.application.market.market_review import run_market_review
+    from analysis_service.application.analysis.pipeline import StockAnalysisPipeline
 
     try:
         _refresh_stock_index_cache_for_analysis(config)
@@ -981,7 +989,7 @@ def run_full_analysis(
 
         # === 新增：生成飞书云文档 ===
         try:
-            from src.infrastructure.reporting.feishu_doc import FeishuDocManager
+            from analysis_service.infrastructure.reporting.feishu_doc import FeishuDocManager
 
             feishu_doc = FeishuDocManager()
             if feishu_doc.is_configured() and (results or market_report):
@@ -1048,7 +1056,7 @@ def _run_analysis_with_runtime_scheduler_lock(
     stock_codes: Optional[List[str]] = None,
 ) -> None:
     """在运行时调度锁下执行分析。"""
-    from src.application.runtime.runtime_scheduler import run_with_global_analysis_lock
+    from analysis_service.application.runtime.runtime_scheduler import run_with_global_analysis_lock
 
     # Keep startup/triggered analysis in sync with API runtime scheduler and
     # run-now entrypoint. Blocking is expected here because startup paths should
@@ -1079,7 +1087,7 @@ def start_api_server(host: str, port: int, config: Config) -> None:
     # machines. Importing first keeps the heavy work out of the probe window;
     # genuine import failures still surface immediately to the caller.
     from api.app import app as fastapi_app
-    from src.bootstrap.serve import serve_api_in_thread
+    from analysis_service.bootstrap.serve import serve_api_in_thread
 
     serve_api_in_thread(fastapi_app, host=host, port=port, config=config)
 
@@ -1113,7 +1121,7 @@ def start_bot_stream_clients(config: Config) -> None:
             # 回执具体实现由入口注入：bot 驱动层不再直接 import sender，
             # 避免 sender 搬入基础设施层后命中 bot 禁入面（R2-B4）。
             from bot.platforms.feishu_stream import set_reply_client_factory
-            from src.infrastructure.notification.senders.feishu_reply_client import FeishuReplyClient
+            from analysis_service.infrastructure.notification.senders.feishu_reply_client import FeishuReplyClient
             set_reply_client_factory(FeishuReplyClient)
             from bot.platforms import start_feishu_stream_background, FEISHU_SDK_AVAILABLE
             if FEISHU_SDK_AVAILABLE:
@@ -1153,7 +1161,7 @@ def _build_schedule_time_provider(default_schedule_time: str):
     3. Documented system default ``"18:00"`` → always fall back here so
        that clearing SCHEDULE_TIME in WebUI correctly resets the schedule.
     """
-    from src.config.env_file import ConfigManager
+    from analysis_service.config.env_file import ConfigManager
 
     _SYSTEM_DEFAULT_SCHEDULE_TIME = "18:00"
     manager = ConfigManager()
@@ -1174,8 +1182,8 @@ def _build_schedule_time_provider(default_schedule_time: str):
 
 def _build_schedule_times_provider(default_schedule_time: str):
     """Read the latest SCHEDULE_TIMES with SCHEDULE_TIME fallback."""
-    from src.config.env_file import ConfigManager
-    from src.domain.shared.schedule_times import normalize_schedule_times
+    from analysis_service.config.env_file import ConfigManager
+    from analysis_service.domain.shared.schedule_times import normalize_schedule_times
 
     _SYSTEM_DEFAULT_SCHEDULE_TIME = "18:00"
     manager = ConfigManager()
@@ -1249,7 +1257,7 @@ def main() -> int:
         logger.warning(warning)
 
     if getattr(args, "check_notify", False):
-        from src.application.alert.notification_diagnostics import (
+        from analysis_service.application.alert.notification_diagnostics import (
             format_notification_diagnostics,
             run_notification_diagnostics,
         )
@@ -1282,20 +1290,28 @@ def main() -> int:
 
     # 进程级装配 history_loader 日线取数网络回退端口（覆盖 CLI 分析/调度路径；
     # serve 路径另在 app_lifespan 再装配一次，setter 幂等）。
-    from src.bootstrap.history import configure_history_loader
+    from analysis_service.bootstrap.history import configure_history_loader
 
     configure_history_loader()
 
     # 进程级装配 TaskService 历史查询用例的历史仓储默认端口（DatabaseManager 门面
     # 作适配器；serve 路径另在 app_lifespan 再装配一次，setter 幂等）。
-    from src.bootstrap.runtime import configure_task_service
+    from analysis_service.bootstrap.runtime import configure_task_service
 
     configure_task_service()
+
+    # 向包内注册 CLI 分析入口，供进程内调度使用。包内不再反向 import 本模块。
+    from analysis_service.bootstrap.api_lifecycle import register_cli_scheduler_seams
+
+    register_cli_scheduler_seams(
+        task_runner=run_scheduled_analysis,
+        config_reloader=_reload_runtime_config,
+    )
 
     # 进程级装配市场热点用例的板块排行默认端口（覆盖无注入的独立构造兜底；
     # serve 路径另在 app_lifespan 再装配一次，setter 幂等）。
     # 同时装配大盘复盘用例的取数默认工厂（MarketReviewDataPort）。
-    from src.bootstrap.market import configure_market_hotspot, configure_market_review
+    from analysis_service.bootstrap.market import configure_market_hotspot, configure_market_review
 
     configure_market_hotspot()
     configure_market_review()
@@ -1303,7 +1319,7 @@ def main() -> int:
     # 进程级装配技术信号扫描用例的取数默认端口（K 线/涨停池；复用既有 quote/market
     # 端口实现；serve 路径另在 app_lifespan 再装配一次，setter 幂等）。
     # 同时装配 decision 域四个仓储端口与日线仓储端口的缺省工厂（PP-5），两步均为幂等。
-    from src.bootstrap.decision import (
+    from analysis_service.bootstrap.decision import (
         configure_decision_repositories,
         configure_signal_scanner,
     )
@@ -1313,27 +1329,27 @@ def main() -> int:
 
     # 进程级装配名称→代码解析用例的 code-search 在线 fallback 端口（复用既有 quote
     # 端口实现；serve 路径另在 app_lifespan 再装配一次，setter 幂等）。
-    from src.bootstrap.intelligence import (
+    from analysis_service.bootstrap.intelligence import (
         configure_intelligence_repository,
         configure_news_source,
         configure_search,
     )
-    from src.bootstrap.alphasift import configure_alphasift_runtime
-    from src.bootstrap.system_config import configure_system_config_runtime
-    from src.bootstrap.analysis import (
+    from analysis_service.bootstrap.alphasift import configure_alphasift_runtime
+    from analysis_service.bootstrap.system_config import configure_system_config_runtime
+    from analysis_service.bootstrap.analysis import (
         configure_analysis_pipeline_persistence,
         configure_stock_data_port,
         configure_vision_completion_port,
     )
-    from src.bootstrap.analyzer import configure_analyzer_runtime
-    from src.bootstrap.generation import configure_generation_runtime
-    from src.bootstrap.quote import (
+    from analysis_service.bootstrap.analyzer import configure_analyzer_runtime
+    from analysis_service.bootstrap.generation import configure_generation_runtime
+    from analysis_service.bootstrap.quote import (
         configure_intraday_timeline_bridge,
         configure_market_snapshot,
         configure_name_to_code_resolver,
         configure_stock_repository,
     )
-    from src.bootstrap.notification import (
+    from analysis_service.bootstrap.notification import (
         configure_image_render_port,
         configure_notification_send_port,
     )
@@ -1368,7 +1384,7 @@ def main() -> int:
     # 进程级装配持仓风险用例的板块归属取数默认端口（复用既有 data_provider
     # DataFetcherManager；serve 路径另在 app_lifespan 再装配一次，setter 幂等）。
     # 同时装配持仓快照用例的实时行情取数默认端口（复用既有 DataFetcherManager）。
-    from src.bootstrap.portfolio import (
+    from analysis_service.bootstrap.portfolio import (
         configure_portfolio_repository,
         configure_portfolio_risk_belong_boards,
         configure_portfolio_service_realtime,
@@ -1379,7 +1395,7 @@ def main() -> int:
     configure_portfolio_service_realtime()
 
     # 进程级装配 Agent 工具层 MarketDataPort / UsageTelemetryPort（幂等，serve 路径另在 app_lifespan 再装一次）。
-    from src.bootstrap.agent import (
+    from analysis_service.bootstrap.agent import (
     configure_agent_conversation,
     configure_agent_memory,
     configure_market_data,
@@ -1406,7 +1422,7 @@ def main() -> int:
         # The API runtime scheduler owns schedules once the Web/API service starts.
         # This keeps Web settings, status, and run-now actions attached to the real
         # scheduler instead of a separate CLI loop.
-        from src.bootstrap.scheduling import configure_runtime_scheduler_env
+        from analysis_service.bootstrap.scheduling import configure_runtime_scheduler_env
 
         configure_runtime_scheduler_env(args, config)
         if not prepare_webui_frontend_assets():
@@ -1441,7 +1457,7 @@ def main() -> int:
         # 模式0: 回测
         if getattr(args, 'backtest', False):
             logger.info("模式: 回测")
-            from src.bootstrap.backtest import build_backtest_service
+            from analysis_service.bootstrap.backtest import build_backtest_service
 
             service = build_backtest_service()
             stats = service.run_backtest(
@@ -1457,8 +1473,8 @@ def main() -> int:
 
         # 模式1: 仅大盘复盘
         if args.market_review:
-            from src.application.market.market_review import run_market_review
-            from src.application.market.market_review_runtime import build_market_review_runtime
+            from analysis_service.application.market.market_review import run_market_review
+            from analysis_service.application.market.market_review_runtime import build_market_review_runtime
 
             # Issue #373: Trading day check for market-review-only mode.
             # Do NOT use _compute_trading_day_filter here: that helper checks
@@ -1466,7 +1482,7 @@ def main() -> int:
             # explicit --market-review invocation when the flag is disabled.
             effective_region = None
             if not getattr(args, 'force_run', False) and getattr(config, 'trading_day_check_enabled', True):
-                from src.domain.market.trading_calendar import get_open_markets_today, compute_effective_region as _compute_region
+                from analysis_service.domain.market.trading_calendar import get_open_markets_today, compute_effective_region as _compute_region
                 open_markets = get_open_markets_today()
                 effective_region = _compute_region(
                     getattr(config, 'market_review_region', 'cn') or 'cn', open_markets
@@ -1516,7 +1532,7 @@ def main() -> int:
 
             logger.info(f"启动时立即执行: {should_run_immediately}")
 
-            from src.application.runtime.scheduler import run_with_schedule
+            from analysis_service.application.runtime.scheduler import run_with_schedule
             scheduled_stock_codes = _resolve_scheduled_stock_codes(stock_codes)
             schedule_time_provider = _build_schedule_time_provider(config.schedule_time)
             schedule_times_provider = _build_schedule_times_provider(config.schedule_time)
@@ -1528,7 +1544,7 @@ def main() -> int:
 
             background_tasks = []
             if getattr(config, 'agent_event_monitor_enabled', False):
-                from src.bootstrap.alert import build_alert_worker
+                from analysis_service.bootstrap.alert import build_alert_worker
 
                 interval_minutes = max(1, getattr(config, 'agent_event_monitor_interval_minutes', 5))
                 alert_worker = build_alert_worker(config_provider=_reload_runtime_config)

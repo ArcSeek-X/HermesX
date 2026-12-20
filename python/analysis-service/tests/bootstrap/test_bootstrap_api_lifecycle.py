@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests for :mod:`src.bootstrap.api_lifecycle`.
+"""Tests for :mod:`analysis_service.bootstrap.api_lifecycle`.
 
 The lifespan owns the runtime scheduler, the shared system-config service and
 two best-effort background warmups. These tests drive ``app_lifespan`` directly
@@ -16,8 +16,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from src.bootstrap import api_lifecycle
-from src.application.runtime.runtime_scheduler import (
+from analysis_service.bootstrap import api_lifecycle
+from analysis_service.application.runtime.runtime_scheduler import (
     CLI_SCHEDULER_OWNER_ENV,
     RUNTIME_SCHEDULER_ARGS_ENV,
     RUNTIME_SCHEDULER_FORCE_ENABLED_ENV,
@@ -50,6 +50,9 @@ class _FakeRuntimeSchedulerService:
         force_enabled=False,
         run_immediately_in_background=False,
         schedule_args_overrides=None,
+        task_runner=None,
+        config_reloader=None,
+        task_runner_provider=None,
     ) -> None:
         self.events = events
         self.owns_schedule = owns_schedule
@@ -216,7 +219,7 @@ class AppLifespanTestCase(unittest.TestCase):
             "RuntimeSchedulerService",
             _make_scheduler_factory(events),
         ), patch.object(api_lifecycle, "SystemConfigService", _FakeSystemConfigService), patch(
-            "src.config.get_config",
+            "analysis_service.config.get_config",
             return_value=SimpleNamespace(schedule_run_immediately=True),
         ):
             _run_lifespan(app)
@@ -247,7 +250,7 @@ class AppLifespanTestCase(unittest.TestCase):
             "RuntimeSchedulerService",
             _make_scheduler_factory(events),
         ), patch.object(api_lifecycle, "SystemConfigService", _FakeSystemConfigService):
-            with self.assertLogs("src.bootstrap.api_lifecycle", level="WARNING"):
+            with self.assertLogs("analysis_service.bootstrap.api_lifecycle", level="WARNING"):
                 _run_lifespan(app, env={RUNTIME_SCHEDULER_ARGS_ENV: "{not json"})
 
         self.assertEqual(events[0][4], {})
@@ -331,10 +334,10 @@ class AppLifespanTestCase(unittest.TestCase):
             "_warm_market_cards_cache_in_background",
             _instant_warmup,
         ), patch(
-            "src.config.get_config",
+            "analysis_service.config.get_config",
             return_value=SimpleNamespace(schedule_run_immediately=False),
         ):
-            with self.assertLogs("src.bootstrap.api_lifecycle", level="WARNING"):
+            with self.assertLogs("analysis_service.bootstrap.api_lifecycle", level="WARNING"):
                 observed = _run_lifespan(app, pending_warmups=False)
 
         self.assertIn("runtime_scheduler_service", observed["state_during"])

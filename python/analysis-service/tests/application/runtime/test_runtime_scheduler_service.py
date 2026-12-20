@@ -18,7 +18,7 @@ from unittest.mock import MagicMock, patch
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from src.application.runtime.runtime_scheduler import (
+from analysis_service.application.runtime.runtime_scheduler import (
     CLI_SCHEDULER_OWNER_ENV,
     RUNTIME_SCHEDULER_ARGS_ENV,
     RUNTIME_SCHEDULER_FORCE_ENABLED_ENV,
@@ -158,14 +158,17 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
             schedule_time="18:00",
             schedule_times=["18:00"],
         )
-        service = RuntimeSchedulerService(config_provider=lambda: config)
+        run_full_analysis = MagicMock(return_value=False)
+        service = RuntimeSchedulerService(
+            config_provider=lambda: config,
+            task_runner=run_full_analysis,
+        )
         service._reload_config = lambda: config
 
-        with patch("main.run_full_analysis", return_value=False) as run_full_analysis:
-            service._run_analysis_once()
+        service._run_analysis_once()
 
         run_full_analysis.assert_called_once()
-        self.assertTrue(run_full_analysis.call_args.kwargs["raise_errors"])
+        self.assertEqual(run_full_analysis.call_args.args[0], config)
         status = service.status()
         self.assertIsNone(status["last_success_at"])
         self.assertIn("reported failure", status["last_error"])
@@ -209,7 +212,7 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
         service._reload_config = lambda: config
 
         with patch(
-            "src.application.runtime.runtime_scheduler.threading.Thread",
+            "analysis_service.application.runtime.runtime_scheduler.threading.Thread",
             _SynchronousThread,
         ):
             result = service.run_now()
@@ -282,7 +285,7 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
         service._reload_config = lambda: config
 
         with patch.dict(sys.modules, {"schedule": fake_schedule}), patch(
-            "src.application.runtime.runtime_scheduler.threading.Thread",
+            "analysis_service.application.runtime.runtime_scheduler.threading.Thread",
             _NoopThread,
         ):
             service.reconcile_from_config()
@@ -318,7 +321,7 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
         service._reload_config = lambda: config
 
         with patch.dict(sys.modules, {"schedule": fake_schedule}), patch(
-            "src.application.runtime.runtime_scheduler.threading.Thread",
+            "analysis_service.application.runtime.runtime_scheduler.threading.Thread",
             _NoopThread,
         ):
             service.reconcile_from_config(run_immediately=True)
@@ -388,12 +391,12 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
         service._reload_config = lambda: config
 
         with patch(
-            "src.application.runtime.runtime_scheduler.Scheduler",
+            "analysis_service.application.runtime.runtime_scheduler.Scheduler",
             _FakeScheduler,
         ), patch(
-            "src.application.runtime.runtime_scheduler.threading.Thread",
+            "analysis_service.application.runtime.runtime_scheduler.threading.Thread",
             _NoopThread,
-        ), patch("src.bootstrap.alert.build_alert_worker", return_value=fake_worker):
+        ), patch("analysis_service.bootstrap.alert.build_alert_worker", return_value=fake_worker):
             service.start()
 
         scheduler = service._scheduler
@@ -469,12 +472,12 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
         service._reload_config = lambda: config
 
         with patch(
-            "src.application.runtime.runtime_scheduler.Scheduler",
+            "analysis_service.application.runtime.runtime_scheduler.Scheduler",
             _FakeScheduler,
         ), patch(
-            "src.application.runtime.runtime_scheduler.threading.Thread",
+            "analysis_service.application.runtime.runtime_scheduler.threading.Thread",
             _NoopThread,
-        ), patch("src.bootstrap.alert.build_alert_worker", return_value=fake_worker) as worker_cls:
+        ), patch("analysis_service.bootstrap.alert.build_alert_worker", return_value=fake_worker) as worker_cls:
             service.reconcile_from_config()
             config.schedule_times = ["19:00"]
             config.agent_event_monitor_interval_minutes = 11
@@ -508,7 +511,7 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
         )
 
         with patch.dict(sys.modules, {"schedule": fake_schedule}), patch(
-            "src.application.runtime.runtime_scheduler.threading.Thread",
+            "analysis_service.application.runtime.runtime_scheduler.threading.Thread",
             _NoopThread,
         ):
             service.reconcile_from_config()
@@ -536,6 +539,9 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
                 force_enabled=False,
                 run_immediately_in_background=False,
                 schedule_args_overrides=None,
+                task_runner=None,
+                config_reloader=None,
+                task_runner_provider=None,
             ):
                 self.owns_schedule = owns_schedule
                 self.force_enabled = force_enabled
@@ -561,13 +567,13 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
             {CLI_SCHEDULER_OWNER_ENV: "true"},
             clear=False,
         ), patch(
-            "src.config.get_config",
+            "analysis_service.config.get_config",
             return_value=SimpleNamespace(schedule_run_immediately=True),
-        ), patch("src.bootstrap.api_lifecycle.RuntimeSchedulerService", FakeRuntimeSchedulerService), patch(
-            "src.bootstrap.api_lifecycle.SystemConfigService",
+        ), patch("analysis_service.bootstrap.api_lifecycle.RuntimeSchedulerService", FakeRuntimeSchedulerService), patch(
+            "analysis_service.bootstrap.api_lifecycle.SystemConfigService",
             FakeSystemConfigService,
-        ), patch("src.bootstrap.api_lifecycle.schedule_stock_index_background_refresh"), patch(
-            "src.bootstrap.api_lifecycle._schedule_market_cards_warmup"
+        ), patch("analysis_service.bootstrap.api_lifecycle.schedule_stock_index_background_refresh"), patch(
+            "analysis_service.bootstrap.api_lifecycle._schedule_market_cards_warmup"
         ):
             app = create_app(static_dir=Path(temp_dir))
             with TestClient(app):
@@ -592,6 +598,9 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
                 force_enabled=False,
                 run_immediately_in_background=False,
                 schedule_args_overrides=None,
+                task_runner=None,
+                config_reloader=None,
+                task_runner_provider=None,
             ):
                 events.append(("init", owns_schedule, force_enabled, run_immediately_in_background))
 
@@ -612,11 +621,11 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
                 RUNTIME_SCHEDULER_RUN_IMMEDIATELY_ENV: "true",
             },
             clear=False,
-        ), patch("src.bootstrap.api_lifecycle.RuntimeSchedulerService", FakeRuntimeSchedulerService), patch(
-            "src.bootstrap.api_lifecycle.SystemConfigService",
+        ), patch("analysis_service.bootstrap.api_lifecycle.RuntimeSchedulerService", FakeRuntimeSchedulerService), patch(
+            "analysis_service.bootstrap.api_lifecycle.SystemConfigService",
             FakeSystemConfigService,
-        ), patch("src.bootstrap.api_lifecycle.schedule_stock_index_background_refresh"), patch(
-            "src.bootstrap.api_lifecycle._schedule_market_cards_warmup"
+        ), patch("analysis_service.bootstrap.api_lifecycle.schedule_stock_index_background_refresh"), patch(
+            "analysis_service.bootstrap.api_lifecycle._schedule_market_cards_warmup"
         ):
             app = create_app(static_dir=Path(temp_dir))
             with TestClient(app):
@@ -643,6 +652,9 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
                 force_enabled=False,
                 run_immediately_in_background=False,
                 schedule_args_overrides=None,
+                task_runner=None,
+                config_reloader=None,
+                task_runner_provider=None,
             ):
                 events.append(("init", owns_schedule, force_enabled, run_immediately_in_background))
 
@@ -661,13 +673,13 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
             {RUNTIME_SCHEDULER_SUPPRESS_START_ENV: "true"},
             clear=False,
         ), patch(
-            "src.config.get_config",
+            "analysis_service.config.get_config",
             return_value=SimpleNamespace(schedule_run_immediately=True),
-        ), patch("src.bootstrap.api_lifecycle.RuntimeSchedulerService", FakeRuntimeSchedulerService), patch(
-            "src.bootstrap.api_lifecycle.SystemConfigService",
+        ), patch("analysis_service.bootstrap.api_lifecycle.RuntimeSchedulerService", FakeRuntimeSchedulerService), patch(
+            "analysis_service.bootstrap.api_lifecycle.SystemConfigService",
             FakeSystemConfigService,
-        ), patch("src.bootstrap.api_lifecycle.schedule_stock_index_background_refresh"), patch(
-            "src.bootstrap.api_lifecycle._schedule_market_cards_warmup"
+        ), patch("analysis_service.bootstrap.api_lifecycle.schedule_stock_index_background_refresh"), patch(
+            "analysis_service.bootstrap.api_lifecycle._schedule_market_cards_warmup"
         ):
             app = create_app(static_dir=Path(temp_dir))
             with TestClient(app):
@@ -701,6 +713,9 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
                 force_enabled=False,
                 run_immediately_in_background=False,
                 schedule_args_overrides=None,
+                task_runner=None,
+                config_reloader=None,
+                task_runner_provider=None,
             ):
                 events.append(("init_args", schedule_args_overrides))
 
@@ -719,13 +734,13 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
             {RUNTIME_SCHEDULER_ARGS_ENV: json.dumps(runtime_args)},
             clear=False,
         ), patch(
-            "src.config.get_config",
+            "analysis_service.config.get_config",
             return_value=SimpleNamespace(schedule_run_immediately=True),
-        ), patch("src.bootstrap.api_lifecycle.RuntimeSchedulerService", FakeRuntimeSchedulerService), patch(
-            "src.bootstrap.api_lifecycle.SystemConfigService",
+        ), patch("analysis_service.bootstrap.api_lifecycle.RuntimeSchedulerService", FakeRuntimeSchedulerService), patch(
+            "analysis_service.bootstrap.api_lifecycle.SystemConfigService",
             FakeSystemConfigService,
-        ), patch("src.bootstrap.api_lifecycle.schedule_stock_index_background_refresh"), patch(
-            "src.bootstrap.api_lifecycle._schedule_market_cards_warmup"
+        ), patch("analysis_service.bootstrap.api_lifecycle.schedule_stock_index_background_refresh"), patch(
+            "analysis_service.bootstrap.api_lifecycle._schedule_market_cards_warmup"
         ):
             app = create_app(static_dir=Path(temp_dir))
             with TestClient(app):
@@ -747,6 +762,9 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
                 force_enabled=False,
                 run_immediately_in_background=False,
                 schedule_args_overrides=None,
+                task_runner=None,
+                config_reloader=None,
+                task_runner_provider=None,
             ):
                 events.append(("init", owns_schedule, force_enabled, run_immediately_in_background))
 
@@ -761,13 +779,13 @@ class RuntimeSchedulerServiceTestCase(unittest.TestCase):
                 self.runtime_scheduler = runtime_scheduler
 
         with tempfile.TemporaryDirectory() as temp_dir, patch.dict(os.environ, {}, clear=False), patch(
-            "src.config.get_config",
+            "analysis_service.config.get_config",
             return_value=SimpleNamespace(schedule_run_immediately=True),
-        ), patch("src.bootstrap.api_lifecycle.RuntimeSchedulerService", FakeRuntimeSchedulerService), patch(
-            "src.bootstrap.api_lifecycle.SystemConfigService",
+        ), patch("analysis_service.bootstrap.api_lifecycle.RuntimeSchedulerService", FakeRuntimeSchedulerService), patch(
+            "analysis_service.bootstrap.api_lifecycle.SystemConfigService",
             FakeSystemConfigService,
-        ), patch("src.bootstrap.api_lifecycle.schedule_stock_index_background_refresh"), patch(
-            "src.bootstrap.api_lifecycle._schedule_market_cards_warmup"
+        ), patch("analysis_service.bootstrap.api_lifecycle.schedule_stock_index_background_refresh"), patch(
+            "analysis_service.bootstrap.api_lifecycle._schedule_market_cards_warmup"
         ):
             os.environ.pop(CLI_SCHEDULER_OWNER_ENV, None)
             os.environ.pop(RUNTIME_SCHEDULER_FORCE_ENABLED_ENV, None)

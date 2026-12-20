@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests for :mod:`src.bootstrap.scheduling`.
+"""Tests for :mod:`analysis_service.bootstrap.scheduling`.
 
 ``configure_runtime_scheduler_env`` is the single place that translates CLI
 serve/schedule flags into ``HRS_RUNTIME_SCHEDULER_*`` environment variables, so
@@ -13,8 +13,8 @@ import os
 import unittest
 from types import SimpleNamespace
 
-from src.bootstrap.scheduling import configure_runtime_scheduler_env
-from src.application.runtime.runtime_scheduler import (
+from analysis_service.bootstrap.scheduling import configure_runtime_scheduler_env
+from analysis_service.application.runtime.runtime_scheduler import (
     CLI_SCHEDULER_OWNER_ENV,
     RUNTIME_SCHEDULER_ARGS_ENV,
     RUNTIME_SCHEDULER_FORCE_ENABLED_ENV,

@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
-"""FastAPI application lifespan shared by ``server.py``, ``webui.py`` and
-``main.py --serve``.
+"""FastAPI application lifespan shared by ``server.py`` and ``main.py --serve``.
 
 The lifespan owns process-level resources only: the runtime scheduler, the
 shared system-config service and best-effort cache warmups. It is attached to
@@ -19,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Dict
 
 from starlette.concurrency import run_in_threadpool
 
-from src.application.runtime.runtime_scheduler import (
+from analysis_service.application.runtime.runtime_scheduler import (
     CLI_SCHEDULER_OWNER_ENV,
     RUNTIME_SCHEDULER_ARGS_ENV,
     RUNTIME_SCHEDULER_FORCE_ENABLED_ENV,
@@ -27,48 +26,48 @@ from src.application.runtime.runtime_scheduler import (
     RUNTIME_SCHEDULER_SUPPRESS_START_ENV,
     RuntimeSchedulerService,
 )
-from src.application.quote.stock_index_remote_service import (
+from analysis_service.application.quote.stock_index_remote_service import (
     refresh_remote_stock_index_cache,
     settings_from_config,
 )
-from src.application.runtime.system_config_service import SystemConfigService
-from src.bootstrap.history import configure_history_loader
-from src.bootstrap.runtime import configure_task_service
-from src.bootstrap.alphasift import configure_alphasift_runtime
-from src.bootstrap.system_config import configure_system_config_runtime
-from src.bootstrap.analyzer import configure_analyzer_runtime
-from src.bootstrap.generation import configure_generation_runtime
-from src.bootstrap.intelligence import (
+from analysis_service.application.runtime.system_config_service import SystemConfigService
+from analysis_service.bootstrap.history import configure_history_loader
+from analysis_service.bootstrap.runtime import configure_task_service
+from analysis_service.bootstrap.alphasift import configure_alphasift_runtime
+from analysis_service.bootstrap.system_config import configure_system_config_runtime
+from analysis_service.bootstrap.analyzer import configure_analyzer_runtime
+from analysis_service.bootstrap.generation import configure_generation_runtime
+from analysis_service.bootstrap.intelligence import (
     configure_intelligence_repository,
     configure_news_source,
     configure_search,
 )
-from src.bootstrap.market import configure_market_hotspot, configure_market_review
-from src.bootstrap.decision import (
+from analysis_service.bootstrap.market import configure_market_hotspot, configure_market_review
+from analysis_service.bootstrap.decision import (
     configure_decision_repositories,
     configure_signal_scanner,
 )
-from src.bootstrap.quote import (
+from analysis_service.bootstrap.quote import (
     configure_intraday_timeline_bridge,
     configure_market_snapshot,
     configure_name_to_code_resolver,
     configure_stock_repository,
 )
-from src.bootstrap.portfolio import (
+from analysis_service.bootstrap.portfolio import (
     configure_portfolio_repository,
     configure_portfolio_risk_belong_boards,
     configure_portfolio_service_realtime,
 )
-from src.bootstrap.notification import (
+from analysis_service.bootstrap.notification import (
     configure_image_render_port,
     configure_notification_send_port,
 )
-from src.bootstrap.analysis import (
+from analysis_service.bootstrap.analysis import (
     configure_analysis_pipeline_persistence,
     configure_stock_data_port,
     configure_vision_completion_port,
 )
-from src.bootstrap.agent import (
+from analysis_service.bootstrap.agent import (
     configure_agent_conversation,
     configure_agent_memory,
     configure_market_data,
@@ -81,6 +80,10 @@ if TYPE_CHECKING:  # pragma: no cover - typing only, keeps bootstrap framework-f
     from fastapi import FastAPI
 
 logger = logging.getLogger(__name__)
+
+# Entrypoint-registered seams; see ``register_cli_scheduler_seams``.
+_CLI_TASK_RUNNER: list[Any] = [None]
+_CLI_CONFIG_RELOADER: list[Any] = [None]
 
 _TRUTHY_VALUES = frozenset({"1", "true", "yes", "on"})
 
@@ -106,10 +109,72 @@ def _load_runtime_scheduler_args() -> Dict[str, Any]:
     return parsed
 
 
+def _resolve_cli_scheduler_seams():
+    """Return the CLI analysis seams already registered in this process.
+
+    The runner lives in the ``main.py`` entrypoint, above the package. Importing
+    it here would pull in the whole data-provider stack, so the entrypoint
+    registers its seams instead and this module only reads them. A stripped image
+    without the entrypoint yields no runner and the scheduler reports the failure.
+    """
+    return (
+        _CLI_TASK_RUNNER[0],
+        _CLI_CONFIG_RELOADER[0],
+    )
+
+
+def _resolve_cli_config_reloader():
+    """Reload the runtime config for scheduled runs, refreshing ``.env`` first.
+
+    Matches the entrypoint's reload semantics (re-read `.env` without clobbering
+    process overrides, then reset the config singleton). Falls back to a plain
+    singleton reset when the CLI entrypoint is unavailable.
+    """
+    reloader = _CLI_CONFIG_RELOADER[0]
+    if reloader is not None:
+        return reloader()
+    try:
+        import main as cli_entrypoint
+    except ImportError:
+        cli_entrypoint = None
+    candidate = getattr(cli_entrypoint, "_reload_runtime_config", None) if cli_entrypoint else None
+    if callable(candidate):
+        return candidate()
+    from analysis_service.config import Config, get_config
+
+    Config.reset_instance()
+    return get_config()
+
+
+def _resolve_cli_task_runner():
+    """Resolve the CLI analysis runner on demand for scheduled runs.
+
+    ``main.py`` registers its seams at startup; for processes that never import
+    the entrypoint (for example ``uvicorn server:app``) this falls back to a lazy
+    import so scheduling still works. The import happens only when a scheduled
+    run actually fires, so it never touches the data-provider stack at startup.
+    """
+    runner = _CLI_TASK_RUNNER[0]
+    if runner is not None:
+        return runner
+    try:
+        import main as cli_entrypoint
+    except ImportError:
+        logger.warning("CLI entrypoint unavailable; scheduled analysis cannot run")
+        return None
+    return getattr(cli_entrypoint, "run_scheduled_analysis", None)
+
+
+def register_cli_scheduler_seams(task_runner=None, config_reloader=None) -> None:
+    """Register the entrypoint's analysis runner for in-process scheduling."""
+    _CLI_TASK_RUNNER[0] = task_runner
+    _CLI_CONFIG_RELOADER[0] = config_reloader
+
+
 async def _refresh_stock_index_cache_in_background(reason: str) -> None:
     """后台刷新股票索引缓存。"""
     try:
-        from src.config import get_config
+        from analysis_service.config import get_config
 
         settings = settings_from_config(get_config())
         result = await run_in_threadpool(refresh_remote_stock_index_cache, settings)
@@ -165,7 +230,7 @@ async def app_lifespan(app: "FastAPI"):
     if runtime_suppress_start or not runtime_owns_schedule:
         runtime_run_immediately = False
     elif runtime_run_immediately_override is None:
-        from src.config import get_config
+        from analysis_service.config import get_config
 
         runtime_run_immediately = bool(getattr(get_config(), "schedule_run_immediately", False))
     else:
@@ -175,11 +240,15 @@ async def app_lifespan(app: "FastAPI"):
     os.environ.pop(RUNTIME_SCHEDULER_RUN_IMMEDIATELY_ENV, None)
     os.environ.pop(RUNTIME_SCHEDULER_SUPPRESS_START_ENV, None)
     os.environ.pop(RUNTIME_SCHEDULER_ARGS_ENV, None)
+    scheduler_runner, scheduler_reloader = _resolve_cli_scheduler_seams()
     runtime_scheduler_service = RuntimeSchedulerService(
         owns_schedule=runtime_owns_schedule,
         force_enabled=runtime_force_enabled,
         run_immediately_in_background=True,
         schedule_args_overrides=runtime_scheduler_args,
+        task_runner=scheduler_runner,
+        config_reloader=scheduler_reloader or _resolve_cli_config_reloader,
+        task_runner_provider=_resolve_cli_task_runner,
     )
     app.state.runtime_scheduler_service = runtime_scheduler_service
     if not runtime_suppress_start:
