@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
-PYTHON_ROOT="${ROOT_DIR}/python"
+PYTHON_ROOT="${ROOT_DIR}/python/analysis-service"
 
 log() {
   echo "$1"
@@ -40,7 +40,7 @@ if ! "${PYTHON_BIN}" -m PyInstaller --version >/dev/null 2>&1; then
 fi
 
 log "Installing backend dependencies..."
-"${PYTHON_BIN}" -m pip install -r "${PYTHON_ROOT}/requirements.txt"
+"${PYTHON_BIN}" -m pip install -r "${PYTHON_ROOT}/requirements.txt" "${ROOT_DIR}/python/agent-service"
 
 log "Checking python-multipart availability..."
 "${PYTHON_BIN}" -c "import multipart, multipart.multipart"

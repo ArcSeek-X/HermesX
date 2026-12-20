@@ -6,14 +6,14 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
 syntax_check() (
-  cd python
+  cd python/analysis-service
   echo "==> backend-gate: Python syntax check"
-  python -m py_compile main.py server.py webui.py src/auth.py src/application/analysis/analyzer.py src/application/notification/notification.py
-  python -m py_compile src/config/__init__.py src/config/settings.py src/config/env_file.py src/config/registry.py
-  python -m py_compile src/storage.py src/application/runtime/scheduler.py src/application/intelligence/search_service.py
-  python -m py_compile src/application/market/market_analyzer.py src/domain/analysis/stock_analyzer.py
-  python -m py_compile src/bootstrap/*.py ../scripts/check_architecture.py
-  python -m compileall -q data_provider
+  python -m py_compile main.py server.py src/analysis_service/auth.py src/analysis_service/application/analysis/analyzer.py src/analysis_service/application/notification/notification.py
+  python -m py_compile src/analysis_service/config/__init__.py src/analysis_service/config/settings.py src/analysis_service/config/env_file.py src/analysis_service/config/registry.py
+  python -m py_compile src/analysis_service/storage.py src/analysis_service/application/runtime/scheduler.py src/analysis_service/application/intelligence/search_service.py
+  python -m py_compile src/analysis_service/application/market/market_analyzer.py src/analysis_service/domain/analysis/stock_analyzer.py
+  python -m py_compile src/analysis_service/bootstrap/*.py ../../scripts/check_architecture.py
+  python -m compileall -q data_provider ../agent-service/src
 )
 
 architecture_check() {
@@ -23,7 +23,7 @@ architecture_check() {
 
 flake8_checks() {
   echo "==> backend-gate: flake8 critical checks"
-  flake8 --config python/setup.cfg python scripts .github/scripts --count --select=E9,F63,F7,F82 --show-source --statistics
+  flake8 --config python/analysis-service/setup.cfg python scripts .github/scripts --count --select=E9,F63,F7,F82 --show-source --statistics
 }
 
 deterministic_checks() {
@@ -35,7 +35,8 @@ deterministic_checks() {
 
 offline_test_suite() {
   echo "==> backend-gate: offline test suite"
-  (cd python && python -m pytest -m "not network")
+  (cd python/agent-service && python -m pytest -m "not network")
+  (cd python/analysis-service && python -m pytest -m "not network")
 }
 
 run_all() {

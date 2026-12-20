@@ -38,8 +38,8 @@ from pathlib import Path
 from typing import Optional
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-if str(REPO_ROOT / "python") not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT / "python"))
+if str(REPO_ROOT / "python" / "analysis-service" / "src") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "python" / "analysis-service" / "src"))
 
 
 def _reconfigure_output_stream(stream):
@@ -90,7 +90,7 @@ def check_config():
     """测试配置加载"""
     print_header("1. 配置加载测试")
 
-    from src.config import get_config
+    from analysis_service.config import get_config
     config = get_config()
 
     print_section("基础配置")
@@ -127,7 +127,7 @@ def view_database():
     """查看数据库内容"""
     print_header("2. 数据库内容查看")
 
-    from src.storage import get_db
+    from analysis_service.storage import get_db
     from sqlalchemy import text
 
     db = get_db()
@@ -243,8 +243,8 @@ def check_llm():
     """测试 LLM 调用"""
     print_header("4. LLM (Gemini) 调用测试")
 
-    from src.application.analysis.analyzer import GeminiAnalyzer
-    from src.config import get_config
+    from analysis_service.application.analysis.analyzer import GeminiAnalyzer
+    from analysis_service.config import get_config
     import time
 
     config = get_config()
@@ -346,8 +346,8 @@ def check_notification():
     """测试通知推送"""
     print_header("5. 通知推送测试")
 
-    from src.application.notification.notification import NotificationService
-    from src.config import get_config
+    from analysis_service.application.notification.notification import NotificationService
+    from analysis_service.config import get_config
 
     config = get_config()
     service = NotificationService()
@@ -433,7 +433,7 @@ def query_stock_data(stock_code: str, days: int = 10):
     """查询指定股票的数据"""
     print_header(f"查询股票数据: {stock_code}")
 
-    from src.storage import get_db
+    from analysis_service.storage import get_db
     from sqlalchemy import text
 
     db = get_db()
@@ -469,8 +469,8 @@ def main():
 
     # 独立进程入口：本脚本不经 main.py 的 CLI bootstrap 链，而 Analyzer 的 Router
     # 构造与生成链路外调均已端口化（未装配即 fail-fast），故在此显式装配。
-    from src.bootstrap.analyzer import configure_analyzer_runtime
-    from src.bootstrap.generation import configure_generation_runtime
+    from analysis_service.bootstrap.analyzer import configure_analyzer_runtime
+    from analysis_service.bootstrap.generation import configure_generation_runtime
 
     configure_analyzer_runtime()
     configure_generation_runtime()

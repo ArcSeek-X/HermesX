@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import List, Dict, Any
 
 # Add the project root to sys.path.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python" / "analysis-service" / "src"))
 
 try:
     from pypinyin import lazy_pinyin
@@ -59,7 +59,7 @@ def generate_stock_index_from_map() -> List[Dict[str, Any]]:
     Returns:
         List of stock index
     """
-    from src.data.stock_mapping import STOCK_NAME_MAP
+    from analysis_service.data.stock_mapping import STOCK_NAME_MAP
 
     index = []
 

@@ -6,12 +6,12 @@
 #
 # 功能：一键启动前后端开发服务
 #   - 后端：FastAPI (uvicorn) 运行在 8000 端口
-#   - 前端：Vite 开发服务器运行在 5173 端口
+#   - 前端：Vite 开发服务器运行在 1022 端口
 #
 # 前置条件：
 #   - Python 3.11+（用于后端，通过 pyenv 切换 .python-version）
 #   - Node.js v20+（用于前端，通过 nvm 切换）
-#   - 已安装项目依赖（pip install -r python/requirements.txt && npm ci）
+#   - 已安装项目依赖（pip install -r python/analysis-service/requirements.txt -e python/agent-service && npm ci）
 #
 # 使用方式：
 #   ./start.sh              # 同时启动前后端
@@ -68,11 +68,13 @@ load_pyenv() {
 check_python() {
     info "检查 Python 版本..."
 
-    # 优先尝试 pyenv：加载后切换到项目 .python-version 指定版本
-    if load_pyenv; then
-        if [ -f "$SCRIPT_DIR/python/.python-version" ]; then
+    # 优先使用现有项目虚拟环境，再尝试 pyenv。
+    if [ -x "$SCRIPT_DIR/.venv/bin/python" ]; then
+        export PYTHON_BIN="${PYTHON_BIN:-$SCRIPT_DIR/.venv/bin/python}"
+    elif load_pyenv; then
+        if [ -f "$SCRIPT_DIR/python/analysis-service/.python-version" ]; then
             local req_version
-            req_version="$(tr -d '[:space:]' < "$SCRIPT_DIR/python/.python-version")"
+            req_version="$(tr -d '[:space:]' < "$SCRIPT_DIR/python/analysis-service/.python-version")"
             info "使用 pyenv 切换到 $req_version (来自 .python-version)..."
             # 若本地未安装该版本，提示安装（不自动安装，避免耗时/权限问题）
             if ! pyenv versions --bare 2>/dev/null | grep -qx "$req_version"; then
@@ -155,9 +157,9 @@ check_backend_deps() {
     if ! command -v "$PYTHON_BIN" &> /dev/null; then
         PYTHON_BIN="python3"
     fi
-    if [ ! -d ".venv" ] && ! "$PYTHON_BIN" -c "import fastapi" 2>/dev/null; then
-        warn "后端依赖未安装，执行: pip install -r python/requirements.txt"
-        "$PYTHON_BIN" -m pip install -r python/requirements.txt
+    if ! "$PYTHON_BIN" -c "import fastapi; import agent_service" 2>/dev/null; then
+        warn "后端依赖未安装，执行: pip install -r python/analysis-service/requirements.txt -e python/agent-service"
+        "$PYTHON_BIN" -m pip install -r python/analysis-service/requirements.txt -e python/agent-service || exit 1
     else
         ok "后端依赖已就绪"
     fi
@@ -194,7 +196,7 @@ start_backend() {
     if ! command -v "$PYTHON_BIN" &> /dev/null; then
         PYTHON_BIN="python3"
     fi
-    "$PYTHON_BIN" -m uvicorn server:app --app-dir "$SCRIPT_DIR/python" --reload --reload-dir "$SCRIPT_DIR/python" --host 0.0.0.0 --port 8000
+    "$PYTHON_BIN" -m uvicorn server:app --app-dir "$SCRIPT_DIR/python/analysis-service" --reload --reload-dir "$SCRIPT_DIR/python/analysis-service" --reload-dir "$SCRIPT_DIR/python/agent-service/src" --host 0.0.0.0 --port 8000
 }
 
 # ----------------------------------
@@ -202,8 +204,8 @@ start_backend() {
 # ----------------------------------
 start_frontend() {
     echo ""
-    info "启动前端服务 (port: 5173)..."
-    echo "   访问地址: http://localhost:5173"
+    info "启动前端服务 (port: 1022)..."
+    echo "   访问地址: http://localhost:1022"
     echo ""
     cd "$SCRIPT_DIR/apps/hrs-web"
     # Vite 开发服务器，支持热更新（HMR）
@@ -252,7 +254,7 @@ main() {
             if ! command -v "$PYTHON_BIN" &> /dev/null; then
                 PYTHON_BIN="python3"
             fi
-            "$PYTHON_BIN" -m uvicorn server:app --app-dir "$SCRIPT_DIR/python" --reload --reload-dir "$SCRIPT_DIR/python" --host 0.0.0.0 --port 8000 \
+            "$PYTHON_BIN" -m uvicorn server:app --app-dir "$SCRIPT_DIR/python/analysis-service" --reload --reload-dir "$SCRIPT_DIR/python/analysis-service" --reload-dir "$SCRIPT_DIR/python/agent-service/src" --host 0.0.0.0 --port 8000 \
                 > "$SCRIPT_DIR/logs/dev_backend.log" 2>&1 &
             BACKEND_PID=$!
             ok "后端已启动 (PID: $BACKEND_PID)"
@@ -269,7 +271,7 @@ main() {
 
             echo ""
             info "启动前端服务..."
-            echo "   前端: http://localhost:5173"
+            echo "   前端: http://localhost:1022"
             echo "   后端: http://localhost:8000/docs"
             echo ""
             cd "$SCRIPT_DIR/apps/hrs-web"

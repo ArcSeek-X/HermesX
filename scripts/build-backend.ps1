@@ -41,9 +41,9 @@ if (-not (Test-PythonCode -Python $pythonBin -Code "import PyInstaller")) {
 }
 
 Write-Host 'Installing backend dependencies...'
-& $pythonBin -m pip install -r python/requirements.txt
+& $pythonBin -m pip install -r python/analysis-service/requirements.txt python/agent-service
 if ($LASTEXITCODE -ne 0) {
-  throw "pip install -r python/requirements.txt failed with exit code $LASTEXITCODE."
+  throw "Installing backend and AI package dependencies failed with exit code $LASTEXITCODE."
 }
 
 Write-Host 'Checking python-multipart availability...'
@@ -67,7 +67,7 @@ if (-not (Test-PythonCode -Python $pythonBin -Code "import orjson")) {
 }
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$pythonRoot = Join-Path $repoRoot 'python'
+$pythonRoot = Join-Path $repoRoot 'python/analysis-service'
 
 # 桌面端产物统一收纳到 dist-desktop\：backend 为 PyInstaller 最终产物，.work\.specs 为中间产物（隐藏目录）。
 # 仅清理 backend\.work\.specs 三项，不触碰 dist-desktop\frontend（由 build-desktop 脚本生成）。
