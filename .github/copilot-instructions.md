@@ -7,7 +7,8 @@ If any instruction in this file conflicts with `AGENTS.md`, follow `AGENTS.md`.
 ## Core Rules
 
 - Respect directory boundaries:
-  - Backend: `python/src/`, `python/data_provider/`, `python/api/`, `python/bot/`
+  - Stock analysis backend: `python/analysis-service/src/analysis_service/`, `python/analysis-service/data_provider/`, `python/analysis-service/api/`, `python/analysis-service/bot/`
+  - Reusable AI runtime: `python/agent-service/src/agent_service/`, with no dependency on the analysis service
   - Web: `apps/hrs-web/`
   - Desktop: `apps/hrs-desktop/`
   - Deployment/workflows: `scripts/`, `.github/workflows/`, `docker/`

@@ -173,7 +173,7 @@ HermesX/
 ## 九、本期执行记录
 
 - **P0 基线**：以 `4cf604dc` 的干净源码为基线，在 macOS ARM64、Python 3.11.15 上收集 5,994 个离线用例（4 个联网用例排除）。离线基线 5,986 通过、8 失败：5 项依赖未纳入版本控制的 `.env.example`，3 项分时测试替身未接受现有的 `fast` 参数。原架构门禁另报国家字典的三条跨层引用。字典改由装配层注入原仓储和数据源，数据库结构、API 和字典行为不变。
-- **P1 路径切换**：从仓库根安装 `python/requirements.txt`、启动 `python/main.py`；从 `python/` 运行 Python 测试。容器内部仍以 `/app` 为运行目录；Electron 开发入口使用 `python/main.py`，安装包继续使用冻结的 Python 后端。定时任务、依赖缓存、路径过滤和打包脚本已切换。拟入库的配置仅为脱敏的 `.env.example`，已有真实配置与 SQLite 数据未随源码移动。
+- **P1 路径切换**：从仓库根安装 `python/analysis-service/requirements.txt`、启动 `python/analysis-service/main.py`；从 `python/` 运行 Python 测试。容器内部仍以 `/app` 为运行目录；Electron 开发入口使用 `python/analysis-service/main.py`，安装包继续使用冻结的 Python 后端。定时任务、依赖缓存、路径过滤和打包脚本已切换。拟入库的配置仅为脱敏的 `.env.example`，已有真实配置与 SQLite 数据未随源码移动。
 - **P1 Python 与容器验证**：门禁全部通过，5,996 个离线用例通过、4 个联网用例排除。使用干净源码副本和新虚拟环境安装依赖，从仓库根和 Python 工程根分别启动 API，验证静态资源、已有 SQLite 数据及设置保存后重启可读。Docker 镜像完成构建，容器内首页、健康检查、模板和 SQLite 文件均可用。CLI 的 AAPL dry-run 已执行，外部行情未成功返回，未验证完整联网分析。
 - **P1 客户端验收缺口**：Web 构建通过，ESLint 与基线均报 54 个错误和 7 个警告，本轮 Web 测试有 14 项失败，尚不能判全绿。Electron 单元测试通过 49 项；macOS 冻结后端通过启动、依赖导入、策略和资源检查，完整 DMG 在 Electron 下载时中断；Windows 安装和远端 Actions 尚未验证。
 - **P2 三服务骨架（2026-11-18）**：根聚合工程下建立 auth、system、analysis 三个服务及各自 pojo/rest，`./mvnw verify` 的 10 个模块全部通过。rest 仅依赖本服务 pojo，未新增 Java 实现、启动类、数据库或应用框架依赖。原用户空文件 `test.java` 原样迁入 auth/rest；包目录用 `.gitkeep` 保留，配置仅含说明注释。已验证 POM 继承、模块依赖、路径、文档锚点与嵌套 target 忽略规则；未进行 Java 运行、Windows Wrapper 或四服务集成验证，因为本期尚无这些运行能力。
