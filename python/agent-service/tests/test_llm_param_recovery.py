@@ -3,11 +3,11 @@
 测试llm参数恢复相关功能测试
 """
 
-from src.infrastructure.generation.errors import (
+from agent_service.infrastructure.generation.errors import (
     call_litellm_with_param_recovery,
     classify_litellm_generation_param_error,
 )
-from src.infrastructure.generation.generation_params import (
+from agent_service.infrastructure.generation.generation_params import (
     apply_litellm_generation_params,
     clear_litellm_generation_param_recovery_cache,
 )

@@ -1,11 +1,12 @@
 """Tests for llm usage normalization payloads."""
 
-from tests.infrastructure.generation.telemetry._llm_usage_support import (
+import json
+import unittest
+
+from agent_service.infrastructure.generation.usage import (
     has_provider_usage_payload,
-    json,
     normalize_litellm_usage,
     should_persist_usage_telemetry,
-    unittest,
 )
 
 

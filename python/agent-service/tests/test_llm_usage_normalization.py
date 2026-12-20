@@ -1,11 +1,11 @@
 """Tests for llm usage normalization."""
 
-from tests.infrastructure.generation.telemetry._llm_usage_support import (
-    SimpleNamespace,
-    Usage,
-    extract_usage_payload,
-    unittest,
-)
+from types import SimpleNamespace
+import unittest
+
+from litellm.types.utils import Usage
+
+from agent_service.infrastructure.generation.usage import extract_usage_payload
 
 
 class TestExtractUsagePayload(unittest.TestCase):

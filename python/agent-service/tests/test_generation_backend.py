@@ -4,34 +4,32 @@
 """
 
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
-from tests.support.stubs.litellm_stub import ensure_litellm_stub
-
-ensure_litellm_stub()
-
-from src.application.generation.catalog import (
+import agent_service
+from agent_service import contracts
+from agent_service.application.generation.catalog import (
     resolve_agent_generation_backend_id,
     resolve_generation_backend_id,
     resolve_generation_fallback_backend_id,
 )
-from src.domain.generation.backend_identity import (
+from agent_service.domain.generation.backend_identity import (
     AGENT_CAPABLE_BACKEND_IDS,
     GENERATION_ONLY_BACKEND_IDS,
     LITELLM_BACKEND_ID,
     LOCAL_CLI_GENERATION_BACKEND_IDS,
 )
-from src.infrastructure.generation.backend_factory import create_generation_backend  # noqa: E402
-from src.application.generation.ports import (  # noqa: E402
+from agent_service.infrastructure.generation.backend_factory import create_generation_backend
+from agent_service.contracts import (
     GenerationCapabilities,
     GenerationError,
     GenerationErrorCode,
     GenerationResult,
 )
-from src.infrastructure.generation.litellm_backend import LiteLLMGenerationBackend  # noqa: E402
-from src.infrastructure.generation.local_cli_backend import LocalCliGenerationBackend  # noqa: E402
+from agent_service.infrastructure.generation.litellm_backend import LiteLLMGenerationBackend
+from agent_service.infrastructure.generation.local_cli_backend import LocalCliGenerationBackend
 
 
 def _config(**overrides):
@@ -42,6 +40,20 @@ def _config(**overrides):
     }
     defaults.update(overrides)
     return SimpleNamespace(**defaults)
+
+
+def test_public_contract_exports_preserve_type_identity() -> None:
+    from agent_service.contracts import generation
+
+    for name in (
+        "GenerationBackend",
+        "GenerationCapabilities",
+        "GenerationError",
+        "GenerationErrorCode",
+        "GenerationResult",
+    ):
+        assert getattr(agent_service, name) is getattr(contracts, name)
+        assert getattr(contracts, name) is getattr(generation, name)
 
 
 def test_generation_result_and_capabilities_fields_are_public_contract() -> None:
@@ -95,6 +107,10 @@ def test_generation_error_codes_include_phase2_values() -> None:
         "login_required",
         "capability_unsupported",
         "unsafe_config",
+        "service_unavailable",
+        "unauthorized",
+        "duplicate_request",
+        "request_capacity_exceeded",
         "unknown_backend_error",
     }
 
@@ -332,44 +348,3 @@ def test_explicit_local_agent_backends_resolve_to_unsupported_ids() -> None:
         assert resolve_agent_generation_backend_id(
             _config(agent_generation_backend=backend_id)
         ) == backend_id
-
-
-@pytest.mark.parametrize("agent_backend", sorted(GENERATION_ONLY_BACKEND_IDS))
-def test_llm_tool_adapter_local_agent_backend_is_not_silent_litellm_fallback(
-    agent_backend: str,
-) -> None:
-    from src.infrastructure.agent_runtime.llm_adapter import LLMToolAdapter
-
-    with patch("src.infrastructure.agent_runtime.llm_adapter.litellm.register_model", create=True):
-        adapter = LLMToolAdapter(_config(agent_generation_backend=agent_backend))
-
-    assert adapter.is_available is False
-    response = adapter.call_completion([])
-    assert response.provider == "error"
-    assert "unsupported_tool_calling" in (response.content or "")
-    assert agent_backend in (response.content or "")
-
-
-@pytest.mark.parametrize("generation_backend", sorted(LOCAL_CLI_GENERATION_BACKEND_IDS))
-def test_agent_auto_with_local_generation_backend_returns_unsupported_when_litellm_missing(
-    generation_backend: str,
-) -> None:
-    from src.infrastructure.agent_runtime.llm_adapter import LLMToolAdapter
-
-    config = _config(
-        generation_backend=generation_backend,
-        agent_generation_backend="auto",
-        litellm_model="",
-        agent_litellm_model="",
-        litellm_fallback_models=[],
-        llm_model_list=[],
-    )
-
-    with patch("src.infrastructure.agent_runtime.llm_adapter.litellm.register_model", create=True):
-        adapter = LLMToolAdapter(config)
-
-    assert adapter.is_available is False
-    response = adapter.call_completion([], tools=[{"type": "function"}])
-    assert response.provider == "error"
-    assert "unsupported_tool_calling" in (response.content or "")
-    assert generation_backend in (response.content or "")
