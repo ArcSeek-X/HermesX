@@ -3,11 +3,11 @@
 SkillAgent — runtime specialist adapter for a selected skill.
 
 This is an optional multi-agent execution layer. The primary skill abstraction
-in this repository is the instruction bundle loaded by :mod:`src.application.agent.skills.base`;
+in this repository is the instruction bundle loaded by :mod:`analysis_service.application.agent.skills.base`;
 this adapter only exists for the orchestrator's specialist mode.
 
 SkillAgent —— 选中技能的运行期专家适配器。这是一个可选的多智能体执行层；
-本仓库主要的技能抽象是 src.application.agent.skills.base 加载的指令包，
+本仓库主要的技能抽象是 analysis_service.application.agent.skills.base 加载的指令包，
 此适配器仅用于编排器的专家模式。
 """
 
@@ -18,10 +18,10 @@ import logging
 import math
 from typing import Optional
 
-from src.application.agent.agents.base_agent import BaseAgent
-from src.application.agent.protocols import AgentContext, AgentOpinion
-from src.application.agent.runner import try_parse_json
-from src.application.agent.skills.defaults import build_skill_agent_name
+from analysis_service.application.agent.agents.base_agent import BaseAgent
+from analysis_service.application.agent.protocols import AgentContext, AgentOpinion
+from analysis_service.application.agent.runner import try_parse_json
+from analysis_service.application.agent.skills.defaults import build_skill_agent_name
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +50,7 @@ class SkillAgent(BaseAgent):
     def _load_skill(skill_id: str):
         """Load the Skill definition for a skill id."""
         try:
-            from src.application.agent.factory import get_skill_manager
+            from analysis_service.application.agent.factory import get_skill_manager
 
             sm = get_skill_manager()
             return sm.get(skill_id)

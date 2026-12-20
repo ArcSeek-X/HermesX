@@ -16,8 +16,8 @@ from __future__ import annotations
 import logging
 from typing import List, Optional
 
-from src.application.agent.protocols import AgentContext
-from src.application.agent.skills.defaults import (
+from analysis_service.application.agent.protocols import AgentContext
+from analysis_service.application.agent.skills.defaults import (
     get_default_router_skill_ids,
     get_regime_skill_ids,
 )
@@ -107,7 +107,7 @@ class SkillRouter:
     def _get_routing_mode() -> str:
         """读取配置项 agent_skill_routing（默认 'auto'）；读取失败回退 auto。"""
         try:
-            from src.config import get_config
+            from analysis_service.config import get_config
 
             config = get_config()
             return getattr(config, "agent_skill_routing", "auto")
@@ -124,12 +124,12 @@ class SkillRouter:
     def get_available_skills() -> list:
         """获取可用技能列表：优先用 _SKILL_MANAGER_PROTOTYPE，否则取 get_skill_manager；异常时返回空列表。"""
         try:
-            from src.application.agent.factory import _SKILL_MANAGER_PROTOTYPE
+            from analysis_service.application.agent.factory import _SKILL_MANAGER_PROTOTYPE
 
             if _SKILL_MANAGER_PROTOTYPE is not None:
                 return list(_SKILL_MANAGER_PROTOTYPE.list_skills())
 
-            from src.application.agent.factory import get_skill_manager
+            from analysis_service.application.agent.factory import get_skill_manager
 
             sm = get_skill_manager()
             return list(sm.list_skills())
@@ -142,7 +142,7 @@ class SkillRouter:
         """manual 路由模式：读取配置 agent_skills，过滤出可用项并按 max_count 截断；为空则回退默认技能。"""
         configured: List[str] = []
         try:
-            from src.config import get_config
+            from analysis_service.config import get_config
 
             config = get_config()
             configured = [

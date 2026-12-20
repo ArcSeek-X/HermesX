@@ -8,15 +8,15 @@ from __future__ import annotations
 from dataclasses import asdict, replace
 from typing import Any, Dict, Iterable, List, Optional
 
-from src.application.agent.protocols import (
+from analysis_service.application.agent.protocols import (
     AgentOpinion,
     StrategyConflict,
     StrategyOpinion,
     normalize_strategy_signal,
     strategy_signal_score,
 )
-from src.application.agent.skills.deliberation import DeliberationMediator
-from src.application.agent.skills.defaults import extract_skill_id
+from analysis_service.application.agent.skills.deliberation import DeliberationMediator
+from analysis_service.application.agent.skills.defaults import extract_skill_id
 
 _SEVERITY_RANK = {"none": 0, "low": 1, "medium": 2, "high": 3}
 _SCORE_TO_SIGNAL = [

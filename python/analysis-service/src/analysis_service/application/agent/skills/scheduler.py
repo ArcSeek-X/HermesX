@@ -11,7 +11,7 @@ from contextvars import copy_context
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
-from src.application.agent.protocols import AgentContext, AgentOpinion, StageResult, StageStatus
+from analysis_service.application.agent.protocols import AgentContext, AgentOpinion, StageResult, StageStatus
 logger = logging.getLogger(__name__)
 
 RunStageCallable = Callable[[Any, AgentContext, Optional[Callable], Optional[float]], StageResult]

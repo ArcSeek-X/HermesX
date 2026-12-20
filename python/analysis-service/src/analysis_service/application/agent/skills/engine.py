@@ -13,15 +13,15 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
-from src.application.agent.protocols import AgentOpinion, normalize_strategy_signal
-from src.application.agent.skills.aggregator import AggregationData, SkillAggregator
-from src.application.agent.skills.defaults import (
+from analysis_service.application.agent.protocols import AgentOpinion, normalize_strategy_signal
+from analysis_service.application.agent.skills.aggregator import AggregationData, SkillAggregator
+from analysis_service.application.agent.skills.defaults import (
     LEGACY_STRATEGY_CONSENSUS_AGENT_NAME,
     SKILL_CONSENSUS_AGENT_NAME,
     extract_skill_id,
     is_skill_agent_name,
 )
-from src.application.agent.skills.synthesis import StrategySynthesizer
+from analysis_service.application.agent.skills.synthesis import StrategySynthesizer
 
 logger = logging.getLogger(__name__)
 

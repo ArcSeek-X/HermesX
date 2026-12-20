@@ -12,14 +12,14 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
-from src.application.agent.memory import AgentMemory
-from src.application.agent.protocols import AgentContext, AgentOpinion, StrategyConflict, StrategyOpinion
-from src.application.agent.skills.defaults import (
+from analysis_service.application.agent.memory import AgentMemory
+from analysis_service.application.agent.protocols import AgentContext, AgentOpinion, StrategyConflict, StrategyOpinion
+from analysis_service.application.agent.skills.defaults import (
     SKILL_CONSENSUS_AGENT_NAME,
     extract_skill_id,
     is_skill_agent_name,
 )
-from src.application.agent.skills.synthesis import (
+from analysis_service.application.agent.skills.synthesis import (
     ConflictDetector,
     StrategySynthesizer,
     strategy_opinion_from_agent_opinion,
@@ -230,7 +230,7 @@ class SkillAggregator:
 
         skill_id = extract_skill_id(agent_name) or agent_name
         try:
-            from src.bootstrap.backtest import build_backtest_service
+            from analysis_service.bootstrap.backtest import build_backtest_service
 
             service = build_backtest_service()
             summary = service.get_skill_summary(skill_id)
@@ -245,7 +245,7 @@ class SkillAggregator:
     def use_backtest_autoweight() -> bool:
         """读取配置 agent_skill_autoweight（默认 True）决定是否启用回测自权重。"""
         try:
-            from src.config import get_config
+            from analysis_service.config import get_config
 
             config = get_config()
             return getattr(config, "agent_skill_autoweight", True)

@@ -13,7 +13,7 @@ from tests.application.agent._agent_pipeline_support import (
 class TestPipelineSkillRegistration(_TestPipelineSkillRegistrationFixture, unittest.TestCase):
     def test_load_builtin_strategies(self):
         """SkillManager.load_builtin_strategies() should load all YAML strategies."""
-        from src.application.agent.skills.base import SkillManager
+        from analysis_service.application.agent.skills.base import SkillManager
 
         skill_manager = SkillManager()
         expected = _builtin_strategy_names()
@@ -38,7 +38,7 @@ class TestPipelineSkillRegistration(_TestPipelineSkillRegistrationFixture, unitt
 class TestSkillActivation(_TestSkillActivationFixture, unittest.TestCase):
     def test_skills_default_disabled(self):
         """After registration, skills should be disabled by default."""
-        from src.application.agent.skills.base import SkillManager, Skill
+        from analysis_service.application.agent.skills.base import SkillManager, Skill
 
         manager = SkillManager()
         # Create a fresh Skill with default enabled=False
@@ -54,7 +54,7 @@ class TestSkillActivation(_TestSkillActivationFixture, unittest.TestCase):
 
     def test_activate_all(self):
         """activate(['all']) should enable all registered skills."""
-        from src.application.agent.skills.base import SkillManager, Skill
+        from analysis_service.application.agent.skills.base import SkillManager, Skill
 
         manager = SkillManager()
         # Create test skills instead of importing deleted Python modules
@@ -70,7 +70,7 @@ class TestSkillActivation(_TestSkillActivationFixture, unittest.TestCase):
 
     def test_activate_specific(self):
         """activate with specific names should only enable those."""
-        from src.application.agent.skills.base import SkillManager, Skill
+        from analysis_service.application.agent.skills.base import SkillManager, Skill
 
         manager = SkillManager()
         skill1 = Skill(name="dragon_head", display_name="龙头策略",
@@ -89,8 +89,8 @@ class TestSkillActivation(_TestSkillActivationFixture, unittest.TestCase):
 
     def test_empty_config_uses_primary_default_skill(self):
         """Empty agent_skills config should activate the primary default skill only."""
-        from src.application.agent.skills.base import SkillManager
-        from src.application.agent.skills.defaults import get_default_active_skill_ids
+        from analysis_service.application.agent.skills.base import SkillManager
+        from analysis_service.application.agent.skills.defaults import get_default_active_skill_ids
 
         skill_manager = SkillManager()
         count = skill_manager.load_builtin_strategies()
@@ -105,12 +105,12 @@ class TestSkillActivation(_TestSkillActivationFixture, unittest.TestCase):
 
     def test_sentiment_score_parsed_from_dashboard(self):
         """Verify _agent_result_to_analysis_result handles non-numeric sentiment_score."""
-        with patch('src.application.analysis.pipeline.get_config') as mock_config, \
-             patch('src.application.analysis.pipeline.build_pipeline_persistence_port'), \
-             patch('src.application.analysis.pipeline.build_stock_data_port', return_value=MagicMock()), \
-             patch('src.application.analysis.pipeline.GeminiAnalyzer'), \
-             patch('src.application.analysis.pipeline.NotificationService'), \
-             patch('src.application.analysis.pipeline.SearchService'):
+        with patch('analysis_service.application.analysis.pipeline.get_config') as mock_config, \
+             patch('analysis_service.application.analysis.pipeline.build_pipeline_persistence_port'), \
+             patch('analysis_service.application.analysis.pipeline.build_stock_data_port', return_value=MagicMock()), \
+             patch('analysis_service.application.analysis.pipeline.GeminiAnalyzer'), \
+             patch('analysis_service.application.analysis.pipeline.NotificationService'), \
+             patch('analysis_service.application.analysis.pipeline.SearchService'):
 
             mock_cfg = MagicMock()
             mock_cfg.max_workers = 2
@@ -130,9 +130,9 @@ class TestSkillActivation(_TestSkillActivationFixture, unittest.TestCase):
             mock_cfg.save_context_snapshot = False
             mock_config.return_value = mock_cfg
 
-            from src.application.analysis.pipeline import StockAnalysisPipeline
-            from src.application.agent.executor import AgentResult
-            from src.domain.shared.enums import ReportType
+            from analysis_service.application.analysis.pipeline import StockAnalysisPipeline
+            from analysis_service.application.agent.executor import AgentResult
+            from analysis_service.domain.shared.enums import ReportType
             pipeline = StockAnalysisPipeline(config=mock_cfg)
 
             # Dashboard with "80分" instead of 80

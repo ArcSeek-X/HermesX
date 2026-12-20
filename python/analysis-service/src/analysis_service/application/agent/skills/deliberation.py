@@ -16,7 +16,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
-from src.application.agent.protocols import (
+from analysis_service.application.agent.protocols import (
     StrategyConflict,
     StrategyOpinion,
     normalize_strategy_signal,

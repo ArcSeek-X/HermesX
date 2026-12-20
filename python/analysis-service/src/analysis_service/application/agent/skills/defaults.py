@@ -12,11 +12,12 @@ This module centralises:
 from __future__ import annotations
 
 from functools import lru_cache
-from pathlib import Path
 from typing import Dict, Iterable, List, Optional
 
+from analysis_service.utils.project_paths import PYTHON_ROOT
 
-_BUILTIN_SKILLS_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent / "strategies"
+
+_BUILTIN_SKILLS_DIR = PYTHON_ROOT / "strategies"
 
 SKILL_AGENT_PREFIX = "skill_"
 LEGACY_STRATEGY_AGENT_PREFIX = "strategy_"
@@ -93,7 +94,7 @@ def get_default_technical_skill_policy(*, explicit_skill_selection: bool) -> str
 def _load_builtin_skill_catalog() -> tuple[object, ...]:
     """加载内置技能目录。"""
     try:
-        from src.application.agent.skills.base import load_skills_from_directory
+        from analysis_service.application.agent.skills.base import load_skills_from_directory
 
         return tuple(load_skills_from_directory(_BUILTIN_SKILLS_DIR))
     except Exception:

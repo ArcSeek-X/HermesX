@@ -10,17 +10,18 @@ Users can write custom skills by creating a YAML file — no Python code needed.
 The built-in YAML files still live under ``strategies/`` for compatibility.
 """
 
-import logging
-import os
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Union
 
-logger = logging.getLogger(__name__)
+from agent_service import (
+    SkillManager as BaseSkillManager, load_skills_from_directory as discover_skills,
+    coerce_skill_string_list, coerce_skill_bool, coerce_skill_int, parse_skill_frontmatter, infer_skill_description,
+)
+from analysis_service.utils.project_paths import PYTHON_ROOT
 
 # Built-in skill YAML directory (project_root/strategies/ kept for compatibility)
-_BUILTIN_SKILLS_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent / "strategies"
+_BUILTIN_SKILLS_DIR = PYTHON_ROOT / "strategies"
 
 
 @dataclass
@@ -79,69 +80,6 @@ class Skill:
     preferred_model: str = ""
 
 
-_FRONTMATTER_RE = re.compile(r"^---\s*\r?\n(.*?)\r?\n---\s*\r?\n?(.*)$", re.DOTALL)
-
-
-def _coerce_string_list(value: object) -> List[str]:
-    """将任意值安全转换为字符串列表。"""
-    if value is None:
-        return []
-    if isinstance(value, str):
-        return [item.strip() for item in value.split(",") if item.strip()]
-    if isinstance(value, list):
-        return [str(item).strip() for item in value if str(item).strip()]
-    return [str(value).strip()] if str(value).strip() else []
-
-
-def _coerce_bool(value: object, default: bool = False) -> bool:
-    """将任意值安全转换为布尔值，失败用默认值。"""
-    if value is None:
-        return default
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, str):
-        normalized = value.strip().lower()
-        if normalized in {"1", "true", "yes", "on"}:
-            return True
-        if normalized in {"0", "false", "no", "off"}:
-            return False
-    return bool(value)
-
-
-def _coerce_int(value: object, default: int = 100) -> int:
-    """将任意值安全转换为整数，失败用默认值。"""
-    if value is None:
-        return default
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def _parse_skill_frontmatter(raw_text: str) -> tuple[Dict[str, object], str]:
-    """解析技能文件的 frontmatter 与正文。"""
-    import yaml
-
-    match = _FRONTMATTER_RE.match(raw_text)
-    if not match:
-        return {}, raw_text.strip()
-
-    metadata_raw, body = match.groups()
-    metadata = yaml.safe_load(metadata_raw) or {}
-    if not isinstance(metadata, dict):
-        raise ValueError("Skill frontmatter must be a YAML mapping")
-    return metadata, body.strip()
-
-
-def _infer_skill_description(instructions: str) -> str:
-    """从技能指令文本推断描述信息。"""
-    paragraphs = [part.strip() for part in re.split(r"\n\s*\n", instructions or "") if part.strip()]
-    if not paragraphs:
-        return ""
-    first = re.sub(r"\s+", " ", paragraphs[0]).strip()
-    return first[:280]
-
-
 def load_skill_from_yaml(filepath: Union[str, Path]) -> Skill:
     """Load a single Skill from a YAML file.
 
@@ -186,20 +124,20 @@ def load_skill_from_yaml(filepath: Union[str, Path]) -> Skill:
         category=str(data.get("category", "trend")).strip(),
         core_rules=data.get("core_rules", []) or [],
         required_tools=data.get("required_tools", []) or [],
-        allowed_tools=_coerce_string_list(data.get("allowed_tools")),
-        aliases=_coerce_string_list(data.get("aliases")),
+        allowed_tools=coerce_skill_string_list(data.get("allowed_tools")),
+        aliases=coerce_skill_string_list(data.get("aliases")),
         enabled=False,
         source=str(filepath),
         entrypoint=str(filepath),
         bundle_dir=str(filepath.parent),
         disable_model_invocation=bool(data.get("disable_model_invocation", False)),
         user_invocable=bool(data.get("user_invocable", True)),
-        default_active=_coerce_bool(data.get("default_active"), False),
-        default_router=_coerce_bool(data.get("default_router"), False),
-        default_priority=_coerce_int(data.get("default_priority"), 100),
+        default_active=coerce_skill_bool(data.get("default_active"), False),
+        default_router=coerce_skill_bool(data.get("default_router"), False),
+        default_priority=coerce_skill_int(data.get("default_priority"), 100),
         market_regimes=(
-            _coerce_string_list(data.get("market_regimes"))
-            or _coerce_string_list(data.get("market-regimes"))
+            coerce_skill_string_list(data.get("market_regimes"))
+            or coerce_skill_string_list(data.get("market-regimes"))
         ),
         execution_context=str(data.get("context", "inline")).strip() or "inline",
         subagent_type=str(data.get("agent", "")).strip(),
@@ -214,7 +152,7 @@ def load_skill_from_markdown(filepath: Union[str, Path]) -> Skill:
         raise FileNotFoundError(f"Skill file not found: {filepath}")
 
     raw_text = filepath.read_text(encoding="utf-8")
-    metadata, instructions = _parse_skill_frontmatter(raw_text)
+    metadata, instructions = parse_skill_frontmatter(raw_text)
     if not instructions:
         raise ValueError(f"Skill file {filepath.name} missing markdown instructions")
 
@@ -226,17 +164,17 @@ def load_skill_from_markdown(filepath: Union[str, Path]) -> Skill:
     ).strip()
     description = str(
         metadata.get("description")
-        or _infer_skill_description(instructions)
+        or infer_skill_description(instructions)
     ).strip()
     if not skill_name or not description:
         raise ValueError(f"Skill file {filepath.name} missing required name/description")
 
-    allowed_tools = _coerce_string_list(metadata.get("allowed-tools"))
+    allowed_tools = coerce_skill_string_list(metadata.get("allowed-tools"))
     if not allowed_tools:
-        allowed_tools = _coerce_string_list(metadata.get("allowed_tools"))
-    required_tools = _coerce_string_list(metadata.get("required-tools"))
+        allowed_tools = coerce_skill_string_list(metadata.get("allowed_tools"))
+    required_tools = coerce_skill_string_list(metadata.get("required-tools"))
     if not required_tools:
-        required_tools = _coerce_string_list(metadata.get("required_tools"))
+        required_tools = coerce_skill_string_list(metadata.get("required_tools"))
 
     return Skill(
         name=skill_name,
@@ -247,28 +185,28 @@ def load_skill_from_markdown(filepath: Union[str, Path]) -> Skill:
         core_rules=metadata.get("core_rules", []) or [],
         required_tools=required_tools,
         allowed_tools=allowed_tools,
-        aliases=_coerce_string_list(metadata.get("aliases")),
+        aliases=coerce_skill_string_list(metadata.get("aliases")),
         enabled=False,
         source=str(filepath),
         entrypoint=str(filepath),
         bundle_dir=str(filepath.parent),
-        disable_model_invocation=_coerce_bool(metadata.get("disable-model-invocation"), False),
-        user_invocable=_coerce_bool(metadata.get("user-invocable"), True),
-        default_active=_coerce_bool(
+        disable_model_invocation=coerce_skill_bool(metadata.get("disable-model-invocation"), False),
+        user_invocable=coerce_skill_bool(metadata.get("user-invocable"), True),
+        default_active=coerce_skill_bool(
             metadata.get("default-active", metadata.get("default_active")),
             False,
         ),
-        default_router=_coerce_bool(
+        default_router=coerce_skill_bool(
             metadata.get("default-router", metadata.get("default_router")),
             False,
         ),
-        default_priority=_coerce_int(
+        default_priority=coerce_skill_int(
             metadata.get("default-priority", metadata.get("default_priority")),
             100,
         ),
         market_regimes=(
-            _coerce_string_list(metadata.get("market-regimes"))
-            or _coerce_string_list(metadata.get("market_regimes"))
+            coerce_skill_string_list(metadata.get("market-regimes"))
+            or coerce_skill_string_list(metadata.get("market_regimes"))
         ),
         execution_context=str(metadata.get("context", "inline")).strip() or "inline",
         subagent_type=str(metadata.get("agent", "")).strip(),
@@ -277,164 +215,21 @@ def load_skill_from_markdown(filepath: Union[str, Path]) -> Skill:
 
 
 def load_skills_from_directory(directory: Union[str, Path]) -> List[Skill]:
-    """Load all skills from YAML files in a directory.
-
-    Scans for top-level ``*.yaml`` / ``*.yml`` compatibility files and
-    nested ``SKILL.md`` bundles, sorted alphabetically.
-    Skips files that fail to parse (logs a warning).
-
-    Args:
-        directory: Path to the directory containing skill definitions.
-
-    Returns:
-        List of ``Skill`` instances (all disabled by default).
-    """
-    directory = Path(directory)
-    if not directory.is_dir():
-        logger.warning(f"Skill directory does not exist: {directory}")
-        return []
-
-    skills: List[Skill] = []
-    yaml_files = sorted(directory.glob("*.yaml")) + sorted(directory.glob("*.yml"))
-    markdown_files = sorted(directory.rglob("SKILL.md"))
-
-    for filepath in yaml_files:
-        try:
-            skill = load_skill_from_yaml(filepath)
-            skills.append(skill)
-            logger.debug(f"Loaded skill from YAML: {skill.name} ({filepath.name})")
-        except Exception as e:
-            logger.warning(f"Failed to load skill from {filepath.name}: {e}")
-
-    for filepath in markdown_files:
-        try:
-            skill = load_skill_from_markdown(filepath)
-            skills.append(skill)
-            logger.debug(f"Loaded skill bundle: {skill.name} ({filepath})")
-        except Exception as e:
-            logger.warning(f"Failed to load skill bundle from {filepath}: {e}")
-
-    return skills
+    """Load stock-analysis skill definitions using the shared file scanner."""
+    return discover_skills(directory, yaml_loader=load_skill_from_yaml, markdown_loader=load_skill_from_markdown)
 
 
-class SkillManager:
-    """Manages trading skills and generates combined prompt instructions.
-
-    Supports loading skills from:
-    1. YAML files in the built-in ``strategies/`` directory
-    2. YAML files in a user-specified custom directory
-    3. Programmatic ``Skill`` instances (backward compatible)
-
-    Usage::
-
-        manager = SkillManager()
-        # Load built-in + custom skills from YAML
-        manager.load_builtin_skills()
-        manager.load_custom_skills("./my_skills")
-        # Or register programmatically
-        manager.register(some_skill)
-        # Activate and generate prompt
-        manager.activate(["dragon_head", "shrink_pullback"])
-        instructions = manager.get_skill_instructions()
-    """
+class SkillManager(BaseSkillManager[Skill]):
+    """Stock-analysis skill manager with trading prompt rendering."""
 
     def __init__(self):
-        """构造技能基础实例并初始化默认状态。"""
-        self._skills: Dict[str, Skill] = {}
-
-    def register(self, skill: Skill) -> None:
-        """Register a skill (programmatic or YAML-loaded)."""
-        self._skills[skill.name] = skill
-        logger.debug(f"Registered skill: {skill.name} ({skill.display_name})")
-
-    def load_builtin_skills(self) -> int:
-        """Load all built-in skills from the compatibility `strategies/` directory.
-
-        Returns:
-            Number of skills loaded.
-        """
-        skills_dir = _BUILTIN_SKILLS_DIR
-        if not skills_dir.is_dir():
-            logger.warning(f"Built-in skill directory not found: {skills_dir}")
-            return 0
-
-        skills = load_skills_from_directory(skills_dir)
-        for skill in skills:
-            skill.source = "builtin"
-            self.register(skill)
-
-        logger.info(f"Loaded {len(skills)} built-in skills from {skills_dir}")
-        return len(skills)
-
-    def load_custom_skills(self, directory: Union[str, Path, None]) -> int:
-        """Load custom skills from a user-specified directory.
-
-        Custom skills override built-in ones if names conflict.
-
-        Args:
-            directory: Path to the custom skill directory.
-                       If None or empty, does nothing.
-
-        Returns:
-            Number of skills loaded.
-        """
-        if not directory:
-            return 0
-
-        directory = Path(directory)
-        if not directory.is_dir():
-            logger.warning(f"Custom skill directory does not exist: {directory}")
-            return 0
-
-        skills = load_skills_from_directory(directory)
-        for skill in skills:
-            if skill.name in self._skills:
-                logger.info(
-                    f"Custom skill '{skill.name}' overrides built-in"
-                )
-            self.register(skill)
-
-        logger.info(f"Loaded {len(skills)} custom skills from {directory}")
-        return len(skills)
+        super().__init__(_BUILTIN_SKILLS_DIR, load_skills_from_directory)
 
     def load_builtin_strategies(self) -> int:
-        """Compatibility wrapper for older call sites."""
         return self.load_builtin_skills()
 
     def load_custom_strategies(self, directory: Union[str, Path, None]) -> int:
-        """Compatibility wrapper for older call sites."""
         return self.load_custom_skills(directory)
-
-    def get(self, name: str) -> Optional[Skill]:
-        """Get a skill by name."""
-        return self._skills.get(name)
-
-    def list_skills(self) -> List[Skill]:
-        """List all registered skills."""
-        return list(self._skills.values())
-
-    def list_active_skills(self) -> List[Skill]:
-        """List only active (enabled) skills."""
-        return [s for s in self._skills.values() if s.enabled]
-
-    def activate(self, skill_names: List[str]) -> None:
-        """Activate specific skills by name. Deactivate all others.
-
-        Args:
-            skill_names: List of skill names to activate.
-                         If ["all"], activate everything.
-        """
-        if skill_names == ["all"] or "all" in skill_names:
-            for s in self._skills.values():
-                s.enabled = True
-            logger.info(f"Activated all {len(self._skills)} skills")
-            return
-
-        for s in self._skills.values():
-            s.enabled = s.name in skill_names
-
-        activated = [s.name for s in self._skills.values() if s.enabled]
-        logger.info(f"Activated skills: {activated}")
 
     def get_skill_instructions(self) -> str:
         """Generate combined instruction text for all active skills.
@@ -479,9 +274,3 @@ class SkillManager:
 
         return "\n".join(parts)
 
-    def get_required_tools(self) -> List[str]:
-        """Get all tool names required by active skills."""
-        tools: set = set()
-        for s in self.list_active_skills():
-            tools.update(s.required_tools)
-        return list(tools)

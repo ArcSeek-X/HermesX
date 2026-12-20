@@ -74,7 +74,7 @@ def _normalize_stock_code(value: Any) -> str:
     if not text:
         return ""
     try:
-        from src.application.agent.tools.execution import _normalize_tool_stock_code
+        from analysis_service.application.agent.tools.execution import _normalize_tool_stock_code
 
         normalized = _normalize_tool_stock_code(text)
     except Exception:
@@ -90,7 +90,7 @@ def _is_denied_candidate(candidate: str, text: str = "") -> bool:
     if token in _CONTEXTUAL_INDICATOR_TOKENS and _INDICATOR_CONTEXT_PATTERN.search(text or ""):
         return True
     try:
-        from src.application.agent.orchestrator import _COMMON_WORDS
+        from analysis_service.application.agent.orchestrator import _COMMON_WORDS
 
         return token in _COMMON_WORDS
     except Exception:

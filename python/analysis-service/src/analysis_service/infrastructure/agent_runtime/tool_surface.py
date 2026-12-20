@@ -12,7 +12,7 @@ import time
 from dataclasses import replace
 from typing import Any, Dict, Optional
 
-from src.application.agent.tools.execution import (
+from analysis_service.application.agent.tools.execution import (
     ToolAccessContext,
     ToolExecutionCancelled,
     ToolExecutionDeadlineExceeded,
@@ -25,7 +25,7 @@ from src.application.agent.tools.execution import (
     reset_tool_execution_context,
     serialize_tool_result,
 )
-from src.application.agent.tools.registry import (
+from analysis_service.application.agent.tools.registry import (
     SUPPORTED_TOOL_SURFACE_SCOPE_DIMENSIONS,
     ToolDefinition,
     ToolParameter,

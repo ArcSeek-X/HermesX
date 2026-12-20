@@ -81,7 +81,7 @@ class TestAgentExecutor(_TestAgentExecutorFixture, unittest.TestCase):
             model="openai/gpt-test",
         )
 
-        with patch("src.application.agent.runner._usage_telemetry_port", UsageTelemetryAdapter()) as usage_port, patch.object(usage_port, "persist") as persist_usage:
+        with patch("analysis_service.application.agent.runner._usage_telemetry_port", UsageTelemetryAdapter()) as usage_port, patch.object(usage_port, "persist") as persist_usage:
             result = run_agent_loop(
                 messages=[{"role": "user", "content": "Analyze"}],
                 tool_registry=registry,
@@ -107,7 +107,7 @@ class TestAgentExecutor(_TestAgentExecutorFixture, unittest.TestCase):
             model="openai/gpt-test",
         )
 
-        with patch("src.application.agent.runner._usage_telemetry_port", UsageTelemetryAdapter()) as usage_port, patch.object(usage_port, "persist") as persist_usage:
+        with patch("analysis_service.application.agent.runner._usage_telemetry_port", UsageTelemetryAdapter()) as usage_port, patch.object(usage_port, "persist") as persist_usage:
             result = run_agent_loop(
                 messages=[{"role": "user", "content": "Analyze"}],
                 tool_registry=registry,
@@ -131,7 +131,7 @@ class TestAgentExecutor(_TestAgentExecutorFixture, unittest.TestCase):
             model="openai/gpt-test",
         )
 
-        with patch("src.application.agent.runner._usage_telemetry_port", UsageTelemetryAdapter()) as usage_port, patch.object(usage_port, "persist") as persist_usage:
+        with patch("analysis_service.application.agent.runner._usage_telemetry_port", UsageTelemetryAdapter()) as usage_port, patch.object(usage_port, "persist") as persist_usage:
             result = run_agent_loop(
                 messages=[{"role": "user", "content": "Analyze"}],
                 tool_registry=registry,
@@ -156,7 +156,7 @@ class TestAgentExecutor(_TestAgentExecutorFixture, unittest.TestCase):
             model="openai/gpt-test",
         )
 
-        with patch("src.application.agent.runner._usage_telemetry_port", UsageTelemetryAdapter()) as usage_port, patch.object(usage_port, "persist") as persist_usage:
+        with patch("analysis_service.application.agent.runner._usage_telemetry_port", UsageTelemetryAdapter()) as usage_port, patch.object(usage_port, "persist") as persist_usage:
             result = run_agent_loop(
                 messages=[{"role": "user", "content": "Analyze"}],
                 tool_registry=registry,
@@ -180,8 +180,8 @@ class TestAgentExecutor(_TestAgentExecutorFixture, unittest.TestCase):
             model="openai/gpt-test",
         )
 
-        with patch("src.application.agent.runner._usage_telemetry_port", None), patch(
-            "src.storage.persist_llm_usage"
+        with patch("analysis_service.application.agent.runner._usage_telemetry_port", None), patch(
+            "analysis_service.storage.persist_llm_usage"
         ) as storage_persist:
             result = run_agent_loop(
                 messages=[{"role": "user", "content": "Analyze"}],
@@ -610,13 +610,13 @@ class TestAgentExecutor(_TestAgentExecutorFixture, unittest.TestCase):
         executor = AgentExecutor(registry, adapter, max_steps=3)
 
         with patch(
-            "src.application.agent.provider_trace._get_default_db_factory",
+            "agent_service.application.agent.provider_trace._get_default_db_factory",
             return_value=lambda: db,
         ), patch(
-            "src.application.agent.conversation._conversation_port",
+            "analysis_service.application.agent.conversation._conversation_port",
             ConversationRepository(db),
         ), patch(
-            "src.application.agent.chat_context._chat_context_port",
+            "analysis_service.application.agent.chat_context._chat_context_port",
             ConversationRepository(db),
         ):
             first = executor.chat("first question", "executor-trace")
