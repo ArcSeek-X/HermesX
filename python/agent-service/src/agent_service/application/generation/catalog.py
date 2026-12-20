@@ -3,7 +3,7 @@
 
 R2-A1 起本模块是 backend 路由策略的**唯一真源**（原
 ``src/llm/backend_registry.py`` 重导出 shim 已在 R2-A4 删除）。
-W4.1：backend 身份常量与集合口径已下沉 ``src.domain.generation.backend_identity``
+W4.1：backend 身份常量与集合口径已下沉 ``agent_service.domain.generation.backend_identity``
 （供 ``src/config`` 同向消费），本模块只保留需要 ``GenerationError`` 的解析与降级策略。
 """
 
@@ -12,8 +12,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, Optional
 
-from src.application.generation.ports import GenerationError, GenerationErrorCode
-from src.domain.generation.backend_identity import (
+from agent_service.contracts import GenerationError, GenerationErrorCode
+from agent_service.domain.generation.backend_identity import (
     AUTO_AGENT_BACKEND_ID,
     LITELLM_BACKEND_ID,
     SUPPORTED_AGENT_GENERATION_BACKENDS,
