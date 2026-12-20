@@ -32,7 +32,7 @@
   - 裸码与后缀码：`000001`、`000001.SH`、`000001.SZ`
   - 前缀码：`SH000001`、`SH.000001`、`SZ000001`、`SZ.000001`
 - `SH000001`/`SH.000001`/`SZ000001`/`SZ.000001` 场景为 correctness blocker，需由 `tests/infrastructure/providers/catalog/test_a_share_fetcher_code_conversion.py` 覆盖回归。
-- 回归最小口径为 `(cd python && python -m pytest tests/infrastructure/providers/catalog/test_a_share_fetcher_code_conversion.py)` 与 `./scripts/ci_gate.sh`，并在 PR 描述同步结果与阻塞。
+- 回归最小口径为 `(cd python/analysis-service && python -m pytest tests/infrastructure/providers/catalog/test_a_share_fetcher_code_conversion.py)` 与 `./scripts/ci_gate.sh`，并在 PR 描述同步结果与阻塞。
 - 回滚优先级为恢复本轮三文件变更到合并前提交；其余范围不应一并回退。
 
 ### 术语与契约（P0 草案）
@@ -145,8 +145,8 @@
 ### 验证建议
 
 ```bash
-(cd python && python -m pytest tests/application/runtime/test_run_diagnostics_p1.py tests/integration/analysis/::AnalysisApiContractTestCase::test_get_analysis_status_normalizes_completed_queue_result_contract)
-(cd python && python -m py_compile src/application/runtime/run_diagnostics.py src/application/runtime/task_queue.py src/application/analysis/analysis_service.py src/application/analysis/pipeline.py data_provider/base.py api/v1/schemas/analysis.py api/v1/endpoints/analysis.py)
+(cd python/analysis-service && python -m pytest tests/application/runtime/test_run_diagnostics_p1.py tests/integration/analysis/::AnalysisApiContractTestCase::test_get_analysis_status_normalizes_completed_queue_result_contract)
+(cd python/analysis-service && python -m py_compile src/application/runtime/run_diagnostics.py src/application/runtime/task_queue.py src/application/analysis/analysis_service.py src/application/analysis/pipeline.py data_provider/base.py api/v1/schemas/analysis.py api/v1/endpoints/analysis.py)
 ```
 
 ## Phase 2 — 诊断摘要与复制排障信息（原 `run-diagnostics-p2.md`）
@@ -213,8 +213,8 @@ GET /api/v1/history/{record_id}/diagnostics
 ### 验证建议
 
 ```bash
-(cd python && python -m pytest tests/application/runtime/test_run_diagnostics_p2.py tests/application/runtime/test_run_diagnostics_p1.py)
-(cd python && python -m py_compile src/application/runtime/run_diagnostics.py src/application/history/read_model.py api/v1/endpoints/history.py api/v1/schemas/history.py)
+(cd python/analysis-service && python -m pytest tests/application/runtime/test_run_diagnostics_p2.py tests/application/runtime/test_run_diagnostics_p1.py)
+(cd python/analysis-service && python -m py_compile src/application/runtime/run_diagnostics.py src/application/history/read_model.py api/v1/endpoints/history.py api/v1/schemas/history.py)
 ```
 
 ## Phase 3 — 运行流与 Web 展示（原 `run-diagnostics-p3.md`）
@@ -394,7 +394,7 @@ Web 入口：
 
 ```bash
 ./scripts/ci_gate.sh
-(cd python && python -m pytest tests/infrastructure/providers/realtime/test_realtime_types.py tests/application/runtime/test_scheduler_background.py tests/application/analysis/pipeline/test_pipeline_market_phase_context.py tests/integration/analysis/ tests/application/history/read_model/)
+(cd python/analysis-service && python -m pytest tests/infrastructure/providers/realtime/test_realtime_types.py tests/application/runtime/test_scheduler_background.py tests/application/analysis/pipeline/test_pipeline_market_phase_context.py tests/integration/analysis/ tests/application/history/read_model/)
 cd apps/hrs-web && npm run lint && npm run build
 ```
 
@@ -416,7 +416,7 @@ npm test -- --run src/components/report/__tests__/ReportDiagnostics.test.tsx src
 可补充确定性脚本校验：
 
 ```bash
-(cd python && python -m py_compile api/v1/endpoints/analysis.py api/v1/endpoints/history.py api/v1/schemas/analysis.py api/v1/schemas/history.py src/application/analysis/pipeline.py src/application/runtime/run_diagnostics.py src/storage.py)
+(cd python/analysis-service && python -m py_compile api/v1/endpoints/analysis.py api/v1/endpoints/history.py api/v1/schemas/analysis.py api/v1/schemas/history.py src/application/analysis/pipeline.py src/application/runtime/run_diagnostics.py src/storage.py)
 ```
 
 ### 回滚

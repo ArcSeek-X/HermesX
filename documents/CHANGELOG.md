@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [chore] 清理双工程拆分后的残留：删除兼容入口 `analysis-service/webui.py` 并同步入口测试、语法检查与架构门禁；移除 `setup.cfg` 中重复且过时的 `[isort]` 段（合并到 `pyproject.toml` 并更新 first-party 包名）；清理旧布局遗留的 `python/data/`、`analysis-service/data/` 与缓存目录。
+- [改进] `analysis-service` 源码包由 `src` 改名为实名包 `analysis_service`（`python/analysis-service/src/analysis_service/`），与 `agent-service` 的 `agent_service` 保持一致的 src-layout；同步入口 `sys.path` 注入、`setup.cfg` 的 `pythonpath`、测试子进程环境、架构门禁扫描根与规则、CI 语法检查路径、治理文档和文档路径断言。
+- [改进] 落地 Python 双工程目录，股票业务及入口迁入 `python/analysis-service/`；生成执行、LiteLLM 工具调用与依赖管理、渠道配置加载与校验、视觉路由、工具注册、ReAct 循环、技能加载、MCP 客户端和独立会话/用量存储迁入可独立安装的 `python/agent-service/`，提供受服务 token 保护的模型补全、报告生成、图片生成、模型目录与反向工具回调 HTTP 接口，并补齐远程客户端契约测试。分析服务只能经 `agent_service` 与 `agent_service.contracts` 公开入口调用，架构门禁覆盖双工程；同步 CI、Docker、桌面构建和源码启动路径。默认仍为本地嵌入模式，远程模式支持补全、报告生成、图片识别与模型目录且失败时不回退本地。
 - [文档] 更新 Python 工程架构设计方案：Python 工程拆分为 `python/agent-service/`（通用 AI 能力服务/库）与 `python/analysis-service/`（股票业务服务），补充本地/远程运行模式、公开契约与业务工具回调双向契约、模块级拆分清单、兼容代理与显式失败降级约定、五层职责、目录命名、分阶段迁移验证规则、过渡兼容的后期收敛清单，以及阶段 0 实施前置准备清单（API 归属矩阵、契约定义、配置归属、数据迁移、门禁与打包改造和待拍板事项）。
 - [改进] 问股输入区接入 HeroUI Pro PromptInput，统一表单外观，支持文本附件选择、拖放、移除及随问题发送；模型选择改用 HeroUI Pro `ModelSelector`，按厂商分组展示并标记主备模型，可切换全局问股默认模型，推理档位区域在模型未声明支持时以禁用态展示；策略选择收纳到附件按钮旁的浮层中，支持通用分析与多策略多选；上下文压缩设置收纳到「策略」按钮旁的图标浮层中；发送与暂停改为圆形图标按钮，默认模型问股支持服务端暂停，暂停后本轮问题回填输入框可修改后继续发送。
 - [改进] 问股输入区封装为通用 `Chatbot` 组件，通过受控属性和回调复用文本输入、技能多选、上下文压缩及发送/停止交互。

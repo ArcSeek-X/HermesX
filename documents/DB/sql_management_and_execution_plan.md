@@ -109,7 +109,7 @@ HermesX/
 
 工具名中 `manual` 表示手动触发，`db` 表示数据库，`upgrade` 表示升级；也承担新库初始化。
 
-`manual_db_upgrade.py` 已实现，运行要求Python 3.9+及其标准库sqlite3，不依赖Java、分析后端或python/requirements.txt。测试使用 `python3 -m unittest discover -s scripts/db/tests -v`，并接入现有ci_gate.sh的deterministic阶段。
+`manual_db_upgrade.py` 已实现，运行要求Python 3.9+及其标准库sqlite3，不依赖Java、分析后端或python/analysis-service/requirements.txt。测试使用 `python3 -m unittest discover -s scripts/db/tests -v`，并接入现有ci_gate.sh的deterministic阶段。
 
 ### 3.2 文件与分支规则
 

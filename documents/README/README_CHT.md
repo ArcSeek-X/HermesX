@@ -157,24 +157,24 @@
 git clone https://github.com/ArcSeek-X/HermesX.git && cd HermesX
 
 # 安裝依賴
-pip install -r python/requirements.txt
+pip install -r python/analysis-service/requirements.txt -e python/agent-service
 
 # 配置環境變數
 cp .env.example .env && vim .env
 
 # 運行分析
-python python/main.py
+python python/analysis-service/main.py
 ```
 
 常用命令：
 
 ```bash
-python python/main.py --debug
-python python/main.py --dry-run
-python python/main.py --stocks 600519,hk00700,AAPL,2330.TW
-python python/main.py --market-review
-python python/main.py --schedule
-python python/main.py --serve-only
+python python/analysis-service/main.py --debug
+python python/analysis-service/main.py --dry-run
+python python/analysis-service/main.py --stocks 600519,hk00700,AAPL,2330.TW
+python python/analysis-service/main.py --market-review
+python python/analysis-service/main.py --schedule
+python python/analysis-service/main.py --serve-only
 ```
 
 > Docker 部署、定時任務、雲端伺服器訪問請參考 [完整指南](../../docs/full-guide.md)；桌面客戶端打包請參考 [桌面端打包說明](../deployment/build/desktop-package.md)。
@@ -237,8 +237,8 @@ python python/main.py --serve-only
 Web 工作台提供配置管理、任務監控、手動分析、歷史報告、完整 Markdown 報告、Agent 問股、回測、持倉管理、智能匯入和淺色 / 深色主題。啟動方式：
 
 ```bash
-python python/main.py --webui
-python python/main.py --webui-only
+python python/analysis-service/main.py --webui
+python python/analysis-service/main.py --webui-only
 ```
 
 訪問 `http://127.0.0.1:8000` 即可使用。認證、智能匯入、搜尋補全、歷史報告複製、雲端伺服器訪問等細節見 [本地 WebUI 管理介面](../../docs/full-guide.md#本地-webui-管理界面)。

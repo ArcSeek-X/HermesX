@@ -24,7 +24,7 @@
 | 依赖 | 版本要求 | 说明 |
 |------|---------|------|
 | Python | ≥ 3.10（推荐 3.11/3.12） | Docker 镜像使用 3.11-bookworm |
-| Node.js | ≥ 20.19.0 且 < 27 | 前端构建要求；`start-frontend.sh` 会自动切换 nvm v20 |
+| Node.js | ≥ 20.19.0 且 < 27 | 前端构建要求；`./start.sh frontend` 会自动切换 nvm v20 |
 | npm | ≥ 10 | 随 Node.js 一起安装 |
 | Git | 任意版本 | 前端构建时会读取 git 信息生成版本号 |
 
@@ -63,7 +63,7 @@ python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
 # 安装依赖
-pip install -r python/requirements.txt
+pip install -r python/analysis-service/requirements.txt -e python/agent-service
 ```
 
 ### 2.3 安装前端依赖
@@ -83,7 +83,7 @@ cd ../..
 ### 方式一：仅启动 Web/API 服务（推荐用于日常开发）
 
 ```bash
-python python/main.py --serve-only
+python python/analysis-service/main.py --serve-only
 ```
 
 - 默认监听 `http://127.0.0.1:8000`
@@ -93,28 +93,28 @@ python python/main.py --serve-only
 ### 方式二：启动 Web 服务 + 自动执行一次分析
 
 ```bash
-python python/main.py --serve
+python python/analysis-service/main.py --serve
 ```
 
 ### 方式三：直接用 uvicorn（支持热重载）
 
 ```bash
-uvicorn server:app --app-dir python --reload --host 0.0.0.0 --port 8000
+uvicorn server:app --app-dir python/analysis-service --reload --host 0.0.0.0 --port 8000
 ```
 
 ### 方式四：用 webui.py 快捷启动
 
 ```bash
-python python/webui.py
-# 等效于 python python/main.py --webui-only
+python python/analysis-service/webui.py
+# 等效于 python python/analysis-service/main.py --webui-only
 # 可通过环境变量覆盖地址：
-WEBUI_HOST=0.0.0.0 WEBUI_PORT=8000 python python/webui.py
+WEBUI_HOST=0.0.0.0 WEBUI_PORT=8000 python python/analysis-service/webui.py
 ```
 
 ### 自定义监听地址和端口
 
 ```bash
-python python/main.py --serve-only --host 0.0.0.0 --port 9000
+python python/analysis-service/main.py --serve-only --host 0.0.0.0 --port 9000
 ```
 
 或通过 `.env` 配置：
@@ -127,12 +127,12 @@ WEBUI_PORT=8000
 ### 仅运行分析（不启动 Web 服务）
 
 ```bash
-python python/main.py                    # 正常分析
-python python/main.py --debug            # 调试模式（详细日志）
-python python/main.py --dry-run          # 仅获取数据，不调用 AI
-python python/main.py --stocks 600519,300750   # 指定股票
-python python/main.py --market-review    # 仅运行大盘复盘
-python python/main.py --schedule         # 定时任务模式
+python python/analysis-service/main.py                    # 正常分析
+python python/analysis-service/main.py --debug            # 调试模式（详细日志）
+python python/analysis-service/main.py --dry-run          # 仅获取数据，不调用 AI
+python python/analysis-service/main.py --stocks 600519,300750   # 指定股票
+python python/analysis-service/main.py --market-review    # 仅运行大盘复盘
+python python/analysis-service/main.py --schedule         # 定时任务模式
 ```
 
 ---
@@ -148,14 +148,14 @@ cd apps/hrs-web
 npm run dev
 ```
 
-- 默认端口：`http://localhost:5173`
+- 默认端口：`http://localhost:1022`
 - 已配置代理：`/api` 请求自动转发到 `http://127.0.0.1:8000`（后端）
 - 因此**需要同时启动后端**才能正常使用
 
 也可以用项目根目录的快捷脚本（自动切换 Node v20）：
 
 ```bash
-./start-frontend.sh
+./start.sh frontend
 ```
 
 ### 4.2 生产构建
@@ -186,17 +186,17 @@ npm run preview       # 本地预览生产构建
 
 ```bash
 # 确保在项目根目录，且已激活虚拟环境
-python python/main.py --serve-only
+python python/analysis-service/main.py --serve-only
 ```
 
-**终端 2 — 启动前端开发服务器（端口 5173）：**
+**终端 2 — 启动前端开发服务器（端口 1022）：**
 
 ```bash
 cd apps/hrs-web
 npm run dev
 ```
 
-然后浏览器访问 `http://localhost:5173` 即可。
+然后浏览器访问 `http://localhost:1022` 即可。
 
 > 前端 Vite 配置中已将 `/api` 代理到 `http://127.0.0.1:8000`，所以前端页面发出的 API 请求会自动转发到后端，无需额外配置跨域。
 
@@ -213,9 +213,9 @@ npm run build
 cd ../..
 
 # 第二步：启动后端（会自动检测并托管 static/ 目录下的前端文件）
-python python/main.py --serve-only
+python python/analysis-service/main.py --serve-only
 # 或
-python python/main.py --serve
+python python/analysis-service/main.py --serve
 ```
 
 访问 `http://127.0.0.1:8000` 即可看到前端页面。
@@ -293,7 +293,7 @@ Docker 镜像为多阶段构建：
 
 ### Q: 前端页面白屏 / API 请求 404？
 
-确保后端已启动并监听在 `127.0.0.1:8000`。前端开发服务器（5173）通过 Vite 代理把 `/api` 转发到后端，后端没开就会 404。
+确保后端已启动并监听在 `127.0.0.1:8000`。前端开发服务器（1022）通过 Vite 代理把 `/api` 转发到后端，后端没开就会 404。
 
 ### Q: 后端启动报 `ModuleNotFoundError`？
 
@@ -301,7 +301,7 @@ Docker 镜像为多阶段构建：
 
 ```bash
 source .venv/bin/activate
-pip install -r python/requirements.txt
+pip install -r python/analysis-service/requirements.txt -e python/agent-service
 ```
 
 ### Q: `npm run build` 报 Node 版本不兼容？
@@ -313,7 +313,7 @@ nvm install 20
 nvm use 20
 ```
 
-或直接运行项目自带的 `start-frontend.sh`，它会自动切换到 v20。
+或直接运行项目自带的 `./start.sh frontend`，它会自动切换到 v20。
 
 ### Q: 如何修改后端监听端口？
 
@@ -321,10 +321,10 @@ nvm use 20
 
 ```bash
 # 1. 命令行参数
-python python/main.py --serve-only --port 9000
+python python/analysis-service/main.py --serve-only --port 9000
 
 # 2. 环境变量
-WEBUI_PORT=9000 python python/main.py --serve-only
+WEBUI_PORT=9000 python python/analysis-service/main.py --serve-only
 
 # 3. .env 文件
 # WEBUI_PORT=9000

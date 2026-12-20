@@ -8,7 +8,7 @@
 - Electron 启动时自动拉起后端服务，等待 `/api/health` 就绪后加载 UI
 - Windows 便携/安装模式下，用户配置文件 `.env` 和数据库放在 exe 同级目录；macOS 打包版使用 Electron 用户数据目录保存运行时配置
 - 桌面端会自动从本机 `8000-8100` 选择可用端口，并把实际选择的端口同步给内置后端；桌面端不依赖 `.env` 里的 `WEBUI_PORT` 来决定窗口连接地址，避免用户改端口后 Electron 仍等待旧端口导致启动超时
-- Desktop backend 默认随 `python/requirements.txt` 安装并冻结 `futu-api==10.8.6808`；Windows/macOS 构建脚本会在源码环境和 PyInstaller 产物中分别执行 `import futu`，防止发布包只安装但未携带 SDK。
+- Desktop backend 默认随 `python/analysis-service/requirements.txt` 安装并冻结 `futu-api==10.8.6808`；Windows/macOS 构建脚本会在源码环境和 PyInstaller 产物中分别执行 `import futu`，防止发布包只安装但未携带 SDK。
 
 数据源包使用按需公开导出和旧路径兼容入口。Windows/macOS 后端构建均显式收集 `data_provider` 子模块，产物中的 `HRS_PACKAGED_IMPORT_PROBE=data_provider` 检查会解析公开导出并导入全部能力/兼容子模块，避免只验证轻量包根而漏掉冻结依赖。它只验证导入，不代表行情联网、模型调用或桌面窗口端到端已通过。复制 PyInstaller 目录或制作安装包时必须保留符号链接，避免 Python.framework 被平铺后产生签名歧义。
 

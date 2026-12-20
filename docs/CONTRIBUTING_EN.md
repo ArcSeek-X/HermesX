@@ -29,7 +29,7 @@ source venv/bin/activate  # Linux/Mac
 # venv\Scripts\activate   # Windows
 
 # Install dependencies
-pip install -r python/requirements.txt
+pip install -r python/analysis-service/requirements.txt -e python/agent-service
 
 # Configure environment variables
 cp .env.example .env
@@ -91,7 +91,7 @@ Separately, the repository also has a non-blocking `network-smoke` workflow in `
 
 ```bash
 # Backend gate (recommended)
-pip install -r python/requirements.txt
+pip install -r python/analysis-service/requirements.txt -e python/agent-service
 pip install flake8 pytest
 ./scripts/ci_gate.sh
 
