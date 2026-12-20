@@ -6,17 +6,17 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, List
 
-from src.config import (
+from agent_service.config.llm_channels import (
     get_effective_agent_models_to_try,
     get_effective_agent_primary_model,
     get_configured_llm_models,
 )
-from src.domain.generation.backend_identity import (
+from agent_service.domain.generation.backend_identity import (
     AUTO_AGENT_BACKEND_ID,
     GENERATION_ONLY_BACKEND_IDS,
 )
-# R2-A2：Hermes 路由纯规则真源已下沉 ``src.domain.generation.hermes_rules``。
-from src.domain.generation.hermes_rules import (
+# R2-A2：Hermes 路由纯规则真源已下沉 ``agent_service.domain.generation.hermes_rules``。
+from agent_service.domain.generation.hermes_rules import (
     build_route_provenance_map,
     filter_non_hermes_deployments,
     route_deployment_origins,

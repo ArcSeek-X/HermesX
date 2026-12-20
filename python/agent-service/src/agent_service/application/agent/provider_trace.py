@@ -17,11 +17,10 @@ import json
 import logging
 import math
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Protocol, Sequence, Tuple
 
-# W4.5：别名 → wire model 的纯解析下沉 domain，application 不再经 ``src.config``
-# 的 infra 薄委托取用（``src/domain/generation/wire_models`` 为单一实现）。
-from src.domain.generation.wire_models import resolve_litellm_wire_model
+# Resolve model aliases using the shared generation domain rules.
+from agent_service.domain.generation.wire_models import resolve_litellm_wire_model
 
 
 logger = logging.getLogger(__name__)
@@ -32,22 +31,41 @@ TRACE_MODEL_KEY = "_trace_model"
 
 THINKING_BLOCK_TYPES = {"thinking", "redacted_thinking", "signature"}
 
-# --- 默认 db_factory seam（W4.2 依赖倒置收敛）---
-# application 侧不直连 src.storage：由 bootstrap 在进程启动装配 DatabaseManager.get_instance
-# 作默认工厂，与迁移前 ``persist_provider_trace_turns`` 内回退至 storage 便捷函数 get_db
-# 语义逐字等价（``get_db()`` 即返回 ``DatabaseManager.get_instance()`` 单例）。缺省 None 时
-# 由既有 try/except 兜底 fail-open（写日志后跳过持久化）。
-_default_db_factory: Any = None
+class ProviderTraceStoragePort(Protocol):
+    """Host-owned storage for completed provider protocol turns."""
+
+    def save_agent_provider_turn(
+        self,
+        *,
+        session_id: str,
+        run_id: str,
+        provider: str,
+        model: str,
+        anchor_user_message_id: int,
+        anchor_assistant_message_id: int,
+        messages: List[Dict[str, Any]],
+        contains_reasoning: bool,
+        contains_tool_calls: bool,
+        contains_thinking_blocks: bool,
+        must_roundtrip: bool,
+        estimated_tokens: int,
+    ) -> int:
+        """Save the protocol trace and return its stored identifier."""
+        ...
 
 
-def set_default_db_factory(factory: Any) -> None:
-    """装配 persist_provider_trace_turns 的默认 db_factory（幂等，可置 None 回退）。"""
+# Hosts may supply a default factory at startup or an explicit one per call.
+_default_db_factory: Optional[Callable[[], ProviderTraceStoragePort]] = None
+
+
+def set_default_db_factory(factory: Optional[Callable[[], ProviderTraceStoragePort]]) -> None:
+    """装配 persist_provider_trace_turns 的默认持久化工厂（可置 None）。"""
     global _default_db_factory
     _default_db_factory = factory
 
 
-def _get_default_db_factory() -> Any:
-    """返回默认的数据库连接工厂。"""
+def _get_default_db_factory() -> Optional[Callable[[], ProviderTraceStoragePort]]:
+    """返回默认的持久化工厂。"""
     return _default_db_factory
 
 
@@ -310,7 +328,7 @@ def persist_provider_trace_turns(
     baseline_len: int,
     user_message_id: int,
     assistant_message_id: int,
-    db_factory=None,
+    db_factory: Optional[Callable[[], ProviderTraceStoragePort]] = None,
     log=None,
 ) -> None:
     """Persist the existing LiteLLM provider trace contract for one chat turn."""

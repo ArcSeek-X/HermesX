@@ -1,107 +1,22 @@
-# -*- coding: utf-8 -*-
-"""
-Shared runner — extracted LLM + tool execution loop.
-
-Provides ``run_agent_loop``, the single authoritative implementation of the
-ReAct execute-loop that was previously inlined inside ``AgentExecutor._run_loop``.
-All current and future agents should delegate to this runner instead of
-re-implementing the loop themselves.
-
-Design goals:
-- Keep the same observable behaviour as the original ``_run_loop``
-- Accept pluggable callbacks for progress, message history, and result handling
-- Remain stateless — all mutable state lives in the caller
-"""
+"""Reusable LLM and tool execution loop."""
 
 from __future__ import annotations
 
+import contextvars
 import json
 import logging
-import re
 import threading
 import time
-import contextvars
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError, as_completed
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
-from src.application.agent.llm_ports import AgentLLMPort
-from src.application.agent.dashboard_payload import sanitize_agent_dashboard_payload
-from src.application.agent.protocols import StageFailureReason
-from src.application.agent.stream_events import stream_event
-from src.application.agent.tools.registry import ToolRegistry
-from src.application.agent.tools.execution import (
-    _build_tool_cache_key,
-    _guard_tool_stock_scope,
-    _is_non_retriable_tool_result,
-    _is_stock_scoped_tool,
-    _normalize_guard_stock_code,
-    _normalize_tool_stock_code,
-    execute_runner_tool_call,
-    serialize_tool_result,
-)
-from src.application.agent.stock_scope import StockScope
-from src.utils.data_processing import normalize_report_signal_attribution
+from agent_service.contracts.agent import AgentLLMPort, StageFailureReason
+from agent_service.contracts.events import stream_event
+from agent_service.application.agent.tool_registry import ToolRegistry
+from agent_service.application.agent.tool_execution import execute_runner_tool_call
 
 logger = logging.getLogger(__name__)
-
-# --- UsageTelemetryPort seam (D-01, mirrors A2 MarketDataPort) ---
-_usage_telemetry_port = None  # type: ignore[assignment]
-
-
-def set_usage_telemetry_port(port) -> None:
-    """装配 UsageTelemetryPort（幂等、允许置 None 回退）。"""
-    global _usage_telemetry_port
-    _usage_telemetry_port = port
-
-
-def _should_persist_usage_telemetry(usage) -> bool:
-    """Return whether usage should be persisted; degrade to skip when unwired."""
-    port = _usage_telemetry_port
-    if port is None:
-        logger.debug("UsageTelemetryPort not configured; skipping usage telemetry persist.")
-        return False
-    return port.should_persist(usage)
-
-
-__all__ = [
-    "RunLoopResult",
-    "parse_dashboard_json",
-    "run_agent_loop",
-    "serialize_tool_result",
-    "try_parse_json",
-    "_build_tool_cache_key",
-    "_guard_tool_stock_scope",
-    "_is_non_retriable_tool_result",
-    "_is_stock_scoped_tool",
-    "_normalize_guard_stock_code",
-    "_normalize_tool_stock_code",
-]
-
-# Tool name → friendly label for progress messages
-_THINKING_TOOL_LABELS: Dict[str, str] = {
-    "get_realtime_quote": "行情获取",
-    "get_daily_history": "K线数据获取",
-    "analyze_trend": "技术指标分析",
-    "get_chip_distribution": "筹码分布分析",
-    "search_stock_news": "新闻搜索",
-    "search_comprehensive_intel": "综合情报搜索",
-    "get_market_indices": "市场概览获取",
-    "get_sector_rankings": "行业板块分析",
-    "get_analysis_context": "历史分析上下文",
-    "get_stock_info": "基本信息获取",
-    "analyze_pattern": "K线形态识别",
-    "get_volume_analysis": "量能分析",
-    "calculate_ma": "均线计算",
-    "get_skill_backtest_summary": "技能回测概览",
-    "get_strategy_backtest_summary": "策略回测概览",
-    "get_stock_backtest_summary": "个股回测数据",
-}
-
-
-# ============================================================
-# RunLoopResult — the output of one run_agent_loop invocation
-# ============================================================
 
 @dataclass
 class RunLoopResult:
@@ -123,150 +38,6 @@ class RunLoopResult:
     def model(self) -> str:
         """Comma-separated de-duplicated model names used during the run."""
         return ", ".join(dict.fromkeys(m for m in self.models_used if m))
-
-
-# ============================================================
-# Helpers
-# ============================================================
-
-def parse_dashboard_json(content: str) -> Optional[Dict[str, Any]]:
-    """Extract and parse a Decision Dashboard JSON from agent text.
-
-    Tries multiple strategies:
-    1. Markdown code blocks (```json ... ```)
-    2. Raw JSON parse
-    3. ``json_repair`` library
-    4. Brace-delimited substring
-    """
-    if not content:
-        return None
-
-    from json_repair import repair_json
-
-    # Strategy 1: markdown code blocks
-    json_blocks = re.findall(r"```(?:json)?\s*\n?(.*?)\n?```", content, re.DOTALL)
-    if json_blocks:
-        for block in json_blocks:
-            parsed = _try_parse_json(block)
-            if parsed is not None:
-                return _finalize_dashboard_payload(parsed)
-            parsed = _try_repair_json(block, repair_json)
-            if parsed is not None:
-                return _finalize_dashboard_payload(parsed)
-
-    # Strategy 2: raw parse
-    parsed = _try_parse_json(content)
-    if parsed is not None:
-        return _finalize_dashboard_payload(parsed)
-
-    # Strategy 3: json_repair on full content
-    parsed = _try_repair_json(content, repair_json)
-    if parsed is not None:
-        return _finalize_dashboard_payload(parsed)
-
-    # Strategy 4: brace-delimited
-    brace_start = content.find("{")
-    brace_end = content.rfind("}")
-    if brace_start >= 0 and brace_end > brace_start:
-        candidate = content[brace_start : brace_end + 1]
-        parsed = _try_parse_json(candidate)
-        if parsed is not None:
-            return _finalize_dashboard_payload(parsed)
-        parsed = _try_repair_json(candidate, repair_json)
-        if parsed is not None:
-            return _finalize_dashboard_payload(parsed)
-
-    logger.warning("Failed to parse dashboard JSON from agent response")
-    return None
-
-
-def _finalize_dashboard_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Sanitize reserved fields before running normal dashboard normalization."""
-    sanitized = sanitize_agent_dashboard_payload(payload)
-    normalize_report_signal_attribution(sanitized)
-    return sanitized
-
-
-def try_parse_json(text: str) -> Optional[Dict[str, Any]]:
-    """Best-effort JSON dict extraction from LLM text.
-
-    Handles:
-    1. Direct JSON parse
-    2. Markdown code fences (```json ... ```)
-    3. Brace-delimited substring
-    4. ``json_repair`` fallback for slightly malformed JSON
-
-    This is the shared utility that all agent ``post_process`` methods
-    should use instead of duplicating the same logic.
-    """
-    if not text:
-        return None
-
-    candidates: List[str] = []
-    cleaned = text.strip()
-    if cleaned:
-        candidates.append(cleaned)
-
-    if cleaned.startswith("```"):
-        unfenced = re.sub(r'^```(?:json)?\s*', '', cleaned)
-        unfenced = re.sub(r'\s*```$', '', unfenced)
-        if unfenced:
-            candidates.append(unfenced.strip())
-
-    fenced_blocks = re.findall(r"```(?:json)?\s*\n?(.*?)\n?```", text, re.DOTALL)
-    for block in fenced_blocks:
-        block = block.strip()
-        if block:
-            candidates.append(block)
-
-    start = text.find("{")
-    end = text.rfind("}")
-    if start >= 0 and end > start:
-        snippet = text[start:end + 1].strip()
-        if snippet:
-            candidates.append(snippet)
-
-    seen: set[str] = set()
-    unique_candidates: List[str] = []
-    for candidate in candidates:
-        if candidate not in seen:
-            seen.add(candidate)
-            unique_candidates.append(candidate)
-
-    for candidate in unique_candidates:
-        try:
-            obj = json.loads(candidate)
-            if isinstance(obj, dict):
-                return obj
-        except (json.JSONDecodeError, ValueError):
-            continue
-
-    try:
-        from json_repair import repair_json
-    except Exception:
-        repair_json = None
-
-    if repair_json is not None:
-        for candidate in unique_candidates:
-            repaired = _try_repair_json(candidate, repair_json)
-            if repaired is not None:
-                return repaired
-
-    return None
-
-
-# Keep private alias used internally by parse_dashboard_json
-_try_parse_json = try_parse_json
-
-
-def _try_repair_json(text: str, repair_fn: Callable) -> Optional[Dict[str, Any]]:
-    """尝试修复并解析非标准 JSON 文本。"""
-    try:
-        repaired = repair_fn(text)
-        obj = json.loads(repaired)
-        return obj if isinstance(obj, dict) else None
-    except Exception:
-        return None
 
 
 def _remaining_timeout_seconds(
@@ -377,7 +148,9 @@ def run_agent_loop(
     thinking_labels: Optional[Dict[str, str]] = None,
     max_wall_clock_seconds: Optional[float] = None,
     tool_call_timeout_seconds: Optional[float] = None,
-    stock_scope: Optional[StockScope] = None,
+    execute_tool: Callable = execute_runner_tool_call,
+    guard_log_fields: Optional[Callable] = None,
+    usage_sink: Optional[Callable] = None,
     emit_stage_events: bool = True,
     cancel_event: Optional[threading.Event] = None,
 ) -> RunLoopResult:
@@ -405,7 +178,7 @@ def run_agent_loop(
         A :class:`RunLoopResult` with the final content, stats, and the
         (mutated) messages list.
     """
-    labels = thinking_labels or _THINKING_TOOL_LABELS
+    labels = thinking_labels or {}
     tool_decls = tool_registry.to_openai_tools()
 
     start_time = time.time()
@@ -522,8 +295,8 @@ def run_agent_loop(
         if m and m != "error":
             models_used.append(m)
         model_for_usage = m or response.provider
-        if model_for_usage and model_for_usage != "error" and _should_persist_usage_telemetry(response.usage):
-            _usage_telemetry_port.persist(response.usage, model_for_usage, call_type="agent")
+        if model_for_usage and model_for_usage != "error" and usage_sink is not None:
+            usage_sink(response.usage, model_for_usage)
 
         remaining_timeout = _remaining_timeout_seconds(start_time, max_wall_clock_seconds)
         if remaining_timeout is not None and remaining_timeout <= 0:
@@ -577,7 +350,7 @@ def run_agent_loop(
                     remaining_timeout,
                     tool_call_timeout_seconds if tool_call_timeout_seconds and tool_call_timeout_seconds > 0 else remaining_timeout,
                 )
-            tool_results = _execute_tools(
+            tool_results = execute_tools(
                 response.tool_calls,
                 tool_registry,
                 step + 1,
@@ -585,7 +358,8 @@ def run_agent_loop(
                 tool_calls_log,
                 non_retriable_tool_results,
                 tool_wait_timeout_seconds=effective_tool_timeout,
-                stock_scope=stock_scope,
+                execute_tool=execute_tool,
+                guard_log_fields=guard_log_fields,
             )
 
             # Append tool results preserving original call order
@@ -662,7 +436,7 @@ def run_agent_loop(
 # Internal tool execution
 # ============================================================
 
-def _execute_tools(
+def execute_tools(
     tool_calls,
     tool_registry: ToolRegistry,
     step: int,
@@ -670,7 +444,8 @@ def _execute_tools(
     tool_calls_log: List[Dict[str, Any]],
     non_retriable_tool_results: Optional[Dict[str, str]] = None,
     tool_wait_timeout_seconds: Optional[float] = None,
-    stock_scope: Optional[StockScope] = None,
+    execute_tool: Callable = execute_runner_tool_call,
+    guard_log_fields: Optional[Callable] = None,
 ) -> List[Dict[str, Any]]:
     """Execute one or more tool calls, returning ordered result dicts.
 
@@ -679,10 +454,9 @@ def _execute_tools(
 
     def _exec_single(tc_item):
         """执行单个工具调用项。"""
-        return execute_runner_tool_call(
+        return execute_tool(
             tool_call=tc_item,
             tool_registry=tool_registry,
-            stock_scope=stock_scope,
             non_retriable_tool_results=non_retriable_tool_results,
         )
 
@@ -731,12 +505,9 @@ def _execute_tools(
             except (TypeError, ValueError, json.JSONDecodeError):
                 pass
         if guard_result is not None:
-            log_entry.update({
-                "guarded": True,
-                "expected_stock_code": guard_result.get("expected_stock_code"),
-                "requested_stock_code": guard_result.get("requested_stock_code"),
-                "allowed_stock_codes": guard_result.get("allowed_stock_codes", []),
-            })
+            log_entry["guarded"] = True
+            if guard_log_fields is not None:
+                log_entry.update(guard_log_fields(guard_result))
         tool_calls_log.append(log_entry)
         results.append({"tc": tc, "result_str": result_str})
     else:
@@ -763,12 +534,9 @@ def _execute_tools(
                     "cached": cached,
                 }
                 if guard_result is not None:
-                    log_entry.update({
-                        "guarded": True,
-                        "expected_stock_code": guard_result.get("expected_stock_code"),
-                        "requested_stock_code": guard_result.get("requested_stock_code"),
-                        "allowed_stock_codes": guard_result.get("allowed_stock_codes", []),
-                    })
+                    log_entry["guarded"] = True
+                    if guard_log_fields is not None:
+                        log_entry.update(guard_log_fields(guard_result))
                 tool_calls_log.append(log_entry)
                 results.append({"tc": tc_item, "result_str": result_str})
         except FuturesTimeoutError:

@@ -11,16 +11,13 @@ Agent 框架的工具注册表。定义 ToolParameter / ToolDefinition 数据类
 提供集中式工具注册、多供应商（OpenAI/Anthropic 等）schema 生成、以及 @tool 便捷注册装饰器。
 """
 
-import json
 import inspect
 import logging
+from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
-
-SUPPORTED_TOOL_SURFACE_SCOPE_DIMENSIONS = frozenset({"stock"})
-
 
 # ============================================================
 # Data classes
@@ -39,7 +36,7 @@ class ToolParameter:
 
 @dataclass(frozen=True)
 class ToolPolicy:
-    """Internal policy metadata for HRS Tool Surface descriptors."""
+    """Internal policy metadata for tool descriptors."""
 
     read_only: Optional[bool] = None
     side_effects: List[str] = field(default_factory=list)
@@ -93,11 +90,15 @@ class ToolDefinition:
     handler: Callable
     category: str = "data"  # data | analysis | search | action
     policy: ToolPolicy = field(default_factory=ToolPolicy.unknown)
+    input_schema: Optional[Dict[str, Any]] = None
+    provider_name: Optional[str] = None
 
     # ----- Multi-provider schema converters -----
 
     def _params_json_schema(self) -> dict:
         """Convert parameters to JSON Schema (shared by OpenAI/Anthropic)."""
+        if self.input_schema is not None:
+            return deepcopy(self.input_schema)
         properties: Dict[str, Any] = {}
         required: List[str] = []
         for p in self.parameters:
@@ -119,11 +120,13 @@ class ToolDefinition:
         """Return a descriptor schema with explicit empty required list."""
         schema = self._params_json_schema()
         schema.setdefault("required", [])
-        schema["additionalProperties"] = self.accepts_extra_arguments()
+        schema.setdefault("additionalProperties", self.accepts_extra_arguments())
         return schema
 
     def accepts_extra_arguments(self) -> bool:
         """Return whether the handler explicitly accepts undeclared kwargs."""
+        if self.input_schema is not None:
+            return self.input_schema.get("additionalProperties", True) is not False
         try:
             sig = inspect.signature(self.handler)
         except (TypeError, ValueError):
@@ -135,7 +138,7 @@ class ToolDefinition:
         return {
             "type": "function",
             "function": {
-                "name": self.name,
+                "name": self.provider_name or self.name,
                 "description": self.description,
                 "parameters": self._params_json_schema(),
             },
@@ -149,10 +152,7 @@ class ToolDefinition:
             "category": self.category,
             "parameters": self._descriptor_json_schema(),
             "policy": self.policy.to_public_dict(),
-            "scope": {
-                "scope_dimensions": list(self.policy.scope_dimensions),
-                "requires_stock_scope": "stock" in self.policy.scope_dimensions,
-            },
+            "scope": {"scope_dimensions": list(self.policy.scope_dimensions)},
         }
 
     def to_mcp_descriptor(self) -> dict:
@@ -175,7 +175,7 @@ class ToolRegistry:
 
         registry = ToolRegistry()
         registry.register(tool_def)
-        registry.execute("get_realtime_quote", stock_code="600519")
+        registry.execute("lookup", query="example")
     """
 
     def __init__(self):
@@ -226,9 +226,20 @@ class ToolRegistry:
 
     # ----- Schema generation -----
 
+    def resolve_provider_name(self, name: str) -> Optional[ToolDefinition]:
+        """Resolve the name advertised to a model, including explicit aliases."""
+        return next(
+            (tool_def for tool_def in self._tools.values() if (tool_def.provider_name or tool_def.name) == name),
+            None,
+        )
+
     def to_openai_tools(self) -> List[dict]:
         """Generate OpenAI-format tools list (used by litellm for all providers)."""
-        return [t.to_openai_tool() for t in self._tools.values()]
+        tools = [t.to_openai_tool() for t in self._tools.values()]
+        names = [tool["function"]["name"] for tool in tools]
+        if len(names) != len(set(names)):
+            raise ValueError("Tool names advertised to the model must be unique")
+        return tools
 
     def validate_tool_policies(self, *, strict: bool = False) -> List[Dict[str, Any]]:
         """Return policy validation issues for registered tools.
@@ -255,33 +266,12 @@ class ToolRegistry:
                 })
             if not strict:
                 continue
-            unsupported_scopes = [
-                dimension
-                for dimension in policy.scope_dimensions
-                if dimension not in SUPPORTED_TOOL_SURFACE_SCOPE_DIMENSIONS
-            ]
-            for dimension in unsupported_scopes:
-                issues.append({
-                    "tool": tool_def.name,
-                    "code": "unsupported_scope_dimension",
-                    "message": f"Tool declares unsupported scope dimension: {dimension}.",
-                    "dimension": dimension,
-                })
-            has_stock_param = any(param.name == "stock_code" for param in tool_def.parameters)
-            declares_stock_scope = "stock" in policy.scope_dimensions
-            if has_stock_param and not declares_stock_scope:
-                issues.append({
-                    "tool": tool_def.name,
-                    "code": "stock_scope_missing",
-                    "message": "Tool has stock_code parameter but does not declare stock scope.",
-                })
-            if declares_stock_scope and not has_stock_param:
-                issues.append({
-                    "tool": tool_def.name,
-                    "code": "stock_scope_parameter_missing",
-                    "message": "Tool declares stock scope but has no stock_code parameter.",
-                })
+            issues.extend(self.validate_scope_policy(tool_def))
         return issues
+
+    def validate_scope_policy(self, tool_def: ToolDefinition) -> List[Dict[str, Any]]:
+        """Host hook for validating supported scope dimensions and parameters."""
+        return []
 
     # ----- Execution -----
 
@@ -324,6 +314,8 @@ def tool(
     parameters: Optional[List[ToolParameter]] = None,
     registry: Optional[ToolRegistry] = None,
     policy: Optional[ToolPolicy] = None,
+    *,
+    definition_type: type[ToolDefinition] = ToolDefinition,
 ):
     """Decorator to register a function as an agent tool.
 
@@ -331,9 +323,9 @@ def tool(
 
     Example::
 
-        @tool(name="get_realtime_quote", category="data",
-              description="Get real-time stock quote")
-        def get_realtime_quote(stock_code: str) -> dict:
+        @tool(name="lookup", category="data",
+              description="Look up a value")
+        def lookup(query: str) -> dict:
             ...
     """
     def decorator(func: Callable) -> Callable:
@@ -343,7 +335,7 @@ def tool(
         if params is None:
             params = _infer_parameters(func)
 
-        tool_def = ToolDefinition(
+        tool_def = definition_type(
             name=name,
             description=description,
             parameters=params,
@@ -352,7 +344,7 @@ def tool(
             policy=policy or ToolPolicy.unknown(),
         )
 
-        target_registry = registry or get_default_registry()
+        target_registry = registry if registry is not None else get_default_registry()
         target_registry.register(tool_def)
 
         # Attach metadata to function for introspection

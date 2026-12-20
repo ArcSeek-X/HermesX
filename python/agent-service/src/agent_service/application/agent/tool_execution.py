@@ -5,9 +5,7 @@ This module is intentionally runtime-neutral.  It contains the existing
 runner semantics that later Tool Surface / AgentBackend adapters can reuse
 without importing the full ReAct loop.
 
-共享的 Agent 工具执行辅助模块，刻意保持运行期中立。封装现有 runner 语义
-（工具调用执行、股票代码作用域守卫、密钥/凭证脱敏、审计记录），供后续 Tool Surface /
-AgentBackend 适配器复用，而无需引入完整 ReAct 循环。
+Tool execution, credential redaction, cooperative cancellation and auditing.
 """
 
 from __future__ import annotations
@@ -19,9 +17,9 @@ import re
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, Optional
 
-from src.application.agent.tools.registry import ToolRegistry
+from agent_service.application.agent.tool_registry import ToolRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -63,10 +61,6 @@ _SECRET_KEY_MARKERS = ("api_key", "apikey", "token", "secret", "password", "pass
 class ToolAccessContext:
     """Execution context for Tool Surface calls."""
 
-    stock_scope: Any = None
-    market: Optional[str] = None
-    time_range: Optional[dict] = None
-    data_sources: Optional[List[str]] = None
     backend: Optional[str] = None
     session_id: Optional[str] = None
     timeout_seconds: Optional[float] = None
@@ -75,6 +69,18 @@ class ToolAccessContext:
     max_result_bytes: Optional[int] = None
     redact_result: bool = False
     audit_context: Dict[str, Any] = field(default_factory=dict)
+
+
+class ToolExecutionError(Exception):
+    """A handler failure with a machine-readable error code."""
+
+    def __init__(self, code: str, message: str, *, retriable: bool = False):
+        super().__init__(message)
+        self.code = code
+        self.retriable = retriable
+
+    def to_dict(self) -> dict:
+        return {"error": str(self), "code": self.code, "retriable": self.retriable}
 
 
 class ToolExecutionCancelled(Exception):
@@ -132,50 +138,12 @@ def serialize_tool_result(result: Any) -> str:
     return str(result)
 
 
-def _normalize_tool_stock_code(value: Any) -> Any:
-    """Canonicalize stock code arguments so equivalent HK variants share one cache key."""
-    if not isinstance(value, str):
-        return value
-
-    text = value.strip().upper()
-    if not text:
-        return text
-
-    if text.endswith(".HK"):
-        base = text[:-3]
-        if base.isdigit() and 1 <= len(base) <= 5:
-            return f"HK{base.zfill(5)}"
-
-    if text.startswith("HK"):
-        base = text[2:]
-        if base.isdigit() and 1 <= len(base) <= 5:
-            return f"HK{base.zfill(5)}"
-
-    if text.isdigit() and len(text) == 5:
-        return f"HK{text}"
-
-    try:
-        from src.domain.market.stock_codes import canonical_stock_code, normalize_stock_code
-
-        return canonical_stock_code(normalize_stock_code(text))
-    except Exception:
-        return text
-
-
-def _build_tool_cache_key(tool_name: str, arguments: Dict[str, Any]) -> Optional[str]:
-    """Build a stable cache key for tool calls with normalized stock-code arguments."""
+def build_tool_cache_key(tool_name: str, arguments: Dict[str, Any]) -> Optional[str]:
+    """Build a stable cache key for an already normalized tool call."""
     if not isinstance(arguments, dict):
         return None
-
-    normalized_args: Dict[str, Any] = {}
-    for key, value in arguments.items():
-        if key == "stock_code":
-            normalized_args[key] = _normalize_tool_stock_code(value)
-        else:
-            normalized_args[key] = value
-
     try:
-        payload = json.dumps(normalized_args, ensure_ascii=False, sort_keys=True, default=str)
+        payload = json.dumps(arguments, ensure_ascii=False, sort_keys=True, default=str)
     except (TypeError, ValueError):
         return None
     return f"{tool_name}:{payload}"
@@ -188,64 +156,6 @@ def _is_non_retriable_tool_result(result: Any) -> bool:
         and bool(result.get("error"))
         and result.get("retriable") is False
     )
-
-
-def _is_stock_scoped_tool(tool_registry: ToolRegistry, tool_name: str) -> bool:
-    """判断某工具是否为「股票作用域工具」：从注册表解析工具定义，若存在名为 stock_code 的参数即为真。"""
-    tool_def = tool_registry.resolve(tool_name)
-    if tool_def is None:
-        return False
-    return any(param.name == "stock_code" for param in tool_def.parameters)
-
-
-def _normalize_guard_stock_code(value: Any) -> str:
-    """守卫用的股票代码归一化：None 返回空串；整型浮点转整，借助 _normalize_tool_stock_code 统一格式，结果非字符串则转字符串。"""
-    if value is None:
-        return ""
-    if isinstance(value, float) and value.is_integer():
-        value = int(value)
-    raw = value if isinstance(value, str) else str(value)
-    normalized = _normalize_tool_stock_code(raw)
-    return normalized if isinstance(normalized, str) else str(normalized)
-
-
-def _iter_allowed_stock_codes(stock_scope: Any) -> Iterable[Any]:
-    """从 stock_scope 取允许的股票代码集合（缺省为空集合）。"""
-    return getattr(stock_scope, "allowed_stock_codes", set()) or set()
-
-
-def _guard_tool_stock_scope(
-    tool_registry: ToolRegistry,
-    tool_name: str,
-    arguments: Dict[str, Any],
-    stock_scope: Any,
-) -> Optional[Dict[str, Any]]:
-    """股票作用域守卫：当工具受 stock_code 约束且请求代码不在期望/允许集合内时，返回 stock_scope_violation 错误（不可重试）；否则返回 None 放行。"""
-    if stock_scope is None or not isinstance(arguments, dict):
-        return None
-    if not _is_stock_scoped_tool(tool_registry, tool_name):
-        return None
-    if "stock_code" not in arguments:
-        return None
-
-    requested = _normalize_guard_stock_code(arguments.get("stock_code"))
-    expected = _normalize_guard_stock_code(getattr(stock_scope, "expected_stock_code", ""))
-    allowed = {
-        normalized
-        for code in _iter_allowed_stock_codes(stock_scope)
-        for normalized in [_normalize_guard_stock_code(code)]
-        if normalized
-    }
-    if requested and (requested == expected or requested in allowed):
-        return None
-
-    return {
-        "error": "stock_scope_violation",
-        "expected_stock_code": expected,
-        "requested_stock_code": requested,
-        "allowed_stock_codes": sorted(allowed),
-        "retriable": False,
-    }
 
 
 def _normalize_secret_key(key: Any) -> str:
@@ -315,25 +225,22 @@ def execute_runner_tool_call(
     *,
     tool_call: Any,
     tool_registry: ToolRegistry,
-    stock_scope: Any = None,
     non_retriable_tool_results: Optional[Dict[str, str]] = None,
+    cache_key_builder: Callable = build_tool_cache_key,
+    guard: Optional[Callable] = None,
 ) -> tuple[Any, str, bool, float, bool, Optional[Dict[str, Any]]]:
     """Execute a single tool call using the legacy runner semantics."""
     t0 = time.time()
-    cache_key = _build_tool_cache_key(tool_call.name, tool_call.arguments)
-    guard_result = _guard_tool_stock_scope(tool_registry, tool_call.name, tool_call.arguments, stock_scope)
+    tool_def = tool_registry.resolve_provider_name(tool_call.name)
+    tool_name = tool_def.name if tool_def is not None else tool_call.name
+    cache_key = cache_key_builder(tool_name, tool_call.arguments)
+    guard_result = guard(tool_registry, tool_name, tool_call.arguments) if guard else None
     if guard_result is not None:
         dur = round(time.time() - t0, 2)
         result_str = serialize_tool_result(guard_result)
         if cache_key and non_retriable_tool_results is not None:
             non_retriable_tool_results[cache_key] = result_str
-        logger.warning(
-            "Tool '%s' blocked by stock scope: requested=%s expected=%s allowed=%s",
-            tool_call.name,
-            guard_result.get("requested_stock_code"),
-            guard_result.get("expected_stock_code"),
-            guard_result.get("allowed_stock_codes"),
-        )
+        logger.warning("Tool '%s' blocked by execution guard", tool_call.name)
         return tool_call, result_str, False, dur, False, guard_result
 
     if cache_key and non_retriable_tool_results is not None and cache_key in non_retriable_tool_results:
@@ -346,11 +253,17 @@ def execute_runner_tool_call(
         return tool_call, non_retriable_tool_results[cache_key], False, dur, True, None
 
     try:
-        res = tool_registry.execute(tool_call.name, **tool_call.arguments)
+        res = tool_registry.execute(tool_name, **tool_call.arguments)
         res_str = serialize_tool_result(res)
         ok = True
         if cache_key and non_retriable_tool_results is not None and _is_non_retriable_tool_result(res):
             non_retriable_tool_results[cache_key] = res_str
+    except ToolExecutionError as e:
+        res_str = serialize_tool_result(e.to_dict())
+        ok = False
+        if cache_key and non_retriable_tool_results is not None and not e.retriable:
+            non_retriable_tool_results[cache_key] = res_str
+        logger.warning("Tool '%s' failed: %s", tool_name, e.code)
     except Exception as e:
         res_str = json.dumps({"error": str(e)})
         ok = False

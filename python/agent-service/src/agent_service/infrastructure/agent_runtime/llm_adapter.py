@@ -13,43 +13,41 @@ import json
 import logging
 import time
 import uuid
-from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import litellm
 from litellm import Router
 
-from src.config import (
+from agent_service.config.llm_channels import (
     extra_litellm_params,
     get_api_keys_for_model,
-    get_config,
     get_configured_llm_models,
     get_effective_agent_primary_model,
 )
-from src.application.agent.litellm_route_resolution import (
+from agent_service.application.agent.litellm_route_resolution import (
     AgentLiteLLMRouteResolution,
     resolve_agent_litellm_route,
 )
-from src.application.agent.provider_trace import (
+from agent_service.application.agent.provider_trace import (
     TRACE_MODEL_KEY,
     TRACE_PROVIDER_KEY,
     resolved_model_provider_identity,
     resolved_provider_namespace,
     trace_model_matches,
 )
-from src.infrastructure.generation.errors import call_litellm_with_param_recovery
-from src.application.generation.catalog import (
+from agent_service.infrastructure.generation.errors import call_litellm_with_param_recovery
+from agent_service.application.generation.catalog import (
     resolve_agent_generation_backend_id,
 )
-from src.domain.generation.backend_identity import (
+from agent_service.domain.generation.backend_identity import (
     AUTO_AGENT_BACKEND_ID,
     GENERATION_ONLY_BACKEND_IDS,
     LITELLM_BACKEND_ID,
 )
-from src.application.generation.ports import GenerationError, GenerationErrorCode
-from src.infrastructure.generation.generation_params import apply_litellm_generation_params, resolve_litellm_wire_model
-from src.infrastructure.generation.usage import attach_message_hmacs, extract_usage_payload, normalize_litellm_usage
-from src.infrastructure.generation.provider_cache import (
+from agent_service.contracts import GenerationError, GenerationErrorCode, LLMResponse, ToolCall
+from agent_service.infrastructure.generation.generation_params import apply_litellm_generation_params, resolve_litellm_wire_model
+from agent_service.infrastructure.generation.usage import attach_message_hmacs, extract_usage_payload, normalize_litellm_usage
+from agent_service.infrastructure.generation.provider_cache import (
     build_provider_cache_route_context,
     filter_prompt_cache_telemetry,
     normalize_prompt_cache_diagnostics_level,
@@ -77,27 +75,6 @@ def _resolve_litellm_exception(name: str) -> type[BaseException]:
 # Unified response types
 # ============================================================
 
-@dataclass
-class ToolCall:
-    """A single tool call requested by the LLM."""
-    id: str
-    name: str
-    arguments: Dict[str, Any]
-    thought_signature: Optional[str] = None
-    provider_specific_fields: Dict[str, Any] = field(default_factory=dict)
-
-
-@dataclass
-class LLMResponse:
-    """Normalized response from any LLM provider."""
-    content: Optional[str] = None          # text response (final answer)
-    tool_calls: List[ToolCall] = field(default_factory=list)  # tool calls to execute
-    reasoning_content: Optional[str] = None  # Chain-of-thought (CoT) from DeepSeek thinking mode; must be passed back in multi-turn assistant messages; None for other providers
-    provider_blocks: List[Dict[str, Any]] = field(default_factory=list)  # Opaque provider content blocks (e.g. Claude thinking/redacted_thinking)
-    usage: Dict[str, Any] = field(default_factory=dict)       # token usage info
-    provider: str = ""                     # which provider handled this call
-    model: str = ""                        # full model name used (e.g. gemini/gemini-2.0-flash), for report meta
-    raw: Any = None                        # raw provider response for debugging
 
 
 # Models that auto-return reasoning_content; do NOT send extra_body (may cause 400).
@@ -350,9 +327,8 @@ class LLMToolAdapter:
     load balancing.
     """
 
-    def __init__(self, config=None):
-        """构造适配器：保存配置并惰性初始化 LiteLLM Router 与路由解析。"""
-        config = config or get_config()
+    def __init__(self, config):
+        """构造适配器：保存调用方提供的配置并初始化 LiteLLM Router 与路由解析。"""
         self._config = config
         self._router = None          # litellm Router (multi-key primary model)
         self._legacy_router_model_list: List[Dict[str, Any]] = []

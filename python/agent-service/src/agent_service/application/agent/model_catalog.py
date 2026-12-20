@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
-from src.config import get_effective_agent_models_to_try, get_effective_agent_primary_model
-from src.application.agent.litellm_route_resolution import resolve_agent_litellm_route
-from src.domain.generation.backend_identity import (
+from agent_service.config.llm_channels import get_effective_agent_models_to_try, get_effective_agent_primary_model
+from agent_service.application.agent.litellm_route_resolution import resolve_agent_litellm_route
+from agent_service.domain.generation.backend_identity import (
     GENERATION_ONLY_BACKEND_IDS,
 )
 
