@@ -275,15 +275,17 @@ def _warn_if_open_cors_without_auth() -> None:
         "on trusted local networks or enable admin authentication."
     )
 
-from src.utils.project_paths import static_assets_path
+from analysis_service.utils.project_paths import static_assets_path
 from api.v1 import api_v1_router
 from api.middlewares.auth import add_auth_middleware
 from api.middlewares.error_handler import add_error_handlers
+from api.tool_callback import router as tool_callback_router
+from analysis_service.bootstrap.agent import build_tool_callback_authorizations
 from api.v1.schemas.common import HealthResponse
-from src.auth import is_auth_enabled
-from src.bootstrap.api_lifecycle import app_lifespan, schedule_stock_index_background_refresh
-from src.data.stock_index_loader import find_existing_stock_index_path
-from src.application.quote.stock_index_remote_service import get_remote_stock_index_cache_path
+from analysis_service.auth import is_auth_enabled
+from analysis_service.bootstrap.api_lifecycle import app_lifespan, schedule_stock_index_background_refresh
+from analysis_service.data.stock_index_loader import find_existing_stock_index_path
+from analysis_service.application.quote.stock_index_remote_service import get_remote_stock_index_cache_path
 
 
 # 前端自动补全用的股票索引文件名，与前端请求路径 /stocks.index.json 保持一致。
@@ -380,6 +382,8 @@ def create_app(static_dir: Optional[Path] = None) -> FastAPI:
 
     # /api/v1 前缀在此统一挂载；异常处理器在路由之后注册，覆盖全部端点。
     app.include_router(api_v1_router, prefix="/api/v1")
+    app.state.tool_callbacks = build_tool_callback_authorizations()
+    app.include_router(tool_callback_router)
     add_error_handlers(app)
 
     # ============================================================

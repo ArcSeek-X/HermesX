@@ -17,14 +17,17 @@ takes effect without rebuilding the FastAPI application.
 
 from __future__ import annotations
 
+import hmac
 import logging
+import os
+import re
 from typing import Callable
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from src.auth import COOKIE_NAME, is_auth_enabled, verify_session
+from analysis_service.auth import COOKIE_NAME, is_auth_enabled, verify_session
 
 # 模块级日志器，用于记录鉴权相关的可观测事件，不参与请求中断决策。
 logger = logging.getLogger(__name__)
@@ -95,10 +98,32 @@ class AuthMiddleware(BaseHTTPMiddleware):
         Side Effects:
             无状态修改；仅读取会话 Cookie，并可能提前终止请求链。
         """
+        path = request.url.path
+        root_path = request.scope.get("root_path", "").rstrip("/")
+        if root_path and path.startswith(root_path + "/"):
+            path = path[len(root_path):]
+        # The internal callback always requires a service credential, even
+        # when administrator authentication is disabled. Only its precise
+        # POST route is exposed; other /internal paths must not reach the SPA.
+        if path == "/internal" or path.startswith("/internal/"):
+            if request.method != "POST" or not re.fullmatch(r"/internal/agent/tools/[^/]+/execute", path):
+                return JSONResponse(status_code=404, content={"error": "not_found"})
+            token = os.getenv("AGENT_SERVICE_TOKEN", "")
+            authorization = request.headers.getlist("authorization")
+            if (
+                not token.strip() or len(authorization) != 1
+                or not hmac.compare_digest(authorization[0].encode("utf-8"), f"Bearer {token}".encode("utf-8"))
+            ):
+                return JSONResponse(
+                    status_code=401,
+                    content={"error": "unauthorized", "message": "Service authentication required"},
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+            return await call_next(request)
+
         if not is_auth_enabled():
             return await call_next(request)
 
-        path = request.url.path
         if _path_exempt(path):
             return await call_next(request)
 
