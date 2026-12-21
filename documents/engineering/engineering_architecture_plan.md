@@ -84,26 +84,27 @@
 
 ```text
 HermesX/
-├── pom.xml / mvnw / mvnw.cmd / .mvn/wrapper/
-├── hrs-auth-service/              # hermesx.auth
-│   ├── pom.xml
-│   ├── pojo/pom.xml
-│   ├── pojo/src/main/java/hermesx/auth/{base,entity,dto,vo}/
-│   ├── pojo/src/test/{java/hermesx/auth,resources}/
-│   ├── rest/pom.xml
-│   ├── rest/src/main/java/hermesx/auth/
-│   │   ├── controller/
-│   │   ├── service/impl/
-│   │   ├── service/remote/dto/
-│   │   ├── dao/、config/、security/、exception/
-│   │   └── interceptor/、utils/
-│   ├── rest/src/main/resources/{application.yml,mapper/}
-│   └── rest/src/test/{java/hermesx/auth,resources}/
-├── hrs-system-service/            # 同样的 pojo/rest 结构，包名 hermesx.system
-└── hrs-analysis-service/          # 同样的 pojo/rest 结构，包名 hermesx.analysis
+└── java/                          # Java 服务（Maven reactor 自包含）
+    ├── pom.xml / mvnw / mvnw.cmd / .mvn/wrapper/
+    ├── hrs-auth-service/          # hermesx.auth
+    │   ├── pom.xml
+    │   ├── pojo/pom.xml
+    │   ├── pojo/src/main/java/hermesx/auth/{base,entity,dto,vo}/
+    │   ├── pojo/src/test/{java/hermesx/auth,resources}/
+    │   ├── rest/pom.xml
+    │   ├── rest/src/main/java/hermesx/auth/
+    │   │   ├── controller/
+    │   │   ├── service/impl/
+    │   │   ├── service/remote/dto/
+    │   │   ├── dao/、config/、security/、exception/
+    │   │   └── interceptor/、utils/
+    │   ├── rest/src/main/resources/{application.yml,mapper/}
+    │   └── rest/src/test/{java/hermesx/auth,resources}/
+    ├── hrs-system-service/        # 同样的 pojo/rest 结构，包名 hermesx.system
+    └── hrs-analysis-service/      # 同样的 pojo/rest 结构，包名 hermesx.analysis
 ```
 
-**本期验收与回滚**：`./mvnw verify` 验证全部 11 个 Maven 模块（含后续新增common）；原P2骨架验收只包含三个rest→本服务pojo的依赖；后续common和system案例另按末尾记录验收，不把骨架期的“无Java实现”套用于当前状态。原根源码目录的用户空文件 `test.java` 原样移到 auth/rest 的对应包，保持未跟踪状态。未改 Python、Web、桌面、Docker 和发布入口，不要求 Java 能启动。回滚仅撤回 Java 构建与目录调整并原样恢复用户文件，P1 Python 迁移和本地数据不变。
+**本期验收与回滚**：`./java/mvnw -f java/pom.xml verify` 验证全部 11 个 Maven 模块（含后续新增common）；原P2骨架验收只包含三个rest→本服务pojo的依赖；后续common和system案例另按末尾记录验收，不把骨架期的“无Java实现”套用于当前状态。原根源码目录的用户空文件 `test.java` 原样移到 auth/rest 的对应包，保持未跟踪状态。未改 Python、Web、桌面、Docker 和发布入口，不要求 Java 能启动。回滚仅撤回 Java 构建与目录调整并原样恢复用户文件，P1 Python 迁移和本地数据不变。
 
 **后续实施（待另行安排）**：
 
@@ -111,7 +112,7 @@ HermesX/
 2. 按 `hermesx.auth` 和 `hermesx.system` 实现账号、登录、退出、会话、最小角色授权和数据范围。先实现分析链路所需的用户管理与权限；完整部门、菜单和字典后台分批补齐。注册角色由服务配置和策略决定；请求不赋予自己权限。
 3. 对照 [用户、角色与菜单授权方案](../authority/backend/user_role.md)，确定账号与后台用户的同一标识、账号状态的唯一写入方、初始化管理员方式、Cookie 兼容策略和停用后的会话撤销。持久层只管理 Java 业务数据。
 
-**后续验收**：`./mvnw verify`（Windows 使用 `mvnw.cmd verify`）通过；覆盖注册和默认角色、登录退出、重复账号、管理员停用后现有会话失效、普通用户无权执行管理操作。此时仍可独立启动 Python，暂不切换现有网页或桌面流量。
+**后续验收**：`./java/mvnw -f java/pom.xml verify`（Windows 使用 `java\mvnw.cmd -f java\pom.xml verify`）通过；覆盖注册和默认角色、登录退出、重复账号、管理员停用后现有会话失效、普通用户无权执行管理操作。此时仍可独立启动 Python，暂不切换现有网页或桌面流量。
 
 **后续回滚**：撤回新启用的 Java 服务与流量配置。保留该阶段产生的 Java 数据，按明确的数据恢复方案处理；不清除 Python 用户配置。
 
@@ -176,11 +177,11 @@ HermesX/
 - **P1 路径切换**：从仓库根安装 `python/analysis-service/requirements.txt`、启动 `python/analysis-service/main.py`；从 `python/` 运行 Python 测试。容器内部仍以 `/app` 为运行目录；Electron 开发入口使用 `python/analysis-service/main.py`，安装包继续使用冻结的 Python 后端。定时任务、依赖缓存、路径过滤和打包脚本已切换。拟入库的配置仅为脱敏的 `.env.example`，已有真实配置与 SQLite 数据未随源码移动。
 - **P1 Python 与容器验证**：门禁全部通过，5,996 个离线用例通过、4 个联网用例排除。使用干净源码副本和新虚拟环境安装依赖，从仓库根和 Python 工程根分别启动 API，验证静态资源、已有 SQLite 数据及设置保存后重启可读。Docker 镜像完成构建，容器内首页、健康检查、模板和 SQLite 文件均可用。CLI 的 AAPL dry-run 已执行，外部行情未成功返回，未验证完整联网分析。
 - **P1 客户端验收缺口**：Web 构建通过，ESLint 与基线均报 54 个错误和 7 个警告，本轮 Web 测试有 14 项失败，尚不能判全绿。Electron 单元测试通过 49 项；macOS 冻结后端通过启动、依赖导入、策略和资源检查，完整 DMG 在 Electron 下载时中断；Windows 安装和远端 Actions 尚未验证。
-- **P2 三服务骨架（2026-11-18）**：根聚合工程下建立 auth、system、analysis 三个服务及各自 pojo/rest，`./mvnw verify` 的 10 个模块全部通过。rest 仅依赖本服务 pojo，未新增 Java 实现、启动类、数据库或应用框架依赖。原用户空文件 `test.java` 原样迁入 auth/rest；包目录用 `.gitkeep` 保留，配置仅含说明注释。已验证 POM 继承、模块依赖、路径、文档锚点与嵌套 target 忽略规则；未进行 Java 运行、Windows Wrapper 或四服务集成验证，因为本期尚无这些运行能力。
+- **P2 三服务骨架（2026-11-18）**：根聚合工程下建立 auth、system、analysis 三个服务及各自 pojo/rest，`./java/mvnw -f java/pom.xml verify` 的 10 个模块全部通过。rest 仅依赖本服务 pojo，未新增 Java 实现、启动类、数据库或应用框架依赖。原用户空文件 `test.java` 原样迁入 auth/rest；包目录用 `.gitkeep` 保留，配置仅含说明注释。已验证 POM 继承、模块依赖、路径、文档锚点与嵌套 target 忽略规则；未进行 Java 运行、Windows Wrapper 或四服务集成验证，因为本期尚无这些运行能力。
 
 - **system 用户管理案例（2026-11-18）**：在 pojo/rest 分层下实现用户 CRUD、SQLite 建表、BCrypt、独立配置管理身份和 CSRF 保护；未接入 auth、Python 或客户端。根 Maven verify 的全部10个模块通过，5组真实SQLite集成场景通过；可执行JAR真实HTTP认证、CSRF、CRUD与重启持久化检查通过。未执行 Windows、远端部署或前端联调。凭据字段暂存 system 的阶段性例外见案例文档。
 
-- **system Mapper 调整（2026-11-18）**：按用户要求，以 MyBatis UserMapper + XML 替换原 JdbcTemplate UserDao；保留 SQLite 表与 HTTP 契约，补充 INSERT RETURNING 回滚验证。`./mvnw clean verify` 全部10个模块及6组集成测试通过，可执行JAR真实HTTP与重启持久化检查通过。
+- **system Mapper 调整（2026-11-18）**：按用户要求，以 MyBatis UserMapper + XML 替换原 JdbcTemplate UserDao；保留 SQLite 表与 HTTP 契约，补充 INSERT RETURNING 回滚验证。`./java/mvnw -f java/pom.xml clean verify` 全部10个模块及6组集成测试通过，可执行JAR真实HTTP与重启持久化检查通过。
 
 - **用户企业与组织字段（2026-11-18）**：新增 enterprise_id、organization_id，并贯通 DTO/Entity/VO、Mapper XML 和列表精确筛选，字段可空且有值时必须为正整数；提供旧 SQLite 显式升级脚本，不自动修改本机数据，不将归属字段宣称为租户隔离。全部10个Maven模块和9项测试通过，包含旧表保留数据升级；可执行JAR验证新增归属落库、重启读取及原CRUD通过。
 
@@ -200,7 +201,7 @@ HermesX/
 
 - **SQL新库基线整理（2026-11-23）**：按先修改SQL文件的要求，将system正式文件收敛为BASELINE_20261123，移除INIT/V2/V3/V4，三表结构与Mapper列对齐，补齐约束和索引。内存SQLite3.43.2完成47项映射/约束检查及重复执行验证；没有创建真实业务库。Java仍引用旧分段，因此本轮不宣称Maven/启动链路通过，后续按DB批次同步工具、配置和测试。
 
-- **Java启动与SQL执行解耦（2026-11-24）**：system生产配置改为spring.sql.init.mode=never，移除SqlScriptConfig/VersionedSqlResource与旧分段测试。正式SQL只复制到测试classpath，业务JAR不含SQL；CRUD测试使用正式基线，移除菜单替换DDL。根./mvnw -o clean verify的11模块、40测试通过；打包JAR在隔离临时库连续启动两次并通过Basic查询，结构和业务数据未变化。独立手动工具及真实数据库部署仍未实施，回退本次只涉及代码、配置和文档，无真实数据库需回滚。
+- **Java启动与SQL执行解耦（2026-11-24）**：system生产配置改为spring.sql.init.mode=never，移除SqlScriptConfig/VersionedSqlResource与旧分段测试。正式SQL只复制到测试classpath，业务JAR不含SQL；CRUD测试使用正式基线，移除菜单替换DDL。根 `./java/mvnw -f java/pom.xml -o clean verify` 的11模块、40测试通过；打包JAR在隔离临时库连续启动两次并通过Basic查询，结构和业务数据未变化。独立手动工具及真实数据库部署仍未实施，回退本次只涉及代码、配置和文档，无真实数据库需回滚。
 
 - **SQLite手动升级工具（2026-11-24）**：新增scripts/db/manual_db_upgrade.py及标准库unittest临时库测试；SQL使用@service、@dialect和逐段@upgrade JSON声明，工具按历史与规范结构选择待办，不在Java维护版本列表。支持plan、apply/create、adopt-baseline、SHA-256摘要、独立技术历史表、写锁复查、一致性备份和整批回滚；Java仍关闭初始化。工具测试接入ci_gate.sh deterministic。实际业务库、MySQL和自动部署未操作。
 

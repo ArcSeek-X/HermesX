@@ -7,20 +7,21 @@
 `hrs-common` 是普通公共JAR，不是第四个Java微服务，没有启动类、数据库或Nacos注册。根POM聚合它；system/pojo和system/rest显式依赖它。auth/analysis仍是业务骨架，未来实现接口时再按需接入。
 
 ```text
-hrs-common/
-├── pom.xml
-└── src/
-    ├── main/java/hermesx/common/
-    │   ├── rest/ResultCode.java
-    │   ├── rest/ResultCodeEnum.java
-    │   ├── rest/RestResult.java
-    │   ├── vo/PageVO.java
-    │   ├── dao/、entity/、dto/             # 预留，.gitkeep保留
-    │   └── exception/、constant/、utils/、validation/  # 预留
-    └── test/java/hermesx/common/rest/RestResultTest.java
+java/
+├── hrs-common/
+│   ├── pom.xml
+│   └── src/
+│       ├── main/java/hermesx/common/
+│       │   ├── rest/ResultCode.java
+│       │   ├── rest/ResultCodeEnum.java
+│       │   ├── rest/RestResult.java
+│       │   ├── vo/PageVO.java
+│       │   ├── dao/、entity/、dto/             # 预留，.gitkeep保留
+│       │   └── exception/、constant/、utils/、validation/  # 预留
+│       └── test/java/hermesx/common/rest/RestResultTest.java
 
-hrs-system-service/pojo/src/main/java/hermesx/system/
-└── enums/SystemResultCodeEnum.java
+└── hrs-system-service/pojo/src/main/java/hermesx/system/
+    └── enums/SystemResultCodeEnum.java
 ```
 
 common的生产代码只依赖Java，不引入Spring Web、数据库、业务Entity或用户身份模型。预留dao/entity不意味着common拥有业务表。原system/base/PageVO迁至common/vo/PageVO，原ErrorVO移除；TreeNode仍是system自己的树视图结构。
@@ -83,7 +84,7 @@ HTTP409，不能删除有下级的部门：
 
 `hermesx.common.rest.ResultCode` 定义getCode()/getMessage()，公共和业务枚举均实现该接口。
 
-公共枚举 `hrs-common/src/main/java/hermesx/common/rest/ResultCodeEnum.java`：
+公共枚举 `java/hrs-common/src/main/java/hermesx/common/rest/ResultCodeEnum.java`：
 
 | resultCode | 默认resultMsg | HTTP |
 | --- | --- | --- |
@@ -99,7 +100,7 @@ HTTP409，不能删除有下级的部门：
 | INTERNAL_ERROR | 系统暂时无法处理请求，请稍后重试。 | 500 |
 | DATABASE_UNAVAILABLE | 数据服务暂不可用，请稍后重试。 | 503 |
 
-业务枚举 `hrs-system-service/pojo/src/main/java/hermesx/system/enums/SystemResultCodeEnum.java`：
+业务枚举 `java/hrs-system-service/pojo/src/main/java/hermesx/system/enums/SystemResultCodeEnum.java`：
 
 | resultCode | 默认提示 | HTTP |
 | --- | --- | --- |
@@ -158,7 +159,7 @@ Python API、Web和桌面入口没有切换或修改；它们现有Python响应�
 
 公共模块验证不可变独立响应、失败null数据和非法契约。system测试保留真实SQLite业务风险验证，并增加协议边界测试：公共/业务码无重复、恰好三字段、仅包装一次、认证/CSRF、400/404/405/406/415、异常脱敏及容器错误分发。
 
-2026-11-19验证：`./mvnw clean verify` 全部11个模块、共30项测试通过（common 3项、system 27项）；真实可执行JAR验证统一成功/错误结构、认证挑战及三组CRUD，测试进程已停止。产物不含旧ErrorVO、旧PageVO或测试探针。未验证Windows及未来跨服务业务调用。
+2026-11-19验证：`./java/mvnw -f java/pom.xml clean verify` 全部11个模块、共30项测试通过（common 3项、system 27项）；真实可执行JAR验证统一成功/错误结构、认证挑战及三组CRUD，测试进程已停止。产物不含旧ErrorVO、旧PageVO或测试探针。未验证Windows及未来跨服务业务调用。
 
 本次不改表、不迁移真实用户库；测试使用临时库。回滚需同批撤回common依赖、Controller/错误处理、测试和调用示例；不需要数据库逆迁移，不能只退回某个Controller造成新旧协议混杂。
 

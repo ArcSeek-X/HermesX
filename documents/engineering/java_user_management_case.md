@@ -18,7 +18,7 @@
 
 ## 2. 文件在哪里，各做什么
 
-| 文件（相对于 `hrs-system-service/`） | 大白话职责 |
+| 文件（相对于 `java/hrs-system-service/`） | 大白话职责 |
 | --- | --- |
 | `pojo/src/main/java/hermesx/system/dto/CreateUserDTO.java` | 描述新增允许填的字段，通过注解约束必填和长度；不收审计人 |
 | `pojo/src/main/java/hermesx/system/dto/UpdateUserDTO.java` | 描述可修改资料，不允许改账号与密码 |
@@ -107,7 +107,7 @@ Nacos 可选接入、独立数据库规划和注册验证见 [Nacos 接入说明
 **前提：数据库已手动准备为与正式 SQL 匹配的结构。** Java不再建表，下面命令仅构建和启动服务，不能初始化空库。请先按[SQL方案](../DB/sql_management_and_execution_plan.md#sec-5)使用独立工具预览并准备数据库。需要 JDK 17，从仓库根运行：
 
 ```bash
-./mvnw -pl hrs-system-service/rest -am verify
+./java/mvnw -f java/pom.xml -pl hrs-system-service/rest -am verify
 mkdir -p data
 export HRS_SYSTEM_DB_URL="jdbc:sqlite:$(pwd)/data/hrs_system.db"
 read -r -p '管理账号: ' HRS_SYSTEM_ADMIN_USERNAME
@@ -115,7 +115,7 @@ export HRS_SYSTEM_ADMIN_USERNAME
 read -r -s -p '管理密码（12至72个UTF-8字节）: ' HRS_SYSTEM_ADMIN_PASSWORD
 printf '\n'
 export HRS_SYSTEM_ADMIN_PASSWORD
-java -jar hrs-system-service/rest/target/hrs-system-service-rest-0.1.0-SNAPSHOT.jar
+java -jar java/hrs-system-service/rest/target/hrs-system-service-rest-0.1.0-SNAPSHOT.jar
 ```
 
 Java 不自动读取根 `.env`，上述变量必须导出到 Java 进程。数据库路径由 `HRS_SYSTEM_DB_URL` 必填配置，建议绝对路径，不能复用 Python 的数据库文件。未提供管理账号、密码或数据库 URL 时启动失败，不创建默认管理账号。配置也已列入根 `.env.example`。
@@ -181,7 +181,7 @@ rm "$COOKIE_FILE"
 
 ## 7. 验证、限制与回滚
 
-集成测试使用独立临时 SQLite 文件，不连接本地真实用户库，覆盖 CRUD、软删除、密码哈希和响应脱敏、重复账号、筛选分页、输入校验、SQL特殊字符、认证、权限与 CSRF。本机已通过根 `./mvnw verify`（10个模块、9组集成场景）及打包后真实进程启动、真实 token/Cookie 请求、重启持久化、更新和软删除检查；尚未验证 Windows 与远端部署。
+集成测试使用独立临时 SQLite 文件，不连接本地真实用户库，覆盖 CRUD、软删除、密码哈希和响应脱敏、重复账号、筛选分页、输入校验、SQL特殊字符、认证、权限与 CSRF。本机已通过根 `./java/mvnw -f java/pom.xml verify`（10个模块、9组集成场景）及打包后真实进程启动、真实 token/Cookie 请求、重启持久化、更新和软删除检查；尚未验证 Windows 与远端部署。
 
 部门和菜单后续实现及规则收口见[部门与菜单案例](java_organization_menu_management_case.md)。本案例不是完整认证和组织权限系统；新增归属字段是管理员维护的元数据，不能作为可信租户上下文。当前账号仍全表唯一，未改成企业内唯一。管理身份拥有本表全部数据的管理权限，没有普通用户自助资料接口。尚无其他服务调用，不为远程包编写无用实现。本次不执行前端构建，也不迁移现有 Python 用户和历史数据。
 

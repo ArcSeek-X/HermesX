@@ -2,7 +2,7 @@
 
 ## 范围与数据库边界
 
-当前只接入 `hrs-system-service/rest`，不启动 auth 或 analysis，不迁移 Python，不引入 Redis/RabbitMQ/MySQL，也不接入 Nacos 配置中心。Spring 配置继续由本地环境变量提供。
+当前只接入 `java/hrs-system-service/rest`，不启动 auth 或 analysis，不迁移 Python，不引入 Redis/RabbitMQ/MySQL，也不接入 Nacos 配置中心。Spring 配置继续由本地环境变量提供。
 
 | 服务 | 独立数据库 | 当前状态 |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ system 父 POM 管理 Spring Boot 3.5.14、Spring Cloud 2025.0.0、Spring Cloud 
 
 依据：[版本对应说明](https://sca.aliyun.com/docs/2025.x/overview/version-explain/)、[官方接入及public命名空间约束](https://sca.aliyun.com/docs/2025.x/user-guide/nacos/quick-start/)、[维护者对2.x服务端与3.x客户端的说明](https://github.com/alibaba/spring-cloud-alibaba/issues/4274)。
 
-system 运行配置统一位于 `hrs-system-service/rest/src/main/resources/application.properties`，不再同时保留 YAML；环境变量名称和默认值不变。
+system 运行配置统一位于 `java/hrs-system-service/rest/src/main/resources/application.properties`，不再同时保留 YAML；环境变量名称和默认值不变。
 
 ## 启动方式
 
@@ -34,7 +34,7 @@ system 运行配置统一位于 `hrs-system-service/rest/src/main/resources/appl
 从仓库根使用 Bash：
 
 ```bash
-./mvnw clean verify
+./java/mvnw -f java/pom.xml clean verify
 mkdir -p data
 export HRS_SYSTEM_DB_URL="jdbc:sqlite:$(pwd)/data/hrs_system.db"
 export HRS_SYSTEM_NACOS_ENABLED=true
@@ -49,7 +49,7 @@ export HRS_SYSTEM_ADMIN_USERNAME
 read -r -s -p '用户管理API密码（12至72个UTF-8字节）: ' HRS_SYSTEM_ADMIN_PASSWORD
 printf '\n'
 export HRS_SYSTEM_ADMIN_PASSWORD
-java -jar hrs-system-service/rest/target/hrs-system-service-rest-0.1.0-SNAPSHOT.jar
+java -jar java/hrs-system-service/rest/target/hrs-system-service-rest-0.1.0-SNAPSHOT.jar
 ```
 
 服务仍默认绑定本机、使用随机可用HTTP端口，注册时使用实际启动端口，而不是登记0。调用用户管理API仍需要Basic认证和写操作CSRF，Nacos注册不会绕过接口保护。
@@ -64,7 +64,7 @@ java -jar hrs-system-service/rest/target/hrs-system-service-rest-0.1.0-SNAPSHOT.
 
 离线门禁检查原CRUD及SQLite迁移，另有注册配置校验测试；真实Nacos测试使用临时独立SQLite库和随机API管理凭据，检查服务注册、查询实例、实际HTTP访问与优雅退出注销，不写入Python数据库。
 
-**2026-11-18 本机验证结果**：`./mvnw clean verify` 全部10个模块与12项测试通过；现有 Nacos 2.5.4 + 当前客户端组合在 `hermesx-dev` 中注册健康实例成功，使用注册中心返回的地址访问真实用户HTTP接口成功，优雅停止后实例成功注销。测试使用临时SQLite文件，验证进程已停止，控制台不会长期保留该临时实例。Nacos启用认证后的链路、跨机器网络及Windows尚未验证。
+**2026-11-18 本机验证结果**：`./java/mvnw -f java/pom.xml clean verify` 全部10个模块与12项测试通过；现有 Nacos 2.5.4 + 当前客户端组合在 `hermesx-dev` 中注册健康实例成功，使用注册中心返回的地址访问真实用户HTTP接口成功，优雅停止后实例成功注销。测试使用临时SQLite文件，验证进程已停止，控制台不会长期保留该临时实例。Nacos启用认证后的链路、跨机器网络及Windows尚未验证。
 
 当前没有其他业务调用方，尚未加入Feign或负载均衡业务客户端；验证的是注册中心能够返回实例地址。未来auth/analysis通过服务发现得到system地址时，还需单独设计调用认证、超时与故障处理。
 

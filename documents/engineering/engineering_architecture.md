@@ -43,22 +43,23 @@
 
 ```text
 HermesX/
-├── pom.xml                        # Java构建入口
-├── hrs-common/                    # 统一响应/公共结果码/分页契约，非独立服务
-├── mvnw / mvnw.cmd
-├── .mvn/wrapper/
-├── hrs-auth-service/              # hermesx.auth，认证服务
-│   ├── pom.xml                    # 聚合 pojo 与 rest
-│   ├── pojo/                      # pom.xml、src/main/java/hermesx/auth/{base,entity,dto,vo}
-│   └── rest/                      # pom.xml、src/{main,test}，控制器、服务、DAO、远程调用
-├── hrs-system-service/            # hermesx.system，系统管理服务
-│   ├── pom.xml
-│   ├── pojo/
-│   └── rest/
-├── hrs-analysis-service/          # hermesx.analysis，股票研究业务服务
-│   ├── pom.xml
-│   ├── pojo/
-│   └── rest/
+├── java/                          # Java 服务（Maven reactor 自包含）
+│   ├── pom.xml                    # Java构建入口
+│   ├── mvnw / mvnw.cmd
+│   ├── .mvn/wrapper/
+│   ├── hrs-common/                # 统一响应/公共结果码/分页契约，非独立服务
+│   ├── hrs-auth-service/          # hermesx.auth，认证服务
+│   │   ├── pom.xml                # 聚合 pojo 与 rest
+│   │   ├── pojo/                  # pom.xml、src/main/java/hermesx/auth/{base,entity,dto,vo}
+│   │   └── rest/                  # pom.xml、src/{main,test}，控制器、服务、DAO、远程调用
+│   ├── hrs-system-service/        # hermesx.system，系统管理服务
+│   │   ├── pom.xml
+│   │   ├── pojo/
+│   │   └── rest/
+│   └── hrs-analysis-service/      # hermesx.analysis，股票研究业务服务
+│       ├── pom.xml
+│       ├── pojo/
+│       └── rest/
 ├── python/
 │   ├── .python-version / pyproject.toml / setup.cfg / requirements.txt
 │   ├── main.py / server.py / webui.py

@@ -92,7 +92,7 @@ flowchart TD
 
 独立菜单测试：rest/src/test/java/hermesx/system/MenuApiIntegrationTest.java，覆盖真实Controller→Service→Mapper/XML→临时SQLite链路、菜单CRUD、管理筛选、禁用子树、隐藏节点、路径独立性、字段、认证和CSRF。
 
-执行`mvn -o -pl hrs-system-service/rest -am verify`，验证以本次Git暂存内容导出的独立目录，避免依赖工作区未提交的部门、Nacos或用户功能改动。
+执行`./java/mvnw -f java/pom.xml -o -pl hrs-system-service/rest -am verify`，验证以本次Git暂存内容导出的独立目录，避免依赖工作区未提交的部门、Nacos或用户功能改动。
 
 回滚菜单代码不涉及业务库回滚。本文为中文专题，无英文对应文件。关联：[菜单](../authority/frontend/frontend_module_menu.md)、[动态路由](../authority/frontend/frontend_async_router.md)、[API契约](../authority/frontend/menu_api_contract.md)。
 

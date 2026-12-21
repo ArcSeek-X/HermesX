@@ -26,7 +26,7 @@
 
 ## 2. 每一层放什么
 
-下面路径均相对于 `hrs-system-service/`：
+下面路径均相对于 `java/hrs-system-service/`：
 
 ```text
 pojo/src/main/java/hermesx/system/
@@ -235,7 +235,7 @@ Java仍要求独立Basic管理身份及CSRF token，前端Python登录会话不�
 
 ## 10. 验证、限制和回滚
 
-执行`mvn -o -pl hrs-system-service/rest -am test`验证本轮Java代码，临时SQLite测试贯穿Controller→Service→Mapper/XML。覆盖菜单完整树POST、统一响应、camelCase字段、布尔类型、可选字段省略、排序、稳定业务码、CRUD、循环、父子关系、归属、重复业务码/路由、逻辑删除、空树、坏树、禁用祖先子树过滤、隐藏节点保留、路径不按业务码拼接、group相对路径元数据及认证/CSRF；同时保留用户、部门和旧用户迁移回归。
+执行`./java/mvnw -f java/pom.xml -o -pl hrs-system-service/rest -am test`验证本轮Java代码，临时SQLite测试贯穿Controller→Service→Mapper/XML。覆盖菜单完整树POST、统一响应、camelCase字段、布尔类型、可选字段省略、排序、稳定业务码、CRUD、循环、父子关系、归属、重复业务码/路由、逻辑删除、空树、坏树、禁用祖先子树过滤、隐藏节点保留、路径不按业务码拼接、group相对路径元数据及认证/CSRF；同时保留用户、部门和旧用户迁移回归。
 
 本机独立库已初始化，组织页面的真实查询、分页和CRUD已通过开发代理验收；菜单56个manifest节点导入、正式登录/网关认证、生产部署和Windows/MySQL尚未验收，不将本机管理员联调等同于正式用户授权已实现。没有角色菜单分配或权限动态授权，本阶段完整树仅向现有SYSTEM_ADMIN身份开放。
 

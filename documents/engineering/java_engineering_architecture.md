@@ -31,9 +31,9 @@
 
 | 服务目录 | Java 基础包 | 负责什么 | 不负责什么 |
 | --- | --- | --- | --- |
-| `hrs-auth-service/` | `hermesx.auth` | 注册、登录、凭据、账号状态、会话及身份认证 | 组织菜单管理、分析计算 |
-| `hrs-system-service/` | `hermesx.system` | 用户资料、组织部门、角色、权限、菜单、数据字典、业务系统设置 | 密码和会话写入、模型与数据源运行配置 |
-| `hrs-analysis-service/` | `hermesx.analysis` | 自选股与分组、最近搜索、研究偏好、分析任务归属、报告访问授权，以及 Python 分析调用编排 | 行情抓取、技术指标和 LLM 计算 |
+| `java/hrs-auth-service/` | `hermesx.auth` | 注册、登录、凭据、账号状态、会话及身份认证 | 组织菜单管理、分析计算 |
+| `java/hrs-system-service/` | `hermesx.system` | 用户资料、组织部门、角色、权限、菜单、数据字典、业务系统设置 | 密码和会话写入、模型与数据源运行配置 |
+| `java/hrs-analysis-service/` | `hermesx.analysis` | 自选股与分组、最近搜索、研究偏好、分析任务归属、报告访问授权，以及 Python 分析调用编排 | 行情抓取、技术指标和 LLM 计算 |
 | `python/` | 保留现有 Python 包结构和 `src` 导入名 | 行情与数据源、技术分析、新闻与 LLM 分析、执行状态和报告生成 | Java 账号、组织权限及业务数据写入 |
 
 账号与用户资料通过稳定用户标识关联。目标架构中账号状态由 auth 维护，角色权限由 system 维护；跨服务操作通过接口协调，不能直接修改对方数据库。Java 服务是否使用同一数据库实例、具体数据库产品、认证协议和持久化框架，留待接入阶段确定。当前骨架使用 JDK 17 编译目标、Maven 3.9.9 Wrapper 和 Maven Compiler Plugin 3.14.1，system 案例引入 Spring Boot 3.5.14、MyBatis Mapper/XML 与 SQLite JDBC 3.49.1.0，其余服务不引入运行框架依赖。
@@ -85,23 +85,23 @@ Controller → Service 接口 → ServiceImpl → DAO → 本服务数据
 
 ### 2.1 Maven 目录和 Java 包路径
 
-以下路径均相对于仓库根；`<服务>` 为上述三个 Java 服务目录之一，`<业务包>` 为 `auth`、`system` 或 `analysis`。
+以下路径均相对于仓库根的 `java/` 目录；`<服务>` 为上述三个 Java 服务目录之一，`<业务包>` 为 `auth`、`system` 或 `analysis`。
 
 | 目录或文件 | 用途与内容 |
 | --- | --- |
-| 根 `pom.xml` | 聚合三个服务并统一版本、构建插件等约定；不聚合 Python/npm 工程 |
+| `pom.xml` | 聚合三个服务并统一版本、构建插件等约定；不聚合 Python/npm 工程 |
 | `mvnw`、`mvnw.cmd`、`.mvn/wrapper/` | Maven Wrapper：分别供 Unix/macOS、Windows 使用仓库约定的 Maven；不是 Java 业务代码 |
 | `<服务>/pom.xml` | 聚合该服务的 pojo 与 rest |
 | `<服务>/pojo/pom.xml` | 声明数据类型模块的标识及必要依赖，不引入服务启动和数据库连接能力 |
 | `<服务>/rest/pom.xml` | 声明本服务 pojo、运行框架、数据库驱动与测试等所需依赖；具体依赖在实施时选择 |
 | `src/main/java/` | 每个子模块的生产 Java 源码根目录；不是包名 |
-| `java/hermesx/<业务包>/` | 源码根下的 Java 包路径，例如 `hermesx.auth`，继续往下的 `vo` 对应 `hermesx.auth.vo` |
+| `src/main/java/hermesx/<业务包>/` | 源码根下的 Java 包路径，例如 `hermesx.auth`，继续往下的 `vo` 对应 `hermesx.auth.vo` |
 | `src/main/resources/` | 配置、SQL 映射等非 Java 运行资源 |
 | `src/test/java/` | 测试 Java 文件，包路径对应被测源码 |
 | `src/test/resources/` | 测试配置、固定输入及数据库测试夹具，不放真实密钥和用户数据 |
 | 各模块 `target/` | Maven 生成的类文件、测试结果与 JAR；构建产物不提交 Git |
 
-`hrs-auth-service/pojo/src/main/java/hermesx/auth/vo/` **里面放 `.java` 文件**。例如 `CurrentUserVO.java` 中声明 `package hermesx.auth.vo;`，公开类型名为 `CurrentUserVO`。目录名 `hrs-auth-service` 是工程名称，不是 Java 包名，不加进 `package`，也不用给包名增加 `service` 后缀。
+`java/hrs-auth-service/pojo/src/main/java/hermesx/auth/vo/` **里面放 `.java` 文件**。例如 `CurrentUserVO.java` 中声明 `package hermesx.auth.vo;`，公开类型名为 `CurrentUserVO`。目录名 `hrs-auth-service` 是工程名称，不是 Java 包名，不加进 `package`，也不用给包名增加 `service` 后缀。
 
 数据库表命名、必备字段与运行库位置统一遵循 [数据库建表规范](../DB/database_rules.md)。
 
@@ -180,145 +180,146 @@ Python 内部分层与数据源规则见 [Python 工程架构](python_engineerin
 
 ```text
 HermesX/
-├── pom.xml                                  # 聚合common与三个Java服务
-├── hrs-common/                              # 公共JAR，无启动入口，无数据库
-├── mvnw / mvnw.cmd                          # Maven Wrapper 入口
-├── .mvn/wrapper/                            # Wrapper 版本与下载配置
-├── hrs-auth-service/
-│   ├── sql/
-│   │   └── hrs-auth-service.sql          # 单文件按版本分段
-│   ├── pom.xml                              # 聚合本服务 pojo、rest
-│   ├── pojo/
-│   │   ├── pom.xml                          # hrs-auth-service-pojo
-│   │   └── src/
-│   │       ├── main/java/hermesx/auth/
-│   │       │   ├── base/BaseEntity.java
-│   │       │   ├── entity/AccountEntity.java
-│   │       │   ├── dto/LoginDTO.java
-│   │       │   ├── dto/RegisterDTO.java
-│   │       │   └── vo/CurrentUserVO.java
-│   │       └── test/java/hermesx/auth/
-│   └── rest/
-│       ├── pom.xml                          # hrs-auth-service-rest
-│       └── src/
-│           ├── main/
-│           │   ├── java/hermesx/auth/
-│           │   │   ├── AuthApplication.java
-│           │   │   ├── controller/LoginController.java
-│           │   │   ├── controller/RegistrationController.java
-│           │   │   ├── service/ILoginService.java
-│           │   │   ├── service/IRegistrationService.java
-│           │   │   ├── service/impl/LoginServiceImpl.java
-│           │   │   ├── service/impl/RegistrationServiceImpl.java
-│           │   │   ├── service/remote/SystemPermissionClient.java
-│           │   │   ├── service/remote/dto/SystemPermissionResponse.java
-│           │   │   ├── dao/AccountMapper.java
-│           │   │   ├── config/WebConfig.java
-│           │   │   ├── security/CurrentUser.java
-│           │   │   ├── exception/GlobalExceptionHandler.java
-│           │   │   ├── interceptor/                # 按需
-│           │   │   └── utils/                      # 按需
-│           │   └── resources/
-│           │       ├── application.yml
-│           │       └── mapper/AccountMapper.xml
-│           └── test/
-│               ├── java/hermesx/auth/
-│               └── resources/
-├── hrs-system-service/
-│   ├── sql/
-│   │   └── hrs-system-service.sql          # 单文件按版本分段
-│   ├── pom.xml
-│   ├── pojo/
-│   │   ├── pom.xml                          # hrs-system-service-pojo
-│   │   └── src/
-│   │       ├── main/java/hermesx/system/
-│   │       │   ├── base/BaseEntity.java
-│   │       │   ├── entity/UserProfileEntity.java
-│   │       │   ├── entity/DepartmentEntity.java
-│   │       │   ├── entity/RoleEntity.java
-│   │       │   ├── entity/MenuEntity.java
-│   │       │   ├── entity/DictionaryEntryEntity.java
-│   │       │   ├── entity/SystemSettingEntity.java
-│   │       │   ├── dto/CreateUserDTO.java
-│   │       │   ├── dto/UpdateRoleDTO.java
-│   │       │   ├── vo/UserProfileVO.java
-│   │       │   └── vo/MenuTreeVO.java
-│   │       └── test/java/hermesx/system/
-│   └── rest/
-│       ├── pom.xml                          # hrs-system-service-rest
-│       └── src/
-│           ├── main/
-│           │   ├── java/hermesx/system/
-│           │   │   ├── SystemApplication.java
-│           │   │   ├── controller/              # UserController、DepartmentController、
-│           │   │   │                            # RoleController、PermissionController、
-│           │   │   │                            # MenuController、DictionaryController、SettingsController
-│           │   │   ├── service/                 # IUserService、IDepartmentService 等接口
-│           │   │   │   ├── impl/                # UserServiceImpl 等实现
-│           │   │   │   └── remote/
-│           │   │   │       ├── AuthClient.java
-│           │   │   │       └── dto/AuthAccountStatusResponse.java
-│           │   │   ├── dao/UserProfileMapper.java
-│           │   │   ├── config/
-│           │   │   ├── security/
-│           │   │   ├── exception/
-│           │   │   ├── interceptor/             # 按需
-│           │   │   └── utils/                   # 按需
-│           │   └── resources/
-│           │       ├── application.properties
-│           │       └── mapper/UserProfileMapper.xml
-│           └── test/
-│               ├── java/hermesx/system/
-│               └── resources/
-├── hrs-analysis-service/
-│   ├── sql/
-│   │   └── hrs-analysis-service.sql          # 单文件按版本分段
-│   ├── pom.xml
-│   ├── pojo/
-│   │   ├── pom.xml                          # hrs-analysis-service-pojo
-│   │   └── src/
-│   │       ├── main/java/hermesx/analysis/
-│   │       │   ├── base/BaseEntity.java
-│   │       │   ├── entity/WatchlistEntity.java
-│   │       │   ├── entity/AnalysisTaskOwnershipEntity.java
-│   │       │   ├── dto/CreateWatchlistDTO.java
-│   │       │   ├── dto/SubmitAnalysisDTO.java
-│   │       │   ├── vo/WatchlistVO.java
-│   │       │   └── vo/AnalysisReportVO.java
-│   │       └── test/java/hermesx/analysis/
-│   └── rest/
-│       ├── pom.xml                          # hrs-analysis-service-rest
-│       └── src/
-│           ├── main/
-│           │   ├── java/hermesx/analysis/
-│           │   │   ├── AnalysisApplication.java
-│           │   │   ├── controller/WatchlistController.java
-│           │   │   ├── controller/AnalysisController.java
-│           │   │   ├── service/IWatchlistService.java
-│           │   │   ├── service/IAnalysisService.java
-│           │   │   ├── service/impl/WatchlistServiceImpl.java
-│           │   │   ├── service/impl/AnalysisServiceImpl.java
-│           │   │   ├── service/remote/
-│           │   │   │   ├── PythonAnalysisClient.java
-│           │   │   │   ├── SystemPermissionClient.java
-│           │   │   │   └── dto/
-│           │   │   │       ├── PythonSubmitAnalysisRequest.java
-│           │   │   │       └── PythonTaskStatusResponse.java
-│           │   │   ├── dao/WatchlistMapper.java
-│           │   │   ├── dao/AnalysisTaskOwnershipMapper.java
-│           │   │   ├── config/PythonAnalysisProperties.java
-│           │   │   ├── security/
-│           │   │   ├── exception/
-│           │   │   ├── interceptor/             # 按需
-│           │   │   └── utils/                   # 按需
-│           │   └── resources/
-│           │       ├── application.yml
-│           │       └── mapper/
-│           │           ├── WatchlistMapper.xml
-│           │           └── AnalysisTaskOwnershipMapper.xml
-│           └── test/
-│               ├── java/hermesx/analysis/
-│               └── resources/
+├── java/                                  # Java 服务（Maven reactor 自包含）
+│   ├── pom.xml                                  # 聚合common与三个Java服务
+│   ├── hrs-common/                              # 公共JAR，无启动入口，无数据库
+│   ├── mvnw / mvnw.cmd                          # Maven Wrapper 入口
+│   ├── .mvn/wrapper/                            # Wrapper 版本与下载配置
+│   ├── hrs-auth-service/
+│   │   ├── sql/
+│   │   │   └── hrs-auth-service.sql          # 单文件按版本分段
+│   │   ├── pom.xml                              # 聚合本服务 pojo、rest
+│   │   ├── pojo/
+│   │   │   ├── pom.xml                          # hrs-auth-service-pojo
+│   │   │   └── src/
+│   │   │       ├── main/java/hermesx/auth/
+│   │   │       │   ├── base/BaseEntity.java
+│   │   │       │   ├── entity/AccountEntity.java
+│   │   │       │   ├── dto/LoginDTO.java
+│   │   │       │   ├── dto/RegisterDTO.java
+│   │   │       │   └── vo/CurrentUserVO.java
+│   │   │       └── test/java/hermesx/auth/
+│   │   └── rest/
+│   │       ├── pom.xml                          # hrs-auth-service-rest
+│   │       └── src/
+│   │           ├── main/
+│   │           │   ├── java/hermesx/auth/
+│   │           │   │   ├── AuthApplication.java
+│   │           │   │   ├── controller/LoginController.java
+│   │           │   │   ├── controller/RegistrationController.java
+│   │           │   │   ├── service/ILoginService.java
+│   │           │   │   ├── service/IRegistrationService.java
+│   │           │   │   ├── service/impl/LoginServiceImpl.java
+│   │           │   │   ├── service/impl/RegistrationServiceImpl.java
+│   │           │   │   ├── service/remote/SystemPermissionClient.java
+│   │           │   │   ├── service/remote/dto/SystemPermissionResponse.java
+│   │           │   │   ├── dao/AccountMapper.java
+│   │           │   │   ├── config/WebConfig.java
+│   │           │   │   ├── security/CurrentUser.java
+│   │           │   │   ├── exception/GlobalExceptionHandler.java
+│   │           │   │   ├── interceptor/                # 按需
+│   │           │   │   └── utils/                      # 按需
+│   │           │   └── resources/
+│   │           │       ├── application.yml
+│   │           │       └── mapper/AccountMapper.xml
+│   │           └── test/
+│   │               ├── java/hermesx/auth/
+│   │               └── resources/
+│   ├── hrs-system-service/
+│   │   ├── sql/
+│   │   │   └── hrs-system-service.sql          # 单文件按版本分段
+│   │   ├── pom.xml
+│   │   ├── pojo/
+│   │   │   ├── pom.xml                          # hrs-system-service-pojo
+│   │   │   └── src/
+│   │   │       ├── main/java/hermesx/system/
+│   │   │       │   ├── base/BaseEntity.java
+│   │   │       │   ├── entity/UserProfileEntity.java
+│   │   │       │   ├── entity/DepartmentEntity.java
+│   │   │       │   ├── entity/RoleEntity.java
+│   │   │       │   ├── entity/MenuEntity.java
+│   │   │       │   ├── entity/DictionaryEntryEntity.java
+│   │   │       │   ├── entity/SystemSettingEntity.java
+│   │   │       │   ├── dto/CreateUserDTO.java
+│   │   │       │   ├── dto/UpdateRoleDTO.java
+│   │   │       │   ├── vo/UserProfileVO.java
+│   │   │       │   └── vo/MenuTreeVO.java
+│   │   │       └── test/java/hermesx/system/
+│   │   └── rest/
+│   │       ├── pom.xml                          # hrs-system-service-rest
+│   │       └── src/
+│   │           ├── main/
+│   │           │   ├── java/hermesx/system/
+│   │           │   │   ├── SystemApplication.java
+│   │           │   │   ├── controller/              # UserController、DepartmentController、
+│   │           │   │   │                            # RoleController、PermissionController、
+│   │           │   │   │                            # MenuController、DictionaryController、SettingsController
+│   │           │   │   ├── service/                 # IUserService、IDepartmentService 等接口
+│   │           │   │   │   ├── impl/                # UserServiceImpl 等实现
+│   │           │   │   │   └── remote/
+│   │           │   │   │       ├── AuthClient.java
+│   │           │   │   │       └── dto/AuthAccountStatusResponse.java
+│   │           │   │   ├── dao/UserProfileMapper.java
+│   │           │   │   ├── config/
+│   │           │   │   ├── security/
+│   │           │   │   ├── exception/
+│   │           │   │   ├── interceptor/             # 按需
+│   │           │   │   └── utils/                   # 按需
+│   │           │   └── resources/
+│   │           │       ├── application.properties
+│   │           │       └── mapper/UserProfileMapper.xml
+│   │           └── test/
+│   │               ├── java/hermesx/system/
+│   │               └── resources/
+│   ├── hrs-analysis-service/
+│   │   ├── sql/
+│   │   │   └── hrs-analysis-service.sql          # 单文件按版本分段
+│   │   ├── pom.xml
+│   │   ├── pojo/
+│   │   │   ├── pom.xml                          # hrs-analysis-service-pojo
+│   │   │   └── src/
+│   │   │       ├── main/java/hermesx/analysis/
+│   │   │       │   ├── base/BaseEntity.java
+│   │   │       │   ├── entity/WatchlistEntity.java
+│   │   │       │   ├── entity/AnalysisTaskOwnershipEntity.java
+│   │   │       │   ├── dto/CreateWatchlistDTO.java
+│   │   │       │   ├── dto/SubmitAnalysisDTO.java
+│   │   │       │   ├── vo/WatchlistVO.java
+│   │   │       │   └── vo/AnalysisReportVO.java
+│   │   │       └── test/java/hermesx/analysis/
+│   │   └── rest/
+│   │       ├── pom.xml                          # hrs-analysis-service-rest
+│   │       └── src/
+│   │           ├── main/
+│   │           │   ├── java/hermesx/analysis/
+│   │           │   │   ├── AnalysisApplication.java
+│   │           │   │   ├── controller/WatchlistController.java
+│   │           │   │   ├── controller/AnalysisController.java
+│   │           │   │   ├── service/IWatchlistService.java
+│   │           │   │   ├── service/IAnalysisService.java
+│   │           │   │   ├── service/impl/WatchlistServiceImpl.java
+│   │           │   │   ├── service/impl/AnalysisServiceImpl.java
+│   │           │   │   ├── service/remote/
+│   │           │   │   │   ├── PythonAnalysisClient.java
+│   │           │   │   │   ├── SystemPermissionClient.java
+│   │           │   │   │   └── dto/
+│   │           │   │   │       ├── PythonSubmitAnalysisRequest.java
+│   │           │   │   │       └── PythonTaskStatusResponse.java
+│   │           │   │   ├── dao/WatchlistMapper.java
+│   │           │   │   ├── dao/AnalysisTaskOwnershipMapper.java
+│   │           │   │   ├── config/PythonAnalysisProperties.java
+│   │           │   │   ├── security/
+│   │           │   │   ├── exception/
+│   │           │   │   ├── interceptor/             # 按需
+│   │           │   │   └── utils/                   # 按需
+│   │           │   └── resources/
+│   │           │       ├── application.yml
+│   │           │       └── mapper/
+│   │           │           ├── WatchlistMapper.xml
+│   │           │           └── AnalysisTaskOwnershipMapper.xml
+│   │           └── test/
+│   │               ├── java/hermesx/analysis/
+│   │               └── resources/
 ├── python/                                  # 一个 Python 分析服务，保留内部现有结构
 ├── apps/
 │   ├── hrs-web/                             # Web 前端
@@ -336,7 +337,7 @@ HermesX/
 ## 五、提交前检查
 
 - [ ] 区分已存在骨架和目标目录，文档不将规划描述成已上线能力。
-- [ ] 根 POM 聚合三个服务，服务 POM 聚合自己的 pojo/rest，artifactId 唯一，rest 只依赖自己的 pojo。
+- [ ] `java/` 根 POM 聚合三个服务，服务 POM 聚合自己的 pojo/rest，artifactId 唯一，rest 只依赖自己的 pojo。
 - [ ] Java 包名分别为 `hermesx.auth`、`hermesx.system`、`hermesx.analysis`，文件位置与声明一致。
 - [ ] 各层按业务文件名区分，没有重新引入层内 auth/system/research 分类。
 - [ ] Controller → Service → DAO 与 Service → remote Client 边界成立，数据权限不会因换入口被绕过。
