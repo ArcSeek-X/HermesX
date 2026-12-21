@@ -14,6 +14,7 @@ import { exceptionZhHant } from './exception-zh-Hant';
 import { authZhHant } from './auth-zh-Hant';
 import { columnZhHant } from './column-zh-Hant';
 import { pageZhHant } from './page-zh-Hant';
+import { loginZhHant } from './login-zh-Hant';
 
 const zhHant = {
   ...commonZhHant,
@@ -27,6 +28,7 @@ const zhHant = {
   ...authZhHant,
   ...columnZhHant,
   ...pageZhHant,
+  ...loginZhHant,
 } as const;
 
 export default zhHant;

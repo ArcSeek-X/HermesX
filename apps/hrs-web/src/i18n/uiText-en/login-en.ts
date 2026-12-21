@@ -1,0 +1,30 @@
+/**
+ * 英文（en）文案：login2 命名空间。
+ * 由 uiText-en/index.ts 聚合；分片结构与 uiText-zh/ 一致，key 与中文分片逐一对齐。
+ */
+
+export const loginEn = {
+  'login2.action.continueApple': 'Continue with Apple', // 【页面】新登录页-Apple 登录按钮
+  'login2.action.continueGoogle': 'Continue with Google', // 【页面】新登录页-Google 登录按钮
+  'login2.action.or': 'or', // 【页面】新登录页-登录方式分隔文案
+  'login2.action.showOtherOptions': 'Show other options', // 【页面】新登录页-其他登录方式按钮
+  'login2.banner.scene1.title': 'Read price action', // 【页面】新登录页-动画第一幕标题
+  'login2.banner.scene1.description': 'Structure locates, patterns time, volume validates, cycles size', // 【页面】新登录页-动画第一幕描述
+  'login2.banner.scene2.title': 'Track daily index activity', // 【页面】新登录页-动画第二幕标题
+  'login2.banner.scene2.description': 'Volume comparison, sector rotation, sentiment gauge, structure tracing', // 【页面】新登录页-动画第二幕描述
+  'login2.banner.scene3.title': 'Is Moore Threads a buy?', // 【页面】新登录页-动画第三幕标题
+  'login2.banner.scene3.description': 'Overall assessment, market snapshot, technicals and flows, risks, actions', // 【页面】新登录页-动画第三幕描述
+  'login2.banner.scene4.title': 'The Hermes narrative', // 【页面】新登录页-动画第四幕标题
+  'login2.banner.scene4.description': 'Never predict direction, only explain the signs; wait at the boundary, exit with the flow', // 【页面】新登录页-动画第四幕描述
+  'login2.footer.copyright': '© {year} HermesX', // 【页面】新登录页-页脚版权信息
+  'login2.pageTitle': 'HermesX · Sign in', // 【页面】新登录页-浏览器标题
+  'login2.preview.aiBadge': 'AI', // 【页面】新登录页-AI 回答标识
+  'login2.preview.ariaLabel': 'Stock analysis preview with example data', // 【页面】新登录页-行情示意图无障碍标签
+  'login2.theme.coverageValue': '{dark}% dark, {light}% light', // 【页面】新登录页-主题滑块数值提示
+  'login2.theme.sliderLabel': 'Dark theme coverage', // 【页面】新登录页-主题滑块无障碍标签
+  'login2.theme.switchToDark': 'Switch to dark theme', // 【页面】新登录页-切换深色主题按钮提示
+  'login2.theme.switchToLight': 'Switch to light theme', // 【页面】新登录页-切换浅色主题按钮提示
+  'login2.welcome.brand': 'HermesX', // 【页面】新登录页-欢迎标题品牌名
+  'login2.welcome.description': 'Sign in to continue', // 【页面】新登录页-登录说明
+  'login2.welcome.title': 'Welcome to', // 【页面】新登录页-欢迎标题前半
+} as const;

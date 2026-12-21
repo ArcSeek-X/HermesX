@@ -14,6 +14,7 @@ import { exceptionEn } from './exception-en';
 import { authEn } from './auth-en';
 import { columnEn } from './column-en';
 import { pageEn } from './page-en';
+import { loginEn } from './login-en';
 
 const en = {
   ...commonEn,
@@ -27,6 +28,7 @@ const en = {
   ...authEn,
   ...columnEn,
   ...pageEn,
+  ...loginEn,
 } as const;
 
 export default en;
