@@ -363,10 +363,6 @@ const BacktestPage: React.FC = () => {
   // 决策操作建议标签映射（用于表格中展示 AI 预测的操作建议文案）
   const actionLabels = buildDecisionActionLabelMap(t);
 
-  // 设置页面标题
-  useEffect(() => {
-    document.title = text.documentTitle;
-  }, [text.documentTitle]);
 
   // ===== 输入状态 =====
   // 股票代码筛选输入（非持久化，每次进入页面为空）

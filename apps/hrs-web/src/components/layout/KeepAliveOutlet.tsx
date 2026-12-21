@@ -17,6 +17,7 @@ import KeepAliveRouteOutlet from 'keepalive-for-react-router';
 import { RouteBoundary } from '../../pages/CommonPage/ErrorPage/RouteBoundary';
 import { useScrollContainerRef } from '../../contexts/ScrollContainerContext';
 import { buildActiveCacheKey, KEEP_ALIVE_CONFIG } from '../../router/keepAliveConfig';
+import { RouteTitleSync } from '../../router/RouteTitleSync';
 
 /** 转义 RegExp 元字符，保证 pathname 按字面匹配 */
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -127,6 +128,7 @@ export const KeepAliveOutlet: React.FC = () => {
       />
       {/* 须在 KeepAliveRouteOutlet 之后渲染：其 layout effect 要晚于库重建缓存节点 DOM，
           否则恢复滚动偏移时新页内容尚未挂载、偏移会被钳制 */}
+      <RouteTitleSync />
       <RouteScrollRestoration />
     </>
   );

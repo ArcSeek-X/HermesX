@@ -445,11 +445,6 @@ const HomePage: React.FC = () => {
     return clearDuplicateBannerTimer;
   }, [clearDuplicateBannerTimer, duplicateError]);
 
-  // 设置页面标题
-  useEffect(() => {
-    document.title = t('review.pageTitle');
-  }, [t]);
-
   /**
    * 加载系统初始化状态，检查配置是否完整
    * 组件挂载时执行一次，失败时静默处理

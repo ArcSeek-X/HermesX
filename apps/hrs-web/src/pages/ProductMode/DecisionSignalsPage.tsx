@@ -601,11 +601,6 @@ const DecisionSignalsPage: React.FC = () => {
       ? 'popular'
       : 'empty';
 
-  // 设置页面标题（国际化）
-  useEffect(() => {
-    document.title = t('decisionSignals.pageTitle');
-  }, [t]);
-
   // 组件挂载时加载历史记录中的股票候选列表（从 historyApi 获取最近浏览的股票）
   useEffect(() => {
     let mounted = true;

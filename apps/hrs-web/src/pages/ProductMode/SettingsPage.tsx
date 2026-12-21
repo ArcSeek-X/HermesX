@@ -1141,11 +1141,6 @@ const SettingsPage: React.FC = () => {
   /** 是否显示桌面端版本卡片（仅桌面端有版本号时显示） */
   const shouldShowDesktopVersionCard = Boolean(desktopAppVersion);
 
-  // 设置页面标题
-  useEffect(() => {
-    document.title = t('settings.pageTitleDocument');
-  }, [t]);
-
   /**
    * 系统配置 Hook：提供配置分类、配置项、草稿管理与保存/加载等核心能力
    * 解构出的属性按职责分组：

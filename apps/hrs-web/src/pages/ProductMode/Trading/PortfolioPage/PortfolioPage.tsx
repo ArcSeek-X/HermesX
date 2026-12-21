@@ -90,9 +90,6 @@ const PortfolioPage: React.FC = () => {
   const { language } = useUiLanguage();
   const text = PORTFOLIO_TEXT[language];
 
-  useEffect(() => {
-    document.title = text.documentTitle;
-  }, [text.documentTitle]);
 
   /** 右侧主区当前页签 */
   const [activePortfolioTab, setActivePortfolioTab] = useState<PortfolioPanel>('overview');

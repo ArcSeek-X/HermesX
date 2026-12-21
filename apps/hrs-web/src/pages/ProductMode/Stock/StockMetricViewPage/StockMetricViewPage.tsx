@@ -26,10 +26,6 @@ const StockMetricViewPage: React.FC = () => {
   const metricViewModel = useStockMetricView();
   const { exportCsv: exportStockMetricCsv } = metricViewModel;
 
-  useEffect(() => {
-    document.title = t('layout.nav.stockMetricView.title');
-  }, [t]);
-
   /** 代码 / 名称列点击：按统一跳转协议直达个股 K 线页（jump2Kline.md §2） */
   const openStockKline = useCallback(
     (row: StockMetricViewRow) => navigate(buildStockKlinePath(row.code)),

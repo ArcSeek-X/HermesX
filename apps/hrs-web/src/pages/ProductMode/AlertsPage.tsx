@@ -144,10 +144,6 @@ function formatNotificationStatus(notification: AlertNotificationItem): string {
  */
 const AlertsPage: React.FC = () => {
   const { t } = useUiLanguage();
-  // 页面标题设置：走 i18n 字典，禁止硬编码用户可见文案（见 I18N_NAMING 总则第 1 条）
-  useEffect(() => {
-    document.title = t('alerts.pageTitle');
-  }, [t]);
 
   const [rules, setRules] = useState<AlertRuleItem[]>([]); // 告警规则列表
   const [rulesTotal, setRulesTotal] = useState(0); // 告警规则总数（用于分页）

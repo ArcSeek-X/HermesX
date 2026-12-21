@@ -438,12 +438,6 @@ const ChatPage: React.FC = () => {
     };
   }, []);
 
-  // Set page title
-  // 设置页面标题
-  useEffect(() => {
-    document.title = '问股 - HRS';
-  }, []);
-
   // 标记组件已挂载；挂载阶段立即置为 true，严格模式下重新挂载也不会丢失标记。
   useEffect(() => {
     isMountedRef.current = true;
