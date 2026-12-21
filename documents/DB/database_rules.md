@@ -43,9 +43,10 @@ HermesX/
 │   ├── hrs_system.db           # system 实际启用后创建
 │   ├── hrs_auth.db             # 未来启用 auth 时创建
 │   └── hrs_analysis.db         # 未来启用 Java analysis 时创建
-├── hrs-system-service/
-├── hrs-auth-service/
-├── hrs-analysis-service/
+├── java/
+│   ├── hrs-system-service/
+│   ├── hrs-auth-service/
+│   └── hrs-analysis-service/
 └── python/
 ```
 
@@ -195,7 +196,7 @@ CREATE TABLE IF NOT EXISTS hrs_system_example (
 
 ## 8. 初始化、升级、备份和回滚
 
-- 【强制】每个 Java 服务在其根目录下的 `sql/` 维护唯一正式 SQL：`hrs-system-service/sql/hrs-system-service.sql`、`hrs-auth-service/sql/hrs-auth-service.sql`、`hrs-analysis-service/sql/hrs-analysis-service.sql`。固定名称不加分支或日期后缀，分支与发布历史由 Git 管理；不在 resources 维护正式副本，不扫描目录批量执行。
+- 【强制】每个 Java 服务在其根目录下的 `sql/` 维护唯一正式 SQL：`java/hrs-system-service/sql/hrs-system-service.sql`、`java/hrs-auth-service/sql/hrs-auth-service.sql`、`java/hrs-analysis-service/sql/hrs-analysis-service.sql`。固定名称不加分支或日期后缀，分支与发布历史由 Git 管理；不在 resources 维护正式副本，不扫描目录批量执行。
 - 【执行约定】建库与升级由人手动运行独立工具，Java 启动不执行正式 SQL，不维护版本列表。工具读取唯一文件，负责检查、备份、事务、完成验证和执行历史；不是每次启动都必须升级，也不要求人手工截取版本。
 - 【执行约定】统一入口允许反复运行，已完成变更校验摘要后跳过，待完成变更按依赖执行，冲突或未知结构报错。`CREATE TABLE IF NOT EXISTS` 不会修正已有表，SQLite 条件改表由工具衔接；不忽略错误来实现所谓幂等。
 - 【执行约定】先核对实际数据再建立正确基线。已执行并记录的段冻结，后续向同一文件追加变更。旧结构若有需保留数据，先备份和专门转换，不为旧入口长期保留 Java 执行器或双份 SQL。

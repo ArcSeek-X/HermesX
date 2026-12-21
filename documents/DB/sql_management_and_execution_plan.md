@@ -60,7 +60,7 @@ flowchart TD
 
 | 项目 | 当前状态 | 目标处理 |
 | --- | --- | --- |
-| system 正式 SQL | 已收拢到 `hrs-system-service/sql/hrs-system-service.sql` | 保留唯一入口，重整为工具可检查的变更序列 |
+| system 正式 SQL | 已收拢到 `java/hrs-system-service/sql/hrs-system-service.sql` | 保留唯一入口，重整为工具可检查的变更序列 |
 | system 文件内容 | 冻结的 `BASELINE_20261123` 后追加 `ORGANIZATION_20261124`，不恢复旧 INIT/V2/V3/V4 | 已声明@service、@dialect和@upgrade，基线在实际库执行登记后冻结 |
 | 菜单正式结构 | SQL 已对齐 Java 的 `menu_` 业务列和 `module/group/page` | 本机正式结构已初始化，菜单数据导入仍待后续安排 |
 | Java 启动初始化 | 已配置 `spring.sql.init.mode=never`，不执行正式建表或升级 | 使用业务接口前手动准备匹配结构，不以启动成功认定建库完成 |
@@ -82,16 +82,17 @@ flowchart TD
 
 ```text
 HermesX/
-├── hrs-system-service/
-│   ├── sql/
-│   │   └── hrs-system-service.sql       # 本服务唯一正式 SQL
-│   ├── pojo/
-│   └── rest/
-│       └── src/test/resources/db/       # 测试夹具，不是部署入口
-├── hrs-auth-service/
-│   └── sql/hrs-auth-service.sql         # 当前仅占位
-├── hrs-analysis-service/
-│   └── sql/hrs-analysis-service.sql     # 当前仅占位
+├── java/
+│   ├── hrs-system-service/
+│   │   ├── sql/
+│   │   │   └── hrs-system-service.sql   # 本服务唯一正式 SQL
+│   │   ├── pojo/
+│   │   └── rest/
+│   │       └── src/test/resources/db/   # 测试夹具，不是部署入口
+│   ├── hrs-auth-service/
+│   │   └── sql/hrs-auth-service.sql     # 当前仅占位
+│   └── hrs-analysis-service/
+│       └── sql/hrs-analysis-service.sql # 当前仅占位
 ├── scripts/
 │   └── db/                             # 独立手动工具及临时库测试
 │       ├── manual_db_upgrade.py        # 手动数据库升级入口，不依赖服务启动
@@ -116,7 +117,7 @@ HermesX/
 | 对象 | 规则 | 示例 |
 | --- | --- | --- |
 | 正式文件 | 固定为完整服务名加 `.sql` | `hrs-system-service.sql` |
-| 所在目录 | 服务根目录下的 `sql/` | `hrs-system-service/sql/` |
+| 所在目录 | 服务根目录下的 `sql/` | `java/hrs-system-service/sql/` |
 | Git 分支 | 不写入正式文件名，由 Git 保留各分支内容 | main、开发分支分别维护同一路径 |
 | 发布标识 | 写在交付清单或执行日志，记录 Git 提交和文件摘要 | 不通过改名选择本次执行哪个文件 |
 | SQL 变更编号 | 文件内唯一、稳定、明确先后依赖 | `BASELINE_20261123`、`SYSTEM_20261124_001`；均为格式示例 |
@@ -559,9 +560,9 @@ system、auth、Java analysis 各自独立切换，不因 system 切换就修改
 | Python 隔离 | 工具不连接、不修改 `stock_analysis.db`，原服务链路保持现状 |
 | MySQL 后续迁移 | 在目标 MySQL 实库跑 CRUD、主键回填、约束、并发及 DDL 部分失败恢复，不能以 SQLite 测试代替 |
 
-工具测试使用临时数据库，Java 验证执行当前根 Maven 的 `./mvnw clean verify`，并补充由正式 SQL 经工具建库到 Java HTTP 的完整路径。部署前核对使用者、Docker、桌面与脚本是否存在旧启动初始化依赖；没有覆盖的平台、数据库或在线服务需明确列出。
+工具测试使用临时数据库，Java 验证执行当前根 `./java/mvnw -f java/pom.xml clean verify`，并补充由正式 SQL 经工具建库到 Java HTTP 的完整路径。部署前核对使用者、Docker、桌面与脚本是否存在旧启动初始化依赖；没有覆盖的平台、数据库或在线服务需明确列出。
 
-早期临时库验证记录：SQL基线先通过内存SQLite3.43.2的47项映射/约束检查；2026-11-24 Java调整后，根 `./mvnw -o clean verify` 的11模块、40项测试通过，覆盖正式SQL下CRUD、菜单、Basic/CSRF和禁止启动初始化。业务JAR不含SQL及旧初始化类，测试SQL与正式文件字节一致。另以临时正式结构库从独立工作目录连续启动打包JAR两次，Basic认证查询成功，每次关闭后结构和业务数据均未变化。工具在Python3.9与3.11下各通过29项真实SQLite测试，覆盖增量升级、摘要/结构冲突、显式接管、两进程竞争、WAL备份和整批回滚，已接入deterministic门禁。另已验证工具CLI预览/建库→打包Java→Basic/CSRF用户新增→菜单新增及导航→工具无待办重跑的完整临时库链路；Java未改写结构和升级历史。后续本机system库初始化、组织测试数据及服务启动已按本文末尾记录完成；MySQL、生产部署、Windows、Docker和远端GitHub Actions仍未执行。实际数据库的恢复按第七节执行，不能只撤销源码。
+早期临时库验证记录：SQL基线先通过内存SQLite3.43.2的47项映射/约束检查；2026-11-24 Java调整后，根 `./java/mvnw -f java/pom.xml -o clean verify` 的11模块、40项测试通过，覆盖正式SQL下CRUD、菜单、Basic/CSRF和禁止启动初始化。业务JAR不含SQL及旧初始化类，测试SQL与正式文件字节一致。另以临时正式结构库从独立工作目录连续启动打包JAR两次，Basic认证查询成功，每次关闭后结构和业务数据均未变化。工具在Python3.9与3.11下各通过29项真实SQLite测试，覆盖增量升级、摘要/结构冲突、显式接管、两进程竞争、WAL备份和整批回滚，已接入deterministic门禁。另已验证工具CLI预览/建库→打包Java→Basic/CSRF用户新增→菜单新增及导航→工具无待办重跑的完整临时库链路；Java未改写结构和升级历史。后续本机system库初始化、组织测试数据及服务启动已按本文末尾记录完成；MySQL、生产部署、Windows、Docker和远端GitHub Actions仍未执行。实际数据库的恢复按第七节执行，不能只撤销源码。
 
 <a id="sec-12"></a>
 
