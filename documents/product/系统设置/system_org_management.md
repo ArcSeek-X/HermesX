@@ -102,7 +102,7 @@
 | 唯一所属服务 | `hrs-system-service` |
 | SQLite开发位置 | 仓库根`data/hrs_system.db`，通过实际配置传绝对路径 |
 | 正式表名 | `hrs_system_organization` |
-| 现有正式SQL | `hrs-system-service/sql/hrs-system-service.sql`包含冻结的BASELINE_20261123与新增ORGANIZATION_20261124 |
+| 现有正式SQL | `java/hrs-system-service/sql/hrs-system-service.sql`包含冻结的BASELINE_20261123与新增ORGANIZATION_20261124 |
 | 执行方式 | 手动调用`scripts/db/manual_db_upgrade.py`，Java不执行建表或升级 |
 | 本次操作 | 已手动初始化data/hrs_system.db，执行2个正式变更段并导入组织开发验证数据；未操作Python库 |
 
@@ -604,7 +604,7 @@ organizationId映射数据库主键organization_id，须为安全正整数。空
 
 ### 6.4 common统一响应与完整分页示例
 
-Java外层继续复用[`RestResult<T>`](../../../hrs-common/src/main/java/hermesx/common/rest/RestResult.java)，字段准确拼写为**resultCode、resultMsg、resultData**，不是resaultMsg。业务成功码为字符串200；创建HTTP201也仍使用业务码200。
+Java外层继续复用[`RestResult<T>`](../../../java/hrs-common/src/main/java/hermesx/common/rest/RestResult.java)，字段准确拼写为**resultCode、resultMsg、resultData**，不是resaultMsg。业务成功码为字符串200；创建HTTP201也仍使用业务码200。
 
 | 外层字段 | 类型 | 含义 |
 | --- | --- | --- |
@@ -612,7 +612,7 @@ Java外层继续复用[`RestResult<T>`](../../../hrs-common/src/main/java/hermes
 | resultMsg | string | 操作提示，默认成功文案“操作成功。” |
 | resultData | T或null | 列表时为分页对象，详情/新增/更新时为节点，删除时为true；失败一般为null |
 
-common现有[`PageVO<T>`](../../../hrs-common/src/main/java/hermesx/common/vo/PageVO.java)字段为rows/total/page/pageSize，**与自选股分页格式不同**。目标在common的vo包增加通用`ListPageVO<T>(list,total,pages,pageNum,pageSize)`，供本POST列表使用，由RestResult&lt;ListPageVO&lt;OrganizationVO&gt;&gt;包裹。不得只在文档把现有PageVO说成已支持；本次不连带修改用户列表已使用的分页契约。
+common现有[`PageVO<T>`](../../../java/hrs-common/src/main/java/hermesx/common/vo/PageVO.java)字段为rows/total/page/pageSize，**与自选股分页格式不同**。目标在common的vo包增加通用`ListPageVO<T>(list,total,pages,pageNum,pageSize)`，供本POST列表使用，由RestResult&lt;ListPageVO&lt;OrganizationVO&gt;&gt;包裹。不得只在文档把现有PageVO说成已支持；本次不连带修改用户列表已使用的分页契约。
 
 成功响应示例（所有目标业务字段均示出，对应第6.2节四条件请求；NATURE_A与类型编码1仍是演示值，不代表已确定的字典枚举）：
 
@@ -814,7 +814,7 @@ sequenceDiagram
 组织CRUD、POST分页列表和新字段均在原Java服务内实现，**不另建一套组织服务**。保留pojo/rest结构、`hermesx.system`包及当前逐层调用。
 
 ```text
-hrs-system-service/
+java/hrs-system-service/
 ├── pojo/src/main/java/hermesx/system/
 │   ├── dto/OrganizationWriteDTO.java
 │   ├── dto/OrganizationEditDTO.java
@@ -871,15 +871,15 @@ flowchart LR
 | 目标文件/层 | 需要补充的职责 |
 | --- | --- |
 | Controller直接接收common PageQueryDTO | 没有组织专属查询字段，不增加空的OrganizationListQueryDTO；system负责筛选字段、值及操作符白名单 |
-| hrs-common/src/main/java/hermesx/common/dto/PageQueryDTO.java | 通用分页查询结构：pageNum/pageSize/filterList与默认值；当前分页范围由system Service校验 |
-| hrs-common/src/main/java/hermesx/common/dto/FilterConditionDTO.java | 通用fieldName/comparison/fieldValue请求条件结构，不是数据库实体 |
-| hrs-common/src/main/java/hermesx/common/enums/FilterOperatorEnum.java | LIKE/EQUAL/IN公共操作符，具体字段允许哪些操作由各服务决定 |
+| java/hrs-common/src/main/java/hermesx/common/dto/PageQueryDTO.java | 通用分页查询结构：pageNum/pageSize/filterList与默认值；当前分页范围由system Service校验 |
+| java/hrs-common/src/main/java/hermesx/common/dto/FilterConditionDTO.java | 通用fieldName/comparison/fieldValue请求条件结构，不是数据库实体 |
+| java/hrs-common/src/main/java/hermesx/common/enums/FilterOperatorEnum.java | LIKE/EQUAL/IN公共操作符，具体字段允许哪些操作由各服务决定 |
 | OrganizationController | 统一@RequestMapping("/api/system/organization")；方法路径为list-organization、get-organization-tree、detail-organization/{organizationId}、add-organization、edit-organization、delete-organization；编辑/删除@RequestBody绑定DTO，URL不带ID；复用common及原业务逻辑 |
 | pojo/dto/OrganizationEditDTO.java | organizationId节点主键必填，连同13个完整写入字段；不包含独立组织归属字段 |
 | pojo/dto/OrganizationDeleteDTO.java | 仅接收必填的节点organizationId，不接收归属或其他字段 |
 | IOrganizationService / Impl | 增加分页查询用例；查询自己的库，过滤、保留祖先、稳定排序，再按根分页；统一生成total/pages |
 | OrganizationMapper / XML | 配合目标字段读取；不先对所有节点LIMIT后组树，不访问其他服务数据库 |
-| hrs-common/src/main/java/hermesx/common/vo/ListPageVO.java | 新增通用list/total/pages/pageNum/pageSize分页类型，与已有RestResult组合 |
+| java/hrs-common/src/main/java/hermesx/common/vo/ListPageVO.java | 新增通用list/total/pages/pageNum/pageSize分页类型，与已有RestResult组合 |
 | TreeUtils | 复用既有检查/保留祖先能力，Service以校验后的filterList构造匹配谓词；分页逻辑放Service |
 | 接口与服务测试 | POST编辑/删除URL不带ID，JSON organizationId为必填主键，映射数据库organization_id；VO/Table行标识统一，无重复id或组织归属列；完整编辑字段、common、分页/删除保护、权限和CSRF；移除旧映射 |
 
@@ -1025,7 +1025,7 @@ GET候选树和详情只代传Basic，不额外请求CSRF。列表虽为只读�
 
 | 验证范围 | 实际结果与边界 |
 | --- | --- |
-| Java全工程 | `./mvnw -o verify`通过，11个模块，42项测试（common 3项、system 39项） |
+| Java全工程 | `./java/mvnw -f java/pom.xml -o verify`通过，11个模块，42项测试（common 3项、system 39项） |
 | 手动升级工具 | `python3 -m unittest discover -s scripts/db/tests -v`通过30项；正式组织迁移、ID/父链/用户引用保留、重复运行均使用临时库验证；冻结基线内容未改写 |
 | 打包服务链路 | 手动工具预览/建临时库→运行实际JAR→真实Basic/CSRF→组织新增、筛选分页、编辑启停、删除保护→工具无待办重跑通过；Java未修改结构或升级历史 |
 | 前端相关测试 | 6个测试文件、24项通过，覆盖API外壳/缓存/路径、筛选及候选树、请求竞争、重复提交、删除后分页回退、首次加载与空/错误区分、Table自定义数字主键展开，以及真实Toast浮层、重渲染不重复提示、重试成功与离页清理 |
@@ -1042,7 +1042,7 @@ GET候选树和详情只代传Basic，不额外请求CSRF。列表虽为只读�
 | --- | --- |
 | 独立库 | `data/hrs_system.db`；不读写Python的stock_analysis.db |
 | 正式升级 | 手动工具先plan，再apply/create；已登记BASELINE_20261123、ORGANIZATION_20261124，后续plan为0项待办 |
-| 测试数据文件 | [organization_test_data.sql](../../../hrs-system-service/sql/test-data/organization_test_data.sql)；独立、手动执行，不加入正式升级链，不随Java启动或正式升级工具自动执行 |
+| 测试数据文件 | [organization_test_data.sql](../../../java/hrs-system-service/sql/test-data/organization_test_data.sql)；独立、手动执行，不加入正式升级链，不随Java启动或正式升级工具自动执行 |
 | 测试集 | 37条：36条未删除、1条逻辑删除；12个可查询根组织，最多4层；4条未删除记录停用 |
 | 字段 | 名称/简称/编码/邮箱/电话/负责人/备注为演示值；nature、type、enterpriseId留NULL，不伪造字典或企业 |
 | 手动导入标记 | create_by为seed.organization-management、编码以DEMO-ORG-开头；不创建用户账号或权限关系 |
@@ -1050,7 +1050,7 @@ GET候选树和详情只代传Basic，不额外请求CSRF。列表虽为只读�
 | 导入前备份 | `data/backups/hrs_system_before_organization_demo_*.db`；本次是正式结构初始化完成、组织表为空时的一致性备份 |
 | 当前启动快照 | `local/hrs-system-service/runtime.json`记录本次PID、实际端口、日志及数据库路径；是启动记录，不是自动进程管理器 |
 | 本地配置 | `local/hrs-system-service/runtime.env`，文件权限600，所在目录700，含私有管理配置及HRS_WEB_SYSTEM_DEV_AUTH=true；不提交Git、不写入Java或浏览器源码 |
-| 变量模板 | `hrs-system-service/runtime.env.example`，提交Git，仅列变量与安全默认值、不含真实凭据；私有 `runtime.env` 由其复制后填写。根目录 `.env.example` 只保留 Python 应用与 Vite 开发代理配置，不再承载 `HRS_SYSTEM_*` |
+| 变量模板 | `java/hrs-system-service/runtime.env.example`，提交Git，仅列变量与安全默认值、不含真实凭据；私有 `runtime.env` 由其复制后填写。根目录 `.env.example` 只保留 Python 应用与 Vite 开发代理配置，不再承载 `HRS_SYSTEM_*` |
 | 日志 | `logs/hrs-system-service.log`；服务监听本机回环地址，HRS_SYSTEM_PORT=0按当前约定分配可用端口 |
 | 认证边界 | 正式登录/网关认证暂缓；本机代理按已有管理身份代传，Java沿用Basic/CSRF和SYSTEM_ADMIN保护；绕过代理直连Java时，无凭据GET仍返回401，无CSRF的POST仍返回403 |
 | 用户/菜单 | 对应表已按正式结构创建，均为0条；本次只导入组织验证数据 |
@@ -1065,15 +1065,15 @@ GET候选树和详情只代传Basic，不额外请求CSRF。列表虽为只读�
 set -a
 . ./local/hrs-system-service/runtime.env
 set +a
-java -jar hrs-system-service/rest/target/hrs-system-service-rest-0.1.0-SNAPSHOT.jar
+java -jar java/hrs-system-service/rest/target/hrs-system-service-rest-0.1.0-SNAPSHOT.jar
 ```
 
-需重新构建时使用`./mvnw -o -pl hrs-system-service/rest -am verify`；启动命令不包含建表或导入步骤。终端前台运行时以Ctrl+C停止；本次后台进程的PID见runtime.json，停止前核对该PID的命令确为本项目system JAR。
+需重新构建时使用`./java/mvnw -f java/pom.xml -o -pl hrs-system-service/rest -am verify`；启动命令不包含建表或导入步骤。终端前台运行时以Ctrl+C停止；本次后台进程的PID见runtime.json，停止前核对该PID的命令确为本项目system JAR。
 
 种子SQL仅用于选定的开发库：本次已导入，无需再次执行。后续手动执行前先核对目标、停止业务写入并备份；正式升级工具仍只认服务sql/hrs-system-service.sql。测试SQL可用SQLite客户端执行，不能拿MySQL直接运行，也不能把它打入业务JAR作为启动初始化。以下命令需从仓库根运行，执行前已完成上述目标核对、停写和备份：
 
 ```bash
-sqlite3 data/hrs_system.db < hrs-system-service/sql/test-data/organization_test_data.sql
+sqlite3 data/hrs_system.db < java/hrs-system-service/sql/test-data/organization_test_data.sql
 ```
 
 恢复导入前的空组织表时，先停止system并确认没有需要保留的后续用户操作，再按数据库规范从对应备份恢复；不要直接覆盖正在使用的库，也不把删除源码当作删除真实测试数据。数据库、备份、日志与私有运行配置均被Git忽略。本文没有英文对应版，本次仅同步中文运行说明。
@@ -1102,11 +1102,11 @@ sqlite3 data/hrs_system.db < hrs-system-service/sql/test-data/organization_test_
 | 当前页面与路由 | [orgManagementPage.tsx](../../../apps/hrs-web/src/pages/SystemMode/orgManagementPage/orgManagementPage.tsx)、[manifest.ts](../../../apps/hrs-web/src/router/manifest.ts) |
 | 本项目组件 | [Table](../../../apps/hrs-web/src/components/basic/Table/Table.tsx)、[Pagination](../../../apps/hrs-web/src/components/basic/Pagination/Pagination.tsx)、[Modal](../../../apps/hrs-web/src/components/basic/Modal/Modal.tsx)、[HrsSelect](../../../apps/hrs-web/src/components/basic/HrsSelect/HrsSelect.tsx)、[组件出口](../../../apps/hrs-web/src/components/index.ts) |
 | 前端规范 | [组件规范](../../../.conventions/frontend/COMPONENTS.md)、[类型命名](../../../.conventions/frontend/TYPE_NAMING.md)、[三语规范](../../../.conventions/frontend/I18N_NAMING.md) |
-| 参考分页接口 | [自选股POST列表](../../../python/api/v1/endpoints/watchlist.py)、[分页Schema](../../../python/api/v1/schemas/common.py)、[common响应](../../../hrs-common/src/main/java/hermesx/common/rest/RestResult.java) |
+| 参考分页接口 | [自选股POST列表](../../../python/api/v1/endpoints/watchlist.py)、[分页Schema](../../../python/api/v1/schemas/common.py)、[common响应](../../../java/hrs-common/src/main/java/hermesx/common/rest/RestResult.java) |
 | 开发代理 | [systemDevProxy.ts](../../../apps/hrs-web/scripts/systemDevProxy.ts)、[真实HTTP代理测试](../../../apps/hrs-web/scripts/systemDevProxy.test.ts)；私有配置只在开发服务端读取 |
 | 已有HTTP能力 | [apiClient](../../../apps/hrs-web/src/api/index.ts)、[缓存规则](../../../apps/hrs-web/src/constants/cacheConfig.ts)、[Vite配置](../../../apps/hrs-web/vite.config.ts) |
-| 已有组织后端 | [OrganizationController](../../../hrs-system-service/rest/src/main/java/hermesx/system/controller/OrganizationController.java)、[OrganizationServiceImpl](../../../hrs-system-service/rest/src/main/java/hermesx/system/service/impl/OrganizationServiceImpl.java)、[OrganizationMapper.xml](../../../hrs-system-service/rest/src/main/resources/mapper/OrganizationMapper.xml) |
-| 数据库与手动执行 | [数据库规范](../../DB/database_rules.md)、[SQL执行方案](../../DB/sql_management_and_execution_plan.md)、[正式SQL](../../../hrs-system-service/sql/hrs-system-service.sql) |
+| 已有组织后端 | [OrganizationController](../../../java/hrs-system-service/rest/src/main/java/hermesx/system/controller/OrganizationController.java)、[OrganizationServiceImpl](../../../java/hrs-system-service/rest/src/main/java/hermesx/system/service/impl/OrganizationServiceImpl.java)、[OrganizationMapper.xml](../../../java/hrs-system-service/rest/src/main/resources/mapper/OrganizationMapper.xml) |
+| 数据库与手动执行 | [数据库规范](../../DB/database_rules.md)、[SQL执行方案](../../DB/sql_management_and_execution_plan.md)、[正式SQL](../../../java/hrs-system-service/sql/hrs-system-service.sql) |
 | Java分层及案例 | [Java工程架构](../../engineering/java_engineering_architecture.md)、[组织与菜单案例](../../engineering/java_organization_menu_management_case.md)、[用户案例](../../engineering/java_user_management_case.md) |
 | 菜单与路由边界 | [菜单方案](../../authority/frontend/frontend_module_menu.md)、[动态路由方案](../../authority/frontend/frontend_async_router.md) |
 

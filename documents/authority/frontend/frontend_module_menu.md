@@ -377,7 +377,7 @@ flowchart TD
 | [菜单 API 契约](menu_api_contract.md) | 请求响应、字段必填性、运行时校验和错误 |
 | [Keep-Alive](frontend_route_keepalive.md) | 页面实例缓存与副作用；与菜单本地持久化不同 |
 | [Java 菜单案例](../../engineering/java_menu_navigation.md) | Java 各层与目标 Mapper；数据库暂缓边界 |
-| [Java 公共响应](../../../hrs-common/src/main/java/hermesx/common/rest/RestResult.java) | resultCode/resultMsg/resultData 和结果码 |
+| [Java 公共响应](../../../java/hrs-common/src/main/java/hermesx/common/rest/RestResult.java) | resultCode/resultMsg/resultData 和结果码 |
 
 <a id="sec-14"></a>
 

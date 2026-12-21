@@ -257,5 +257,5 @@
 
 - [组织管理页面设计与实施方案](system_org_management.md)
 - [现有用户管理服务与鉴权](../../engineering/java_user_management_case.md)
-- [现有用户和组织表 SQL](../../../hrs-system-service/sql/hrs-system-service.sql)
+- [现有用户和组织表 SQL](../../../java/hrs-system-service/sql/hrs-system-service.sql)
 - 交互参考 Newsee `micro-frontend/micro_system` 的 `systemOrgEmployee` 页面，数据语义参考 `backend/newsee-system` 的 `ns_system_user`。

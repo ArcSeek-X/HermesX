@@ -133,7 +133,7 @@ flowchart LR
 | 项目 | 约定 |
 | --- | --- |
 | 所属服务 / SQLite | hrs-system-service / 仓库根data/hrs_system.db，实际绝对路径通过HRS_SYSTEM_DB_URL指定 |
-| 正式SQL | hrs-system-service/sql/hrs-system-service.sql，追加新段，不修改冻结历史 |
+| 正式SQL | java/hrs-system-service/sql/hrs-system-service.sql，追加新段，不修改冻结历史 |
 | 三表主键 | 均使用id，Java Long、JSON id；新增由数据库分配 |
 | 分组树 | hrs_system_dict_category.parent_id → 本表id，根parent_id=0 |
 | 分类所属分组 | hrs_system_dict_type.category_id → hrs_system_dict_category.id；一组多分类 |
@@ -634,7 +634,7 @@ kind 只接受 category/type；name 最长 100 字符。接口只返回不带业
 | 400 | `DICT_VALUE_UNAVAILABLE` | 组织接入后，新增/变更提交了无效或停用选项 |
 | 503 / 500 | common `DATABASE_UNAVAILABLE` / `INTERNAL_ERROR` | 复用现有异常映射，不暴露 SQL、堆栈或凭据 |
 
-新增业务码集中放在 `hrs-system-service/pojo/src/main/java/hermesx/system/enums/SystemResultCodeEnum.java`；common 只保留通用码。业务冲突继承现有 `ManagementException` 处理方式；数据库唯一冲突按具体字典操作准确映射，不能捕获所有数据库异常都当“重复”。前端依据 resultCode 映射三语提示，resultMsg 用作安全的后备展示。
+新增业务码集中放在 `java/hrs-system-service/pojo/src/main/java/hermesx/system/enums/SystemResultCodeEnum.java`；common 只保留通用码。业务冲突继承现有 `ManagementException` 处理方式；数据库唯一冲突按具体字典操作准确映射，不能捕获所有数据库异常都当“重复”。前端依据 resultCode 映射三语提示，resultMsg 用作安全的后备展示。
 
 <a id="sec-7"></a>
 
@@ -726,7 +726,7 @@ flowchart TD
 ### 8.1 目标目录与文件职责
 
 ```text
-hrs-system-service/
+java/hrs-system-service/
 ├── pojo/src/main/java/hermesx/system/
 │   ├── entity/
 │   │   ├── DictCategoryEntity.java
@@ -908,7 +908,7 @@ flowchart LR
 
 | 项目 | 实施要求 |
 | --- | --- |
-| 唯一正式文件 | 向 `hrs-system-service/sql/hrs-system-service.sql` 追加字典增量 |
+| 唯一正式文件 | 向 `java/hrs-system-service/sql/hrs-system-service.sql` 追加字典增量 |
 | 冻结历史 | 不改 BASELINE_20261123、ORGANIZATION_20261124 内容和已登记摘要 |
 | 建议新段 | `DICTIONARY_<实际实施日期>`；按工具要求声明requires、verify和前置历史，不在Java登记段列表 |
 | 新建内容 | 三张字典表、CHECK、唯一索引和普通索引；包含必备归属/删除/审计字段 |
@@ -937,7 +937,7 @@ python3 scripts/db/manual_db_upgrade.py --service hrs-system-service \
   --backup-dir /absolute/path/backups
 ```
 
-字典开发测试数据已放入 [dictionary_test_data.sql](../../../hrs-system-service/sql/test-data/dictionary_test_data.sql)，显式手动选择，不让升级工具扫描整个sql目录执行；重复运行不能覆盖人工修改或复活已删除数据。此文件不属于正式迁移。正式迁移verify覆盖分类关联、归属一致性、默认项数量及状态；不能把删除所有业务数据作为前置清理。
+字典开发测试数据已放入 [dictionary_test_data.sql](../../../java/hrs-system-service/sql/test-data/dictionary_test_data.sql)，显式手动选择，不让升级工具扫描整个sql目录执行；重复运行不能覆盖人工修改或复活已删除数据。此文件不属于正式迁移。正式迁移verify覆盖分类关联、归属一致性、默认项数量及状态；不能把删除所有业务数据作为前置清理。
 
 ### 10.2 MySQL 迁移注意事项
 
@@ -993,7 +993,7 @@ DICT-0～4是本专题批次，不改变工程架构P0/P1/P2定义；本次已�
 
 | 改动面 | 实施时的验证 |
 | --- | --- |
-| Java | 根目录 `./mvnw -o -pl hrs-system-service/rest -am verify`；缓存不全时按正常依赖获取流程处理，不通过跳测试冒充通过 |
+| Java | 根目录 `./java/mvnw -f java/pom.xml -o -pl hrs-system-service/rest -am verify`；缓存不全时按正常依赖获取流程处理，不通过跳测试冒充通过 |
 | SQLite工具/SQL | `python3 -m unittest discover -s scripts/db/tests -v`；临时库执行新段及真实JAR集成验证 |
 | Web | `apps/hrs-web`内按仓库规范安装依赖，执行相关测试、`npm run lint`、`npm run build`；说明存量失败及本次覆盖 |
 | 浏览器 | 接真实Java与明确测试库验收分类/值CRUD、筛选分页、默认和启停；临时截图放仓库外 |
@@ -1015,7 +1015,7 @@ DICT-0～4是本专题批次，不改变工程架构P0/P1/P2定义；本次已�
 
 | 项目 | 结果与边界 |
 | --- | --- |
-| Java | 根./mvnw -o verify通过11模块；common 3项、system 43项，共46项；新增4项字典真实HTTP/SQLite测试，覆盖分组移动防环、默认值唯一及失败回滚、分页/详情/删除、启停过滤与Basic/CSRF |
+| Java | 根 `./java/mvnw -f java/pom.xml -o verify` 通过11模块；common 3项、system 43项，共46项；新增4项字典真实HTTP/SQLite测试，覆盖分组移动防环、默认值唯一及失败回滚、分页/详情/删除、启停过滤与Basic/CSRF |
 | SQL/升级工具 | 30项测试通过；正式SQL仅追加DICTIONARY_20261126，原两个冻结段保持原字节；官方表集合及三段历史断言同步 |
 | 前端 | Tree/Table/API/Hook 4文件22项测试通过；定向ESLint通过，npm run build通过；现有vendor循环分块、大分块及静态/动态混用构建提示保留，未扩展修复无关构建配置；未跑全量前端测试和全量lint |
 | 临时真实联调 | 独立临时SQLite＋实际JAR＋真实浏览器；字典API未mock，只隔离已有Python登录状态与无关API；新增分组/分类/值、完整编辑与默认值切换、删除和关联删除保护已通过，截图在仓库外 |
@@ -1074,10 +1074,10 @@ DICT-0～4是本专题批次，不改变工程架构P0/P1/P2定义；本次已�
 | 方案格式参考 | [组织管理方案](system_org_management.md) |
 | 组织页面 | [orgManagementPage.tsx](../../../apps/hrs-web/src/pages/SystemMode/orgManagementPage/orgManagementPage.tsx)、[useOrgManagement](../../../apps/hrs-web/src/hooks/pages/System/useOrgManagement.ts)、[组织API](../../../apps/hrs-web/src/api/system/organization.ts) |
 | 组织预留字典控件 | [orgSearchConditions.tsx](../../../apps/hrs-web/src/pages/SystemMode/orgManagementPage/components/orgSearchConditions.tsx)、[orgEditorDialog.tsx](../../../apps/hrs-web/src/pages/SystemMode/orgManagementPage/components/orgEditorDialog.tsx) |
-| Java契约和分层 | [Java工程规范](../../engineering/java_engineering_architecture.md)、[OrganizationController](../../../hrs-system-service/rest/src/main/java/hermesx/system/controller/OrganizationController.java)、[结果码](../../../hrs-system-service/pojo/src/main/java/hermesx/system/enums/SystemResultCodeEnum.java) |
-| common能力 | [PageQueryDTO](../../../hrs-common/src/main/java/hermesx/common/dto/PageQueryDTO.java)、[FilterConditionDTO](../../../hrs-common/src/main/java/hermesx/common/dto/FilterConditionDTO.java)、[ListPageVO](../../../hrs-common/src/main/java/hermesx/common/vo/ListPageVO.java)、[RestResult](../../../hrs-common/src/main/java/hermesx/common/rest/RestResult.java) |
+| Java契约和分层 | [Java工程规范](../../engineering/java_engineering_architecture.md)、[OrganizationController](../../../java/hrs-system-service/rest/src/main/java/hermesx/system/controller/OrganizationController.java)、[结果码](../../../java/hrs-system-service/pojo/src/main/java/hermesx/system/enums/SystemResultCodeEnum.java) |
+| common能力 | [PageQueryDTO](../../../java/hrs-common/src/main/java/hermesx/common/dto/PageQueryDTO.java)、[FilterConditionDTO](../../../java/hrs-common/src/main/java/hermesx/common/dto/FilterConditionDTO.java)、[ListPageVO](../../../java/hrs-common/src/main/java/hermesx/common/vo/ListPageVO.java)、[RestResult](../../../java/hrs-common/src/main/java/hermesx/common/rest/RestResult.java) |
 | 组件与类型 | [Drawer](../../../apps/hrs-web/src/components/basic/Drawer/Drawer.tsx)、[Table](../../../apps/hrs-web/src/components/basic/Table/Table.tsx)、[类型命名](../../../.conventions/frontend/TYPE_NAMING.md) |
-| 数据库与执行 | [数据库规范](../../DB/database_rules.md)、[SQL执行方案](../../DB/sql_management_and_execution_plan.md)、[正式SQL](../../../hrs-system-service/sql/hrs-system-service.sql)、[手动工具](../../../scripts/db/manual_db_upgrade.py) |
+| 数据库与执行 | [数据库规范](../../DB/database_rules.md)、[SQL执行方案](../../DB/sql_management_and_execution_plan.md)、[正式SQL](../../../java/hrs-system-service/sql/hrs-system-service.sql)、[手动工具](../../../scripts/db/manual_db_upgrade.py) |
 | Python国家边界 | [Python国家API](../../../python/api/v1/endpoints/system_dict.py)、[国家模型](../../../python/src/infrastructure/persistence/models/system_dict.py)、[前端国家API](../../../apps/hrs-web/src/api/system/systemCountries.ts) |
 | 参考页面和缓存 | [Dict.vue](../../../vibe-template/scaffold-master-main/scaffold-vue/src/views/system/Dict.vue)、[dict.ts](../../../vibe-template/scaffold-master-main/scaffold-vue/src/composables/dict.ts) |
 | 参考Java | [Controller](../../../vibe-template/scaffold-master-main/scaffold-system/scaffold-system/src/main/java/com/scaffold/system/controller/SystemManagementController.java)、[Service](../../../vibe-template/scaffold-master-main/scaffold-system/scaffold-system/src/main/java/com/scaffold/system/service/SystemManagementService.java)、[Mapper](../../../vibe-template/scaffold-master-main/scaffold-system/scaffold-system/src/main/java/com/scaffold/system/mapper/SystemManagementMapper.java) |
