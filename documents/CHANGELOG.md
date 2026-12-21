@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [新功能] 新增 `/login2` 登录页前端预览，支持双主题实时拖动对比、主题按钮动画切换和全站主题偏好同步，展示 K 线、成交量、AI 问答及 Hermes 点阵动画；登录选项暂未接入认证。
+- [改进] `/login2` 新登录页接入 i18n：新增 `login2.*` 命名空间并落在三语 `login-*.ts` 独立分片，页面文案、四幕动画文案与无障碍提示统一由 `t()` 渲染，繁体与英文同步补齐；动画打字速度按字符显示宽度折算，中英文节奏一致。
+
 - [chore] 清理双工程拆分后的残留：删除兼容入口 `analysis-service/webui.py` 并同步入口测试、语法检查与架构门禁；移除 `setup.cfg` 中重复且过时的 `[isort]` 段（合并到 `pyproject.toml` 并更新 first-party 包名）；清理旧布局遗留的 `python/data/`、`analysis-service/data/` 与缓存目录。
 - [改进] `analysis-service` 源码包由 `src` 改名为实名包 `analysis_service`（`python/analysis-service/src/analysis_service/`），与 `agent-service` 的 `agent_service` 保持一致的 src-layout；同步入口 `sys.path` 注入、`setup.cfg` 的 `pythonpath`、测试子进程环境、架构门禁扫描根与规则、CI 语法检查路径、治理文档和文档路径断言。
 - [改进] 落地 Python 双工程目录，股票业务及入口迁入 `python/analysis-service/`；生成执行、LiteLLM 工具调用与依赖管理、渠道配置加载与校验、视觉路由、工具注册、ReAct 循环、技能加载、MCP 客户端和独立会话/用量存储迁入可独立安装的 `python/agent-service/`，提供受服务 token 保护的模型补全、报告生成、图片生成、模型目录与反向工具回调 HTTP 接口，并补齐远程客户端契约测试。分析服务只能经 `agent_service` 与 `agent_service.contracts` 公开入口调用，架构门禁覆盖双工程；同步 CI、Docker、桌面构建和源码启动路径。默认仍为本地嵌入模式，远程模式支持补全、报告生成、图片识别与模型目录且失败时不回退本地。
@@ -793,6 +796,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - [修复] 个股 K 线页「最近搜索」卡片分时图在路由切回时部分 / 全部缺失：批量分时接口（`POST /api/v1/stocks/batch-timeline`）并发上限固定 10，而前端一次请求 20 只代码，后排 10 只排队赶不上 0.9s 硬超时即被降级为空点列；并发下限改为 20 并按 `limiteSize` 抬高、整体预算放宽到 1.5s（覆盖 4 台 CDN 主机约 1.0s 节流窗口），刷新后之所以恢复是前 10 只命中 120s 分时缓存、后 10 只顺位进第一批。新增「20 只代码全部拿到分时点」的回归用例。
 <!-- 新条目格式：- [类型] 描述（类型取值：新功能/改进/修复/文档/测试/chore）-->
 <!-- 每条独立一行追加到本段末尾，无需分类标题，合并时冲突最小 -->
+- [chore] Java 微服务收拢到 `java/` 目录：聚合 `pom.xml`、Maven Wrapper、`.mvn/`、`hrs-common` 与 `hrs-auth-service`、`hrs-system-service`、`hrs-analysis-service` 为自包含 Maven reactor；同步 `scripts/db/manual_db_upgrade.py` 的 SQL 定位、`.gitignore`、`.gitattributes`、`.env.example` 以及工程、数据库与产品文档中的路径和构建命令。
 
 ## [3.28.0] - 2026-07-26
 
