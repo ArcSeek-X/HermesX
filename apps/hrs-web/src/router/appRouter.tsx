@@ -77,6 +77,11 @@ export const router = createBrowserRouter([
         } satisfies RouteHandle,
       },
       {
+        path: '/login2',
+        lazy: async () => ({ Component: (await import('../pages/CommonPage/NewLoginPage/NewLoginPage')).default }),
+        errorElement: <RouteErrorBoundary />,
+      },
+      {
         id: 'protected',
         element: <Shell />,
         loader: protectedLoader,
