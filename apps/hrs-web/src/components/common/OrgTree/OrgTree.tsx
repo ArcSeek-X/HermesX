@@ -276,7 +276,7 @@ export const OrgTree = memo(function OrgTree({
         {/* 筛选态提示：放在树上方，避免用户把裁剪后的树当成组织全集。 */}
         {isOrgTreeFilteredState && (
           <InlineToast
-            variant="accent"
+            variant="primary"
             content={orgTreeFilteredHintData}
             className="mb-2"
           />

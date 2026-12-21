@@ -4,7 +4,7 @@
 
 import React from "react";
 import { Fragment, useState } from 'react';
-import { InlineToast, HrsInput, HrsButton, Modal, Chip, HrsTextArea, HrsSelect, type HrsSelectOptionDef, type HrsSelectSectionDef, HrsDrawer, type HrsDrawerPlacement, type HrsDrawerSize, type HrsDrawerVariant, HrsCheckbox, type HrsCheckboxSize, showToast, type ToastPlacement, type ToastVariant } from '@components';
+import { InlineToast, type InlineToastVariant, HrsInput, HrsButton, Modal, Chip, HrsTextArea, HrsSelect, type HrsSelectOptionDef, type HrsSelectSectionDef, HrsDrawer, type HrsDrawerPlacement, type HrsDrawerSize, type HrsDrawerVariant, HrsCheckbox, type HrsCheckboxSize, showToast, type ToastPlacement, type ToastVariant } from '@components';
 import { AppPage } from '@components/layout/AppPage';
 import { type ParsedApiError } from '@/api/error/error';
 import { type Key } from '@heroui/react';
@@ -73,9 +73,6 @@ const selectMultiOptions: HrsSelectOptionDef[] = [
     { value: 'ma', label: 'MA 均线' },
 ];
 
-/** InlineToast 的 variant 枚举（组件内部类型未导出，此处按同名字面量集合声明） */
-type InlineToastVariant = 'default' | 'accent' | 'success' | 'warning' | 'danger';
-
 /** InlineToast 演示：variant 语义色 × ParsedApiError 示例内容 */
 const inlineTipSamples: {
     key: string;
@@ -95,8 +92,8 @@ const inlineTipSamples: {
             },
         },
         {
-            key: 'accent',
-            variant: 'accent',
+            key: 'primary',
+            variant: 'primary',
             label: '强调 / 信息',
             content: {
                 title: 'Agent 模式已开启',
@@ -525,7 +522,7 @@ const CodeTestPage: React.FC = () => {
                 {/* 1. variant 语义色 + 关闭按钮 + 操作按钮 */}
                 <div className="flex flex-col gap-2">
                     <span className="text-xs text-secondary-text">
-                        1. variant 语义色（default / accent / success / warning / danger）；均带「详情」展开、onClose 关闭按钮与 actionLabel 操作按钮
+                        1. variant 语义色（default / primary / success / warning / danger）；均带左侧语义色边框、「详情」展开、onClose 关闭按钮与 actionLabel 操作按钮
                     </span>
                     <div className="flex flex-col gap-3">
                         {inlineTipSamples.map(({ key, variant, label, content }) =>
@@ -563,7 +560,7 @@ const CodeTestPage: React.FC = () => {
                         2. 极简用法：rawMessage 与 message 一致时不渲染「详情」；不传 actionLabel / onClose 则不显示按钮
                     </span>
                     <InlineToast
-                        variant="accent"
+                        variant="primary"
                         content={{
                             title: '已开启自动刷新',
                             message: '自选股行情每 30 秒自动刷新一次，可在偏好设置中关闭。',

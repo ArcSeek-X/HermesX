@@ -2,8 +2,8 @@
  * @file InlineToast.tsx
  * @description 内联轻提示卡片组件（InlineToast）。
  *   承接请求层解析好的 `ParsedApiError`，渲染标题与用户友好文案，并在「原始报错」与
- *   「展示文案」不一致时提供可展开的详情面板（便于排障）；支持 variant 语义色、可选
- *   操作按钮（如重试）与关闭按钮。
+ *   「展示文案」不一致时提供可展开的详情面板（便于排障）；支持左侧语义色边框、
+ *   可选操作按钮（如重试）与关闭按钮。
  *   与 Toast 的区别：Toast 是视口浮层、命令式调用；本组件内联插入调用方 DOM 流
  *   （placement="inside"），适合作为页面内容区的长期「带状提示」。
  *   使用场景：网络请求失败、后端非 2xx、解析异常等需在界面提示用户的场合，与
@@ -23,8 +23,9 @@ import { CloseIcon } from '@heroui/react';
 /**
  * 视觉风格枚举（与 `Toast.tsx` 中的 `ToastVariant` 保持一致，便于两个组件视觉同源）。
  * 默认 `default`（中性灰）；错误告警场景需调用方显式传 `danger`。
+ * `accent` 为旧调用兼容别名，效果等同于 `primary`。
  */
-type InlineToastVariant = 'default' | 'accent' | 'success' | 'warning' | 'danger';
+export type InlineToastVariant = 'default' | 'primary' | 'accent' | 'success' | 'warning' | 'danger';
 
 /**
  * 把 InlineToastVariant 映射到 HrsButton 支持的 variant（HrsButton 的 variant 枚举
@@ -32,6 +33,7 @@ type InlineToastVariant = 'default' | 'accent' | 'success' | 'warning' | 'danger
  */
 const CARD_BUTTON_VARIANT_MAPPING: Record<InlineToastVariant, HrsButtonVariant> = {
     default: 'secondary',
+    primary: 'primary',
     accent: 'primary',
     success: 'success-soft',
     warning: 'warning-soft',
@@ -60,49 +62,58 @@ export interface InlineToastProps {
     onAction?: () => void;
     /** 点击关闭按钮时的回调（如清空错误状态、隐藏告警）。 */
     onClose?: () => void;
+    /**
+     * 是否显示关闭按钮，默认 false。
+     * 传 true 时即使未提供 onClose 也会显示；未传或为 false 但提供了 onClose 时也会显示。
+     */
+    showDismiss?: boolean;
 }
 
 /**
  * 与 Toast.tsx 对齐的 variant 样式表：
- *   - bg      ：外层 AnimCard 的实色背景（用作主题色边/底）
- *   - surface ：上层内容区背景（elevated 卡片，营造"上下两层、内层左侧内缩 2px"的边带效果）
- *   - icon    ：头部图标 + title 的语义色（前景色）
- *   - title   ：title 字色（与 icon 同色，更强语义）
- *
- * 注意：bg/surface/icon/title 字段语义与 Toast.tsx 对齐，便于两个组件视觉同步。
+ *   - border ：左侧语义色边框（border-left 宽度由外层统一设为 4px）
+ *   - surface：卡片内容区背景（elevated 卡片，保持与旧版一致的轻量抬升观感）
+ *   - icon   ：语义色图标/详情按钮前景色
+ *   - title  ：title 字色（与 icon 同色，更强语义）
  */
 const variantStylesConfig: Record<InlineToastVariant, {
-    bg: string;
+    border: string;
     surface: string;
     icon: string;
     title: string;
 }> = {
     default: {
-        bg: 'bg-foreground-dim',
+        border: 'border-l-foreground-soft',
         surface: 'bg-elevated/95',
         icon: 'text-secondary-text',
         title: 'text-foreground',
     },
+    primary: {
+        border: 'border-l-primary',
+        surface: 'bg-elevated/95',
+        icon: 'text-primary',
+        title: 'text-primary',
+    },
     accent: {
-        bg: 'bg-primary',
+        border: 'border-l-primary',
         surface: 'bg-elevated/95',
         icon: 'text-primary',
         title: 'text-primary',
     },
     success: {
-        bg: 'bg-success',
+        border: 'border-l-success',
         surface: 'bg-elevated/95',
         icon: 'text-success',
         title: 'text-success',
     },
     warning: {
-        bg: 'bg-warning',
+        border: 'border-l-warning',
         surface: 'bg-elevated/95',
         icon: 'text-warning',
         title: 'text-warning',
     },
     danger: {
-        bg: 'bg-danger',
+        border: 'border-l-danger',
         surface: 'bg-elevated/95',
         icon: 'text-danger',
         title: 'text-danger',
@@ -119,9 +130,9 @@ const alertRoleFor = (variant: InlineToastVariant): 'alert' | 'status' =>
  * API 错误告警组件。
  * 负责把解析后的错误信息以一致、可读、可折叠详情的样式呈现给用户。
  *
- * 重构说明（参考 Toast.tsx:214-293 的视觉结构）：
- *   - 外层 AnimCard 用作"实色语义色"垫片，覆盖 AnimCard 自带的 `bg-card border border-subtle min-h-[110px]`；
- *   - 内层 elevated 卡片整体内缩 2px（`ml-[2px]`），仅露出外层的左+上侧一条语义色边；
+ * 视觉说明：
+ *   - 外层 AnimCard 使用透明底色承载入场动画与阴影，左侧 4px 语义色边框按 variant 取色；
+ *   - 内层 elevated 卡片铺满内容区，保持文本与操作按钮的层次感；
  *   - 头部：title（语义色字） + 右侧关闭按钮；
  *   - 主体：description + 查看详情 + 右侧 action 按钮；
  *   - 详情：用 state 控制展开/收起（与 Toast 一致；不再使用浏览器原生 <details>，便于控制动画与样式）。
@@ -133,6 +144,7 @@ export const InlineToast: React.FC<InlineToastProps> = ({
     actionLabel,
     onAction,
     onClose,
+    showDismiss = false,
 }) => {
     const { t } = useUiLanguage();
     // 选择当前 variant 的样式（与 Toast.tsx 中的 variantStyles 字段名一一对应）。
@@ -145,8 +157,8 @@ export const InlineToast: React.FC<InlineToastProps> = ({
     // 详情面板展开状态（默认收起）。
     const [detailsOpen, setDetailsOpen] = useState(false);
 
-    // 当传入 onClose 时，渲染右侧图标关闭按钮（参考 Toast.tsx 的关闭按钮样式）。
-    const showDismiss = !!onClose;
+    // 关闭按钮显隐：showDismiss 或提供 onClose 任一满足即显示，默认不显示。
+    const shouldShowDismiss = showDismiss || !!onClose;
 
     // 标题 / 描述是否非空：支持「仅标题」「仅描述」「标题+描述」三种组合，
     // 空字段不渲染对应区块，避免出现空白行。
@@ -156,26 +168,20 @@ export const InlineToast: React.FC<InlineToastProps> = ({
     const hasBody = hasMessage || showDetails || (actionLabel && onAction);
 
     return (
-        // 最外层：AnimCard 作为"实色语义色"背景垫片，
-        // 使用 `!min-h-0 border-none` 覆盖 AnimCard 默认的 `min-h-[110px]` 与 `border border-subtle`，
-        // 再叠加 `variantStyles.bg` 把整个外层涂成 variant 语义色（同时也是"边带"）。
+        // 最外层：AnimCard 透明底色承接入场动画；左侧 4px 语义色边框由 variant 决定。
         <AnimCard
+            backStyle="transparent"
             className={cn(
-                'hrs-api-error-alert relative w-full !min-h-0 overflow-hidden rounded-md shadow-sm border-none backdrop-blur',
-                variantStyles.bg,
+                'hrs-Inline-toast relative w-full !min-h-0 overflow-hidden rounded-md border-l-4 shadow-sm backdrop-blur',
+                variantStyles.border,
                 className
             )}
         >
-            {/*
-                上层内容卡片（elevated 半透明）：
-                  - 整体 `ml-[2px]`，与外层右上/下边缘对齐，露出左+上 2px 的语义色边带；
-                  - `min-w-0` 防止内部 flex 子项把容器撑爆；
-                  - `variantStyles.surface` 给内层加 elevated 背景，使其与外层形成层次。
-            */}
+            {/* 内层内容卡片：elevated 半透明表面，保持文本与操作区的层次。 */}
             <div
                 role={alertRoleFor(variant)}
                 className={cn(
-                    'flex w-full min-w-0 flex-col rounded-md ml-[2px] px-4 py-2 gap-1',
+                    'flex w-full min-w-0 flex-col rounded-md px-4 py-2 gap-1',
                     variantStyles.surface
                 )}
             >
@@ -184,7 +190,7 @@ export const InlineToast: React.FC<InlineToastProps> = ({
                     仅在有标题或需关闭按钮时渲染；无标题时跳过标题块，避免空白行。
                     注：此处未复刻 Toast 的"图标圆圈"，以保持 InlineToast 的轻量内联风格。
                 */}
-                {(hasTitle || showDismiss) ? (
+                {(hasTitle || shouldShowDismiss) ? (
                     <div className="flex items-center gap-2.5">
                         {/* title 块，flex-1 占满剩余空间，truncate 防止溢出；仅在有标题时渲染 */}
                         {hasTitle ? (
@@ -196,11 +202,11 @@ export const InlineToast: React.FC<InlineToastProps> = ({
                         ) : null}
 
                         {/* 关闭按钮（图标）：复用 Toast.tsx 的样式与 CloseIcon */}
-                        {showDismiss ? (
+                        {shouldShowDismiss ? (
                         <button
                             type="button"
                             aria-label={t('common.close')}
-                            onClick={onClose}
+                            onClick={() => onClose?.()}
                             className="shrink-0 inline-flex h-6 w-6  rounded-md  items-center justify-center
                             text-muted-text/60 transition-colors hover:bg-surface-2 hover:text-muted-text
                             focus:outline-none"

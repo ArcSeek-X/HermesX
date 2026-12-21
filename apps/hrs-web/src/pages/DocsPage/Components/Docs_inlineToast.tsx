@@ -9,9 +9,9 @@ import { AppPage } from '@components/layout/AppPage';
 import { useUiLanguage } from '../../../contexts/UiLanguageContext';
 import { DocsSection } from '../DocsSection';
 
-/** InlineToast 支持的视觉变体（示例一展示；注意是 accent 而非 primary） */
-type InlineToastVariant = 'default' | 'accent' | 'success' | 'warning' | 'danger';
-const VARIANTS: InlineToastVariant[] = ['default', 'accent', 'success', 'warning', 'danger'];
+/** InlineToast 支持的视觉变体（示例一展示） */
+type InlineToastVariant = 'default' | 'primary' | 'success' | 'warning' | 'danger';
+const VARIANTS: InlineToastVariant[] = ['default', 'primary', 'success', 'warning', 'danger'];
 
 /** 各变体对应的示例内容：rawMessage 与 message 相同，不展示「详情」按钮，便于突出变体本身 */
 const variantContent: Record<InlineToastVariant, ParsedApiError> = {
@@ -21,7 +21,7 @@ const variantContent: Record<InlineToastVariant, ParsedApiError> = {
     rawMessage: '这是一条中性内联提示，不抢视觉。',
     category: 'unknown',
   },
-  accent: {
+  primary: {
     title: '信息提示',
     message: '当前为开发调试模式，部分实时数据可能延迟。',
     rawMessage: '当前为开发调试模式，部分实时数据可能延迟。',
@@ -74,7 +74,7 @@ export const DocsInlineToastPage: React.FC = () => {
         </header>
 
         {/* 1. 五种视觉变体 */}
-        <DocsSection title="示例一：五种视觉变体（variant）" description="default / accent / success / warning / danger；外层语义色边带 + 内层 elevated 卡片；错误告警场景需显式传 variant=&quot;danger&quot;。">
+        <DocsSection title="示例一：五种视觉变体（variant）" description="default / primary / success / warning / danger；左侧语义色边框 + 内层 elevated 卡片；错误告警场景需显式传 variant=&quot;danger&quot;。">
           <div className="flex flex-col gap-3">
             {VARIANTS.map((variant) => (
               <InlineToast key={variant} variant={variant} content={variantContent[variant]} />
@@ -99,7 +99,7 @@ export const DocsInlineToastPage: React.FC = () => {
               }}
             />
             <InlineToast
-              variant="accent"
+              variant="primary"
               content={{
                 title: '标题 + 描述',
                 message: '这是标题与描述组合的内联提示，标题加粗、描述辅以说明。',

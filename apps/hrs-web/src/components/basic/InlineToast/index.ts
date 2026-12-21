@@ -4,4 +4,4 @@
  * @author Lensgcx (GaoCangxiong)
  */
 export { InlineToast } from './InlineToast';
-export type { InlineToastProps } from './InlineToast';
+export type { InlineToastProps, InlineToastVariant } from './InlineToast';
