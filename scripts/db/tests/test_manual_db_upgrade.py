@@ -36,7 +36,7 @@ class ManualDatabaseUpgradeTest(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.work = Path(self.temporary.name).resolve()
         self.root = self.work / 'repo'
-        self.sql_file = self.root / SERVICE / 'sql' / f'{SERVICE}.sql'
+        self.sql_file = self.root / 'java' / SERVICE / 'sql' / f'{SERVICE}.sql'
         self.sql_file.parent.mkdir(parents=True)
         self.database = self.work / 'hrs_system.db'
         self.backups = self.work / 'backups'
@@ -386,7 +386,7 @@ INSERT INTO hrs_system_item(name) VALUES ('literal;--text;/*text*/');
         self.assertEqual(len(self.query('SELECT checksum FROM hrs_system_schema_history')[0][0]), 64)
 
     def test_official_organization_upgrade_preserves_links_and_is_applied_once(self):
-        official_sql = (SCRIPT.parents[2] / SERVICE / 'sql' / f'{SERVICE}.sql').read_text(encoding='utf-8')
+        official_sql = (SCRIPT.parents[2] / 'java' / SERVICE / 'sql' / f'{SERVICE}.sql').read_text(encoding='utf-8')
         self.sql_file.write_text(official_sql.split('-- BEGIN ORGANIZATION_20261124')[0], encoding='utf-8')
         self.create()
         self.mutate("INSERT INTO hrs_system_organization(id,dept_name,create_by,update_by) VALUES (7,'总部','fixture','fixture')")

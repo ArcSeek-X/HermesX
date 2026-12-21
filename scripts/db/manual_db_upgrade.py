@@ -34,8 +34,8 @@ r"""手动初始化或升级 Java 服务的 SQLite 数据库（Python 3.9+，只
 1. 服务名采用 hrs-<名称>-service，名称为小写字母/数字及用连字符分隔的单词，
    首字符必须是字母；例如 hrs-system-service、hrs-order-center-service。
    服务名不能包含目录、斜杠、点号或下划线。
-2. 工具只读取 <服务名>/sql/<服务名>.sql，例如：
-       hrs-system-service/sql/hrs-system-service.sql
+2. 工具只读取 java/<服务名>/sql/<服务名>.sql，例如：
+       java/hrs-system-service/sql/hrs-system-service.sql
    不因 sql/ 目录里有多个文件就全部执行。auth/analysis 当前的空占位 SQL 不会被执行。
 3. 文件头必须各出现一次，内容与命令选择的服务完全匹配：
        -- @service hrs-system-service
@@ -373,8 +373,9 @@ def load_bundle(service: str, root: Path = REPO_ROOT) -> Bundle:
     if not match:
         raise UpgradeError("服务名必须为 hrs-<名称>-service，不能包含目录或路径")
     prefix = "hrs_" + match.group(1).replace("-", "_") + "_"
-    path = root / service / "sql" / f"{service}.sql"
-    if not path.is_file() or path.resolve().parent != (root / service / "sql").resolve():
+    sql_dir = root / "java" / service / "sql"
+    path = sql_dir / f"{service}.sql"
+    if not path.is_file() or path.resolve().parent != sql_dir.resolve():
         raise UpgradeError(f"找不到本服务的正式 SQL：{path}")
     text = path.read_text(encoding="utf-8-sig")
     current = None
