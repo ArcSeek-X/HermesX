@@ -62,7 +62,7 @@ flowchart LR
 | `uiText-en/*.ts` + `index.ts` | 英文（en） | 英文译本；分片结构与 zh 一致，key 集合须与 zh 完全相同。 |
 | `uiText.ts` | — | 三语聚合、语言类型与 `formatUiText()` 模板渲染；不含文案。 |
 
-中文分片清单（key 数为 2026-12-20 统计，合计 **1684**；`uiText-en/` 与 `uiText-zh-Hant/` 分片同名、同序、同 key 数）：
+中文分片清单（key 数为 2026-12-21 统计，合计 **1692**；`uiText-en/` 与 `uiText-zh-Hant/` 分片同名、同序、同 key 数）：
 
 | 分片文件 | 承载内容 | key 数 |
 | --- | --- | ---: |
@@ -77,7 +77,7 @@ flowchart LR
 | `auth-zh.ts` | 登录 / 注册 | 18 |
 | `column-zh.ts` | **页面表格列头**，按所属页面分组（第 8 类 key 的物理子集） | 60 |
 | `page-zh.ts` | 其余页面文案，按应用与菜单顺序排列 | 1097 |
-| `login-zh.ts` | 新登录页（`/login2`）专属文案，独立于既有 `auth.login.*` 登录页 | 23 |
+| `login-zh.ts` | 新登录页（`/login2`）专属文案，独立于既有 `auth.login.*` 登录页 | 31 |
 
 功能边界要点：
 
@@ -156,7 +156,7 @@ flowchart LR
 | `stockTrend.*` | 个股趋势 | 32 key |
 | `stockMetricView.*` | 股票度量视图 | 64 key，其中列头在 `column-zh.ts` |
 | `orgManagement.*` | 组织管理 | 60 key，系统管理模式 |
-| `login2.*` | 新登录页（`/login2`） | 23 key，独立分片 `login-zh.ts`；与既有 `auth.login.*` 登录页并存 |
+| `login2.*` | 新登录页（`/login2`） | 31 key，独立分片 `login-zh.ts`；与既有 `auth.login.*` 登录页并存 |
 | `notFound.*` / `routeError.*` | 404 / 路由错误页面正文 | 5 key；路由级元数据见 `exception.*` |
 
 ### <a id="sec3-4"></a>3.4 组件类别（第 5 类）
@@ -304,7 +304,7 @@ flowchart TD
 
 ## <a id="sec7"></a>7. 存量登记表
 
-统计基线：**2026-12-20，主字典共 1684 key / 34 个一级命名空间**（三语同构拆分并迁入列头后）。
+统计基线：**2026-12-21，主字典共 1692 key / 34 个一级命名空间**（三语同构拆分并迁入列头后）。
 
 三语分片计数完全一致，见「主字典目录与数据流」表格。命名空间计数（全部分片合并后）：
 
@@ -325,7 +325,7 @@ flowchart TD
 | `common.` | 32 | 1 | 合规，改动需审核 |
 | `emotion.` / `dashboard.` | 30 / 4 | 8 | **历史遗留：仍在 `nav-zh.ts`，待迁至 `page-zh.ts`** |
 | `chat.` | 25 | 8 | 合规 |
-| `login2.` | 23 | 8 | 合规，独立分片 `login-zh.ts` |
+| `login2.` | 31 | 8 | 合规，独立分片 `login-zh.ts` |
 | `liveNews.` | 21 | 8 | 合规 |
 | `history.` | 19 | 8 | 合规 |
 | `auth.` | 18 | 7 | 合规 |
@@ -380,7 +380,11 @@ flowchart LR
 | V1.12 | `2026-11-25` | ① 简体中文主字典由单文件 `uiText-zh.ts` 拆为 `uiText-zh/` 目录：11 个分片 + `index.ts` 聚合出口，`UiTextKey` 改由合并结果推导，旧单文件删除；② 新增 `column-zh.ts` 收纳页面表格列头，按所属页面分组，组件内部列头仍留 `component-zh.ts`；③ `page-zh.ts` 页面块改为按 `MENU_MANIFEST` 应用与菜单顺序排列，替代原字母序；④ 三语 key 集合对齐仍由类型强制，取消 zh 与另两语「物理同序」要求；⑤ 更新基线为 1417 key / 31 命名空间，修正业务字典语言说明（featureText 已三语齐全）；⑥ 全文改用表格 + Mermaid 流程图表达归属判定、数据流、排序与验证流程 |
 | V1.13 | `2026-11-25` | ① 繁体与英文主字典参照 zh 拆分为 `uiText-zh-Hant/` 与 `uiText-en/`，各 11 个同名分片 + `index.ts` 聚合出口，旧单文件删除；② 三语分片结构、分片内 key 顺序与 key 集合逐一对齐（各语种 1417 key）；③ 更新 `uiText.ts` / `UiLanguageContext.tsx` 路径注释与本规范对应说明，分片同构改为规范强制项 |
 | V1.14 | `2026-12-20` | ① 新增第 12 个分片 `login-*.ts`（三语同名同序），承载新登录页（`/login2`）的 `login2.*` 命名空间 23 key，与既有 `auth.login.*` 并存；② 新增「单页面独立分片」边界说明：物理分片不改变第 8 类页面前缀契约，展开顺序登记于 §4.1；③ 登记表与分片清单计数按当前字典实际值刷新为 1684 key / 34 命名空间，补登 `userManagement.` / `dictManagement.` |
+| V1.15 | `2026-12-21` | 新登录页（`/login2`）主题按钮改为复用全站 `ThemeToggle`（浅色 / 深色 / 跟随系统三态循环）并新增右侧语言切换按钮，移除 `login2.*` 下不再使用的 3 个 `switchTo*` key（三语同步）；主字典计数刷新为 1682 key |
 
+| V1.16 | `2026-12-21` | 新登录页（`/login2`）新增账号密码登录方式，`login2.credentials.*` 新增 5 个 key（账号 / 密码 / 分隔文案 / 提交 / 返回，三语同步）；主字典计数刷新为 1687 key |
+| V1.17 | `2026-12-21` | 新登录页（`/login2`）账号密码登录新增错误提示，`login2.error.*` 新增 4 个 key（账号必填 / 密码必填 / 密码错误 / 未知异常，三语同步）；主字典计数刷新为 1691 key |
+| V1.18 | `2026-12-21` | 新登录页（`/login2`）错误提示卡片新增标题文案 `login2.error.title`（验证未通过，三语同步），主字典计数刷新为 1692 key |
 > ⚠️ 遗留项：① `nav-zh.ts` 中仍有历史遗留的 `emotion.*` / `dashboard.*` 页面文案待迁；② `stockBar.*` 存量待迁至 `component.stockBar.*`；③ 未使用 key 检测脚本仍待接入 web-gate；④ 三语分片已同构，但尚无自动校验「同名分片 key 列表一致」的脚本，目前靠人工 diff 与 PR review。
 
 ## <a id="sec10"></a>10. 注释要求
