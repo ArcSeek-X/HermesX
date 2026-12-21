@@ -78,6 +78,9 @@ htmlcov/
 
 local/
 
+# 股票索引远程缓存（运行时从远端拉取后生成，不入库）
+/python/analysis-service/src/data/cache/
+
 run.sh
 
 verify_*.py
