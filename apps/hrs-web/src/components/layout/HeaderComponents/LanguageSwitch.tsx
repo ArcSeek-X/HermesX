@@ -7,10 +7,18 @@
  *
  * @author Lensgcx (GaoCangxiong)
  */
+import type { ButtonHTMLAttributes } from 'react';
 import { useUiLanguage } from '../../../contexts/UiLanguageContext';
 import type { UiLanguage } from '../../../i18n/uiText';
+import { cn } from '../../../utils/cn';
 
-export const LanguageSwitch = () => {
+/** 语言切换按钮属性。 */
+interface LanguageSwitchProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'onClick' | 'aria-label' | 'title'> {
+  /** 追加到语言标识的类名。 */
+  iconClassName?: string;
+}
+
+export const LanguageSwitch = ({ className, iconClassName, ...buttonProps }: LanguageSwitchProps) => {
   const { t, language, setLanguage } = useUiLanguage();
   // 三语循环切换：简体中文 -> 繁體中文 -> English -> 简体中文
   const nextLanguage: UiLanguage = language === 'zh' ? 'zh-Hant' : language === 'zh-Hant' ? 'en' : 'zh';
@@ -18,15 +26,19 @@ export const LanguageSwitch = () => {
 
   return (
     <button
+      {...buttonProps}
+      className={cn(
+        'inline-flex h-9 w-9 select-none items-center justify-center rounded-[10px] border border-border/70 bg-card/80 text-secondary-text shadow-soft-card transition-colors hover:bg-hover hover:text-foreground',
+        className,
+      )}
       type="button"
-      onClick={() => setLanguage(nextLanguage)}
-      aria-label={t('layout.header.language')}
       title={t('layout.header.language')}
-      className="inline-flex h-9 w-9 select-none items-center justify-center rounded-[10px] border border-border/70 bg-card/80 text-secondary-text shadow-soft-card transition-colors hover:bg-hover hover:text-foreground"
+      aria-label={t('layout.header.language')}
+      onClick={() => setLanguage(nextLanguage)}
     >
       <span
         aria-hidden
-        className="text-[12px] font-semibold leading-none tracking-tight"
+        className={cn('text-[12px] font-semibold leading-none tracking-tight', iconClassName)}
       >
         {shortLabel}
       </span>

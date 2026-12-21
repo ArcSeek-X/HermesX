@@ -1,10 +1,16 @@
 /**
- * @file useLoginStory.ts
- * @description 登录页四幕点阵动画与打字文案，共享浅色和深色画布的时间轴。
+ * @file useLoginPreview.ts
+ * @description 登录页预览区四幕点阵动画与打字文案 Hook。负责：
+ * 1. 维护「K 线 → 成交量 → AI 问答 → Hermes 点阵像」四幕循环时间轴，按帧计算当前幕、幕内进度与图形显现/退场比例；
+ * 2. 定义各幕点阵图形遮罩（K 线、成交量柱、上下对话气泡与 AI 字样、Hermes 像），并按预览区尺寸与文案容器高度自适应计算点阵中心与缩放比例；
+ * 3. 渲染浅色与深色两层画布并共享同一时间轴与几何缓存，深色画布复用浅色画布像素生成同步遮罩；
+ * 4. 按字符显示宽度折算中英文打字速度，输出标题、描述、AI 回复标识与是否正在打字；
+ * 5. 响应容器尺寸变化、语言切换与系统「减少动态效果」偏好，卸载时清理监听与动画帧。
+ * 对外仅导出 useLoginPreview()，返回两个画布引用、文案容器测量引用及故事文案订阅存储。
  * @author Lensgcx (GaoCangxiong)
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUiLanguage } from '@/contexts/UiLanguageContext';
 
 /** 示例日成交量，单位为百万股。 */
@@ -157,16 +163,24 @@ interface ChatPaths {
   monogram: Path2D;
 }
 
+/** 对话气泡相对于原始点阵坐标的整体缩放比例。 */
+const CHAT_SCALE = 0.85;
+/** 上下两个对话气泡各自向外拉开的垂直间距（点阵行）。 */
+const CHAT_GAP = 2.4;
+
 /** 返回点阵所属的对话区域：0 无、1 提问、2 回答、3~5 等待提示点。 */
 function chatAt(ctx: CanvasRenderingContext2D, paths: ChatPaths, x: number, y: number): number {
-  if (ctx.isPointInPath(paths.question, x, y)) {
+  const chatX = x / CHAT_SCALE;
+  const questionY = y / CHAT_SCALE + CHAT_GAP / CHAT_SCALE;
+  if (ctx.isPointInPath(paths.question, chatX, questionY)) {
     for (let index = 0; index < 3; index++) {
-      if ((x - index * 8) ** 2 + (y + 14) ** 2 < 5.5) return 3 + index;
+      if ((chatX - index * 8) ** 2 + (questionY + 14) ** 2 < 5.5) return 3 + index;
     }
     return 1;
   }
 
-  if (ctx.isPointInPath(paths.reply, x, y) && !ctx.isPointInPath(paths.monogram, x, y, 'evenodd')) return 2;
+  const replyY = y / CHAT_SCALE - CHAT_GAP / CHAT_SCALE;
+  if (ctx.isPointInPath(paths.reply, chatX, replyY) && !ctx.isPointInPath(paths.monogram, chatX, replyY, 'evenodd')) return 2;
   return 0;
 }
 
@@ -211,11 +225,12 @@ function fitField(
 
   const mobile = window.innerWidth <= 740;
   const headingBottom = story.offsetTop + story.offsetHeight;
-  const top = Math.max(height * 0.415, headingBottom + (mobile ? 10 : 22));
-  const bottom = height * (mobile ? 0.965 : 0.96);
+  // 移动端文字块已预留描述两行高度，点阵直接从文字下方起排并尽量用满底部空间。
+  const top = mobile ? headingBottom + 8 : Math.max(height * 0.415, headingBottom + 22);
+  const bottom = height * (mobile ? 0.985 : 0.96);
   const center = (top + bottom) / 2;
-  // 保留半列、整行的点阵锚点，使细影线和留白区域不随尺寸产生偏移。
-  const scale = Math.max(2.1, Math.min(width / 83, (bottom - top) / 49));
+  // 移动端描述至少占两行且可能继续换行，纵向空间不足时允许点阵继续缩小，避免压到文字。
+  const scale = Math.max(mobile ? 1.2 : 2.1, Math.min(width / 83, (bottom - top) / 49));
   const pixel = Math.min(2, window.devicePixelRatio);
 
   for (const canvas of [lightField, darkField]) {
@@ -335,15 +350,23 @@ function drawField(
 }
 
 /** 供两个主题共用的文案状态。 */
-interface StoryText {
+export interface LoginPreviewText {
   /** 当前标题已显示的字符。 */
-  headline: string;
+  titleLine: string;
   /** 当前副标题已显示的字符。 */
-  tagline: string;
+  descriptionLine: string;
   /** AI 回答标识是否已经出现。 */
   showAnswer: boolean;
   /** 标题是否处于打字或退字阶段。 */
   isTyping: boolean;
+}
+
+/** 登录页预览文案的外部订阅存储，供两个主题画面的文案组件按需订阅。 */
+export interface LoginPreviewStoryStore {
+  /** 订阅文案状态变化，返回取消订阅函数。 */
+  subscribe: (listener: () => void) => () => void;
+  /** 读取当前文案状态快照。 */
+  getSnapshot: () => LoginPreviewText;
 }
 
 /**
@@ -367,9 +390,9 @@ function getStoryFrame(time: number, reduced: boolean, scenes: StoryScene[]) {
   const erasing = Math.ceil((duration - age) / ERASE_RATE) - 1;
   const count = clamp(Math.min(typed, erasing), 0, title.length);
   const start = index === 2 ? ANSWER_DELAY : 0.09;
-  const text: StoryText = {
-    headline: reduced ? title : title.slice(0, count),
-    tagline: reduced ? caption : caption.slice(0, revealedCount(caption, age - start - CAPTION_TYPE_RATE, CAPTION_TYPE_RATE)),
+  const text: LoginPreviewText = {
+    titleLine: reduced ? title : title.slice(0, count),
+    descriptionLine: reduced ? caption : caption.slice(0, revealedCount(caption, age - start - CAPTION_TYPE_RATE, CAPTION_TYPE_RATE)),
     showAnswer: index === 2 && age >= start,
     isTyping: !reduced && count < title.length,
   };
@@ -381,7 +404,7 @@ function getStoryFrame(time: number, reduced: boolean, scenes: StoryScene[]) {
  * 登录页故事动画。将返回的引用绑定到浅色画布、深色画布与浅色文案容器，两个主题共享文案状态。
  * @returns 两个画布引用、布局测量引用及当前打字动画文案。
  */
-export function useLoginStory() {
+export function useLoginPreview() {
   /** 界面语言翻译函数，用于产出四幕动画文案。 */
   const { t } = useUiLanguage();
   /** 当前语言下的四幕文案，语言切换时重新生成。 */
@@ -410,13 +433,24 @@ export function useLoginStory() {
 
   const lightFieldRef = useRef<HTMLCanvasElement>(null);
   const darkFieldRef = useRef<HTMLCanvasElement>(null);
-  const storyRef = useRef<HTMLDivElement>(null);
-  const [text, setText] = useState<StoryText>(() => getStoryFrame(0, false, scenes).text);
+  const textAreaRef = useRef<HTMLDivElement>(null);
+  const [initialText] = useState<LoginPreviewText>(() => getStoryFrame(0, false, scenes).text);
+  const snapshotRef = useRef<LoginPreviewText>(initialText);
+  const listenersRef = useRef(new Set<() => void>());
+
+  const subscribe = useCallback((listener: () => void) => {
+    listenersRef.current.add(listener);
+    return () => {
+      listenersRef.current.delete(listener);
+    };
+  }, []);
+  const getSnapshot = useCallback(() => snapshotRef.current, []);
+  const story = useMemo<LoginPreviewStoryStore>(() => ({ subscribe, getSnapshot }), [subscribe, getSnapshot]);
 
   useEffect(() => {
     const lightField = lightFieldRef.current;
     const darkField = darkFieldRef.current;
-    const story = storyRef.current;
+    const story = textAreaRef.current;
     if (!lightField || !darkField || !story) return;
 
     const ctx = lightField.getContext('2d');
@@ -434,7 +468,7 @@ export function useLoginStory() {
     let frameId: number | null = null;
     let startTime: number | undefined;
     let lastField = -Infinity;
-    let lastText: StoryText | undefined;
+    let lastText: LoginPreviewText | undefined;
     let needsFit = true;
     let geometry: FieldGeometry | null = null;
 
@@ -451,13 +485,14 @@ export function useLoginStory() {
 
       if (
         !lastText ||
-        lastText.headline !== nextText.headline ||
-        lastText.tagline !== nextText.tagline ||
+        lastText.titleLine !== nextText.titleLine ||
+        lastText.descriptionLine !== nextText.descriptionLine ||
         lastText.showAnswer !== nextText.showAnswer ||
         lastText.isTyping !== nextText.isTyping
       ) {
         lastText = nextText;
-        setText(nextText);
+        snapshotRef.current = nextText;
+        for (const listener of listenersRef.current) listener();
       }
 
       if (needsFit) {
@@ -504,5 +539,5 @@ export function useLoginStory() {
     // 场景文案随语言切换而变化，需重建动画时钟以重新播放对应语言的文字。
   }, [scenes]);
 
-  return { lightFieldRef, darkFieldRef, storyRef, ...text };
+  return { lightFieldRef, darkFieldRef, textAreaRef, story };
 }

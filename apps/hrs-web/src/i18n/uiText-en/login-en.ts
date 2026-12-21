@@ -16,15 +16,23 @@ export const loginEn = {
   'login2.banner.scene3.description': 'Overall assessment, market snapshot, technicals and flows, risks, actions', // 【页面】新登录页-动画第三幕描述
   'login2.banner.scene4.title': 'The Hermes narrative', // 【页面】新登录页-动画第四幕标题
   'login2.banner.scene4.description': 'Never predict direction, only explain the signs; wait at the boundary, exit with the flow', // 【页面】新登录页-动画第四幕描述
-  'login2.footer.copyright': '© {year} HermesX', // 【页面】新登录页-页脚版权信息
+  'login2.credentials.account': 'Account', // 【页面】New login page - account field placeholder and label
+  'login2.credentials.back': 'Back to other sign-in options', // 【页面】New login page - back to other sign-in options button
+  'login2.credentials.divider': 'or sign in with an account', // 【页面】New login page - account password divider
+  'login2.credentials.password': 'Password', // 【页面】New login page - password field placeholder and label
+  'login2.credentials.submit': 'Sign in', // 【页面】New login page - account password submit button
+  'login2.error.accountRequired': 'Enter your account', // 【页面】New login page - account required error
+  'login2.error.invalidCredentials': 'Incorrect password. Please try again.', // 【页面】New login page - invalid credentials error
+  'login2.error.passwordRequired': 'Enter your password', // 【页面】New login page - password required error
+  'login2.error.title': 'Verification failed', // 【页面】New login page - sign-in error title
+  'login2.error.unknown': 'Sign-in failed. Please try again later.', // 【页面】New login page - unknown sign-in error
+  'login2.footer.copyright': '©2026~present Cangxiong Gao - ArcSeek-X. All rights reserved.', // 【页面】新登录页-页脚版权信息
   'login2.pageTitle': 'HermesX · Sign in', // 【页面】新登录页-浏览器标题
   'login2.preview.aiBadge': 'AI', // 【页面】新登录页-AI 回答标识
   'login2.preview.ariaLabel': 'Stock analysis preview with example data', // 【页面】新登录页-行情示意图无障碍标签
   'login2.theme.coverageValue': '{dark}% dark, {light}% light', // 【页面】新登录页-主题滑块数值提示
   'login2.theme.sliderLabel': 'Dark theme coverage', // 【页面】新登录页-主题滑块无障碍标签
-  'login2.theme.switchToDark': 'Switch to dark theme', // 【页面】新登录页-切换深色主题按钮提示
-  'login2.theme.switchToLight': 'Switch to light theme', // 【页面】新登录页-切换浅色主题按钮提示
-  'login2.welcome.brand': 'HermesX', // 【页面】新登录页-欢迎标题品牌名
+  'login2.welcome.brand': 'Hermes', // 【页面】新登录页-欢迎标题品牌名
   'login2.welcome.description': 'Sign in to continue', // 【页面】新登录页-登录说明
   'login2.welcome.title': 'Welcome to', // 【页面】新登录页-欢迎标题前半
 } as const;

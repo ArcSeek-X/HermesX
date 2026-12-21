@@ -9,14 +9,18 @@
  *
  * 参考 LanguageSwitch 的「单一图标按钮 + 循环切换」形态，但将三语循环改为三主题循环。
  *
+ * 默认直接写入主题 Store；调用方可通过 onThemeToggle 接管切换逻辑（如需要自定义过渡动画）。
+ *
  * @author Lensgcx (GaoCangxiong)
  * @date 2026-09-16
  */
+import type { ButtonHTMLAttributes } from 'react';
 import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
 import { useThemeStore } from '../../stores/themeStore';
 import type { ThemeMode } from '../../types/theme';
 import type { UiTextKey } from '../../i18n/uiText';
+import { cn } from '../../utils/cn';
 
 /** 主题循环选项：数组顺序即切换顺序（浅色 → 深色 → 跟随系统 → 浅色） */
 const THEME_OPTIONS: Array<{ value: ThemeMode; labelKey: UiTextKey; icon: LucideIcon }> = [
@@ -25,7 +29,17 @@ const THEME_OPTIONS: Array<{ value: ThemeMode; labelKey: UiTextKey; icon: Lucide
   { value: 'system', labelKey: 'theme.themeMode.system', icon: Monitor },
 ];
 
-export const ThemeToggle = () => {
+/** 主题切换按钮属性。 */
+interface ThemeToggleProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'onClick' | 'aria-label' | 'title'> {
+  /** 追加到按钮的类名，用于按场景覆盖默认外观。 */
+  className?: string;
+  /** 追加到图标的类名。 */
+  iconClassName?: string;
+  /** 自定义点击回调，接收循环后的下一模式；提供后由调用方负责写入主题 Store。 */
+  onThemeToggle?: (mode: ThemeMode) => void;
+}
+
+export const ThemeToggle = ({ className, iconClassName, onThemeToggle, ...buttonProps }: ThemeToggleProps) => {
   const { t } = useUiLanguage();
   // themeMode 是唯一真值（来自 store）；未设置时回退为 system
   const { themeMode, setThemeMode } = useThemeStore();
@@ -36,15 +50,28 @@ export const ThemeToggle = () => {
   const active = THEME_OPTIONS[activeIndex === -1 ? 0 : activeIndex];
   const next = THEME_OPTIONS[(activeIndex + 1) % THEME_OPTIONS.length];
 
+  /** 切换主题模式；提供 onThemeToggle 时交由调用方处理。 */
+  function handleClick() {
+    if (onThemeToggle) {
+      onThemeToggle(next.value);
+      return;
+    }
+    setThemeMode(next.value);
+  }
+
   return (
     <button
+      {...buttonProps}
+      className={cn(
+        'inline-flex h-9 w-9 select-none items-center justify-center rounded-[10px] border border-border/70 bg-card/80 text-secondary-text shadow-soft-card transition-colors hover:bg-hover hover:text-foreground',
+        className,
+      )}
       type="button"
-      onClick={() => setThemeMode(next.value)}
-      aria-label={t(active.labelKey)}
       title={t(active.labelKey)}
-      className="inline-flex h-9 w-9 select-none items-center justify-center rounded-[10px] border border-border/70 bg-card/80 text-secondary-text shadow-soft-card transition-colors hover:bg-hover hover:text-foreground"
+      aria-label={t(active.labelKey)}
+      onClick={handleClick}
     >
-      <active.icon className="h-[18px] w-[18px]" aria-hidden />
+      <active.icon className={cn('h-[18px] w-[18px]', iconClassName)} aria-hidden />
     </button>
   );
 };

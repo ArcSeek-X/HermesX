@@ -16,15 +16,23 @@ export const loginZhHant = {
   'login2.banner.scene3.description': '綜合評估、行情快照、技術資金面、風險披露、操作建議', // 【页面】新登录页-動畫第三幕描述
   'login2.banner.scene4.title': '赫爾墨斯敘事', // 【页面】新登录页-動畫第四幕標題
   'login2.banner.scene4.description': '不預判方向，只解釋跡象；在邊界處等待，在流動中退場', // 【页面】新登录页-動畫第四幕描述
-  'login2.footer.copyright': '© {year} HermesX', // 【页面】新登录页-頁尾版權資訊
+  'login2.credentials.account': '帳號', // 【页面】新登入頁-帳號輸入框佔位與無障礙標籤
+  'login2.credentials.back': '返回其他登入方式', // 【页面】新登入頁-返回其他登入方式按鈕
+  'login2.credentials.divider': '或使用帳號密碼登入', // 【页面】新登入頁-帳號密碼登入分隔文案
+  'login2.credentials.password': '密碼', // 【页面】新登入頁-密碼輸入框佔位與無障礙標籤
+  'login2.credentials.submit': '登入', // 【页面】新登入頁-帳號密碼登入提交按鈕
+  'login2.error.accountRequired': '請輸入帳號', // 【页面】新登录页-帳號為空錯誤提示
+  'login2.error.invalidCredentials': '密碼錯誤，請重新輸入', // 【页面】新登录页-帳號或密碼錯誤提示
+  'login2.error.passwordRequired': '請輸入密碼', // 【页面】新登录页-密碼為空錯誤提示
+  'login2.error.title': '驗證未通過', // 【页面】新登录页-登入錯誤提示標題
+  'login2.error.unknown': '登入失敗，請稍後重試', // 【页面】新登录页-未知異常錯誤提示
+  'login2.footer.copyright': '©2026~現在 Cangxiong Gao - ArcSeek-X 版權所有', // 【页面】新登录页-頁尾版權資訊
   'login2.pageTitle': 'HermesX · 登入', // 【页面】新登录页-瀏覽器標題
   'login2.preview.aiBadge': 'AI', // 【页面】新登录页-AI 回答標識
   'login2.preview.ariaLabel': '行情分析示意圖（範例資料）', // 【页面】新登录页-行情示意圖無障礙標籤
   'login2.theme.coverageValue': '深色 {dark}%，淺色 {light}%', // 【页面】新登录页-主題滑塊數值提示
   'login2.theme.sliderLabel': '深色主題佔比', // 【页面】新登录页-主題滑塊無障礙標籤
-  'login2.theme.switchToDark': '切換到深色主題', // 【页面】新登录页-切換深色主題按鈕提示
-  'login2.theme.switchToLight': '切換到淺色主題', // 【页面】新登录页-切換淺色主題按鈕提示
-  'login2.welcome.brand': 'HermesX', // 【页面】新登录页-歡迎標題品牌名
+  'login2.welcome.brand': 'Hermes', // 【页面】新登录页-歡迎標題品牌名
   'login2.welcome.description': '登入以繼續', // 【页面】新登录页-登入說明
   'login2.welcome.title': '歡迎使用', // 【页面】新登录页-歡迎標題前半
 } as const;
