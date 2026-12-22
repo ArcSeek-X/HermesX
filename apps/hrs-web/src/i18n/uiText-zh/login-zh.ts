@@ -31,6 +31,7 @@ export const loginZh = {
   'login2.error.accountRequired': '请输入账号', // 【页面】新登录页-账号为空错误提示
   'login2.error.invalidCredentials': '密码错误，请重新输入', // 【页面】新登录页-账号或密码错误提示
   'login2.error.passwordRequired': '请输入密码', // 【页面】新登录页-密码为空错误提示
+  'login2.error.rateLimited': '尝试次数过多，请稍后再试', // 【页面】新登录页-登录尝试过于频繁错误提示
   'login2.error.unknown': '登录失败，请稍后重试', // 【页面】新登录页-未知异常错误提示
 
 

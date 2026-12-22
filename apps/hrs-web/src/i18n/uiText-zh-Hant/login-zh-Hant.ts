@@ -24,6 +24,7 @@ export const loginZhHant = {
   'login2.error.accountRequired': '請輸入帳號', // 【页面】新登录页-帳號為空錯誤提示
   'login2.error.invalidCredentials': '密碼錯誤，請重新輸入', // 【页面】新登录页-帳號或密碼錯誤提示
   'login2.error.passwordRequired': '請輸入密碼', // 【页面】新登录页-密碼為空錯誤提示
+  'login2.error.rateLimited': '嘗試次數過多，請稍後再試', // 【页面】新登录页-登入嘗試過於頻繁錯誤提示
   'login2.error.title': '驗證未通過', // 【页面】新登录页-登入錯誤提示標題
   'login2.error.unknown': '登入失敗，請稍後重試', // 【页面】新登录页-未知異常錯誤提示
   'login2.footer.copyright': '©2026~現在 Cangxiong Gao - ArcSeek-X 版權所有', // 【页面】新登录页-頁尾版權資訊

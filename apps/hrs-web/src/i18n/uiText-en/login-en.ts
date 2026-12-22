@@ -24,6 +24,7 @@ export const loginEn = {
   'login2.error.accountRequired': 'Enter your account', // 【页面】New login page - account required error
   'login2.error.invalidCredentials': 'Incorrect password. Please try again.', // 【页面】New login page - invalid credentials error
   'login2.error.passwordRequired': 'Enter your password', // 【页面】New login page - password required error
+  'login2.error.rateLimited': 'Too many attempts. Please try again later.', // 【页面】New login page - rate limited error
   'login2.error.title': 'Verification failed', // 【页面】New login page - sign-in error title
   'login2.error.unknown': 'Sign-in failed. Please try again later.', // 【页面】New login page - unknown sign-in error
   'login2.footer.copyright': '©2026~present Cangxiong Gao - ArcSeek-X. All rights reserved.', // 【页面】新登录页-页脚版权信息

@@ -1,9 +1,13 @@
 /**
  * @file useLogin.ts
- * @description 新登录页的登录逻辑 Hook：集中管理登录方式、账号密码、密码可见性，以及第三方登录与账号密码提交的交互处理和日志输出。
+ * @description 新登录页的登录逻辑 Hook：集中管理登录方式、账号密码、密码可见性与提交状态，接入真实认证、登录成功后的菜单与路由初始化以及跳转。
  * @author Lensgcx (GaoCangxiong)
  */
 import { useCallback, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuthStore } from '@/stores/AuthStore';
+import { loadMenuData } from '@/router/loadMenuData';
+import { registerAsyncRoutes } from '@/router/routeRegistration';
 import type { LoginErrorCode, LoginMethod, LoginPanelState, SocialProvider } from '../components/LoginPanel';
 
 /**
@@ -21,6 +25,19 @@ export function useLogin(): LoginPanelState {
   const [passwordVisible, setPasswordVisible] = useState(false);
   /** 当前登录错误码，null 表示无错误。 */
   const [error, setError] = useState<LoginErrorCode | null>(null);
+  /** 是否正在提交登录请求。 */
+  const [isSubmitting, setSubmitting] = useState(false);
+  /** 登录方法，由认证 Store 统一维护登录态。 */
+  const login = useAuthStore((state) => state.login);
+  /** 路由导航函数。 */
+  const navigate = useNavigate();
+  /** URL 查询参数，用于提取登录成功后的重定向地址。 */
+  const [searchParams] = useSearchParams();
+  /** 原始重定向地址，从查询参数 redirect 中获取。 */
+  const rawRedirect = searchParams.get('redirect') ?? '';
+  /** 安全校验后的重定向地址：仅允许相对路径，缺省跳转首页。 */
+  const redirect =
+    rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/home';
 
   /** 切换登录方式，同时清除上一次错误提示。 */
   const handleMethodChange = useCallback((nextMethod: LoginMethod) => {
@@ -51,8 +68,9 @@ export function useLogin(): LoginPanelState {
     console.log('[login2] social login click', { provider, clickedAt: new Date().toISOString() });
   }, []);
 
-  /** 账号密码提交处理：校验必填项、打印输入内容并模拟认证失败提示，后续接入真实认证服务。 */
-  const handleSubmit = useCallback(() => {
+  /** 账号密码提交处理：校验必填项，调用认证接口，成功后加载菜单、注册路由并跳转目标页。 */
+  const handleSubmit = useCallback(async () => {
+    if (isSubmitting) return;
     if (!account.trim()) {
       setError('accountRequired');
       return;
@@ -61,13 +79,30 @@ export function useLogin(): LoginPanelState {
       setError('passwordRequired');
       return;
     }
+    setError(null);
+    setSubmitting(true);
     try {
-      console.log('[login2] credentials submit', { account, password });
-      setError('invalidCredentials');
+      const result = await login(password);
+      if (!result.success) {
+        const status = result.error?.status;
+        if (status === 429) {
+          setError('rateLimited');
+        } else if (status === 401) {
+          setError('invalidCredentials');
+        } else {
+          setError('unknown');
+        }
+        return;
+      }
+      await loadMenuData();
+      registerAsyncRoutes();
+      navigate(redirect, { replace: true });
     } catch {
       setError('unknown');
+    } finally {
+      setSubmitting(false);
     }
-  }, [account, password]);
+  }, [account, password, isSubmitting, login, redirect, navigate]);
 
   return {
     method,
@@ -75,6 +110,7 @@ export function useLogin(): LoginPanelState {
     password,
     passwordVisible,
     error,
+    isSubmitting,
     onMethodChange: handleMethodChange,
     onAccountChange: handleAccountChange,
     onPasswordChange: handlePasswordChange,

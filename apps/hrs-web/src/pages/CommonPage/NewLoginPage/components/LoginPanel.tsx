@@ -19,13 +19,14 @@ export type SocialProvider = 'google' | 'apple';
 export type LoginMethod = 'social' | 'credentials';
 
 /** 登录错误码，由登录逻辑层给出，界面按当前语言展示对应提示。 */
-export type LoginErrorCode = 'accountRequired' | 'passwordRequired' | 'invalidCredentials' | 'unknown';
+export type LoginErrorCode = 'accountRequired' | 'passwordRequired' | 'invalidCredentials' | 'rateLimited' | 'unknown';
 
 /** 登录错误码与 i18n 文案 key 的对应关系。 */
 const LOGIN_ERROR_TEXT = {
   accountRequired: 'login2.error.accountRequired',
   passwordRequired: 'login2.error.passwordRequired',
   invalidCredentials: 'login2.error.invalidCredentials',
+  rateLimited: 'login2.error.rateLimited',
   unknown: 'login2.error.unknown',
 } as const;
 
@@ -41,6 +42,8 @@ export interface LoginPanelState {
   passwordVisible: boolean;
   /** 当前登录错误，null 表示无错误。 */
   error: LoginErrorCode | null;
+  /** 是否正在提交登录请求。 */
+  isSubmitting: boolean;
   /** 切换登录方式。 */
   onMethodChange: (method: LoginMethod) => void;
   /** 账号输入变化回调。 */
@@ -105,7 +108,7 @@ function SubTitle({ children, divider = false }: { children: ReactNode; divider?
  * @returns 居中的登录操作区内容。
  */
 export function LoginPanel({
-  theme, method, account, password, passwordVisible, error,
+  theme, method, account, password, passwordVisible, error, isSubmitting,
   onMethodChange, onAccountChange, onPasswordChange, onPasswordVisibleChange,
   onSocialLogin, onSubmit, onErrorDismiss,
 }: LoginPanelProps) {
@@ -179,6 +182,7 @@ export function LoginPanel({
                 className={cn(actionClass, 'mb-[calc(var(--login-unit)*0.8)]', primaryClass)}
                 size="md"
                 variant="outline"
+                isDisabled={isSubmitting}
                 onClick={() => onSocialLogin('google')}
               >
                 <GoogleIcon />
@@ -188,6 +192,7 @@ export function LoginPanel({
                 className={cn(actionClass, secondaryClass)}
                 size="md"
                 variant="outline"
+                isDisabled={isSubmitting}
                 onClick={() => onSocialLogin('apple')}
               >
                 <AppleIcon />
@@ -200,6 +205,7 @@ export function LoginPanel({
                 className={cn(actionClass, secondaryClass)}
                 size="md"
                 variant="outline"
+                isDisabled={isSubmitting}
                 onClick={() => onMethodChange('credentials')}
               >
                 {t('login2.action.showOtherOptions')}
@@ -231,6 +237,7 @@ export function LoginPanel({
                   size="lg"
                   autoComplete="username"
                   clearable={false}
+                  disabled={isSubmitting}
                   aria-label={t('login2.credentials.account')}
                   aria-describedby={error ? 'login-credentials-error' : undefined}
                   onChange={(event) => onAccountChange(event.target.value)}
@@ -246,6 +253,7 @@ export function LoginPanel({
                     size="lg"
                     autoComplete="current-password"
                     clearable={false}
+                    disabled={isSubmitting}
                     aria-label={t('login2.credentials.password')}
                     aria-describedby={error ? 'login-credentials-error' : undefined}
                     onChange={(event) => onPasswordChange(event.target.value)}
@@ -253,6 +261,7 @@ export function LoginPanel({
                   <button
                     className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[6px] text-[var(--login-muted)] transition-colors hover:text-current"
                     type="button"
+                    disabled={isSubmitting}
                     aria-label={passwordVisible ? t('common.hideContent') : t('common.showContent')}
                     onClick={() => onPasswordVisibleChange(!passwordVisible)}
                   >
@@ -286,6 +295,8 @@ export function LoginPanel({
                   size="lg"
                   type="submit"
                   variant="outline"
+                  isLoading={isSubmitting}
+                  loadingText={t('auth.login.loginSubmitting')}
                 >
                   {t('login2.credentials.submit')}
                   <ChevronRight className="size-4" strokeWidth={2} aria-hidden="true" />
@@ -297,6 +308,7 @@ export function LoginPanel({
                 className="mt-[calc(var(--login-unit)*0.75)] h-[calc(var(--login-unit)*1.5)] gap-0 rounded-[6px] border-none bg-transparent px-2 py-0 !text-[calc(var(--login-unit)*0.8125)] leading-none font-normal text-[var(--login-muted)] shadow-none hover:bg-transparent hover:text-current"
                 size="xs"
                 variant="ghost"
+                isDisabled={isSubmitting}
                 onClick={() => onMethodChange('social')}
               >
                 {t('login2.credentials.back')}

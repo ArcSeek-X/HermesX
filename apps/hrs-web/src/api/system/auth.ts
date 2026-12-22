@@ -60,7 +60,7 @@ export const authApi = {
 
   /** 登录：校验密码并建立会话 */
   async login(password: string): Promise<void> {
-    await apiClient.post('/api/v1/auth/login', { password });
+    await apiClient.post('/api/v1/auth/login', { password }, { handleErrorLocally: true });
   },
 
   /** 修改密码（需提供当前密码 + 两次新密码确认） */
