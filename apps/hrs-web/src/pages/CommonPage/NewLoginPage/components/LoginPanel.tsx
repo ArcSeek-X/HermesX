@@ -69,7 +69,7 @@ interface LoginPanelProps extends LoginPanelState {
 /** Google 品牌图标，沿用登录页设计稿的单色路径。 */
 function GoogleIcon() {
   return (
-    <svg className="size-5 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="size-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.45c-.28 1.47-1.12 2.72-2.39 3.57a7.32 7.32 0 0 1-4.06 1.14 7.2 7.2 0 1 1 4.91-12.46l3.47-3.46A11.93 11.93 0 0 0 12 0a12 12 0 1 0 0 24c6.91 0 11.49-4.77 11.49-11.73Z" />
     </svg>
   );
@@ -78,7 +78,7 @@ function GoogleIcon() {
 /** Apple 品牌图标，沿用登录页设计稿的单色路径。 */
 function AppleIcon() {
   return (
-    <svg className="size-5 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="size-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M17.04 0c.18 1.43-.46 2.88-1.27 3.86-.86 1.03-2.26 1.82-3.6 1.71-.18-1.38.5-2.83 1.28-3.71C14.31.85 15.8.09 17.04 0ZM21.9 17.55c-.48 1.45-.99 2.33-1.81 3.59-1.15 1.75-2.3 2.84-3.72 2.86-1.39.02-1.85-.88-3.92-.88s-2.6.85-3.91.9c-1.42.06-2.65-1.25-3.8-3C1.52 16.13 1.19 10.4 3.18 7.91a5.66 5.66 0 0 1 4.55-2.4c1.68 0 2.74.97 4.14.97 1.36 0 2.2-.97 4.13-.97 1.52 0 3.39.82 4.56 2.29-4.01 2.25-3.35 8.08 1.34 9.75Z" />
     </svg>
   );
