@@ -24,4 +24,8 @@ export const authZh = {
   'auth.login.usernameRequired': '请输入账号', // 账号必填校验提示
   'auth.login.validationFailed': '验证未通过', // 验证失败提示
 
+
+
+
+
 } as const;
