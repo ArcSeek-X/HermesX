@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [改进] 三语登录文案合并至 `auth-*.ts`，新版 `/login` 使用 `auth.login.*`，旧版 `/login2` 使用 `auth.login-old.*`，页面文案与认证行为保持不变。
 - [改进] 新版登录页改为默认入口 `/login`，旧版移至 `/login2`。根路径、登录守卫及退出登录仍跳转至 `/login`，两个登录页均不缓存。
 - [修复] 首次打开受保护页面时等待认证状态加载完成，避免登录前的地址和查询参数被 `/404` 覆盖。
 - [修复] 新版登录页资源加载失败时显示错误提示，可点击“返回登录”重试。

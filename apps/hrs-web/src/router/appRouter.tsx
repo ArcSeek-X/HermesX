@@ -85,8 +85,8 @@ export const router = createBrowserRouter([
         errorElement: <RouteErrorBoundary />,
         // 旧版登录页的路由元数据，页面标题仍由两个登录页各自设置。
         handle: {
-          routerName: 'auth.login.title',
-          routerDescription: 'auth.login.description',
+          routerName: 'auth.login-old.title',
+          routerDescription: 'auth.login-old.description',
         } satisfies RouteHandle,
       },
       {

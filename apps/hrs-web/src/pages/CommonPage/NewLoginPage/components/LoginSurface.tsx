@@ -51,7 +51,7 @@ function StoryCaption({ story, textAreaRef }: StoryCaptionProps) {
       <p className="mt-[clamp(12px,2.1cqh,calc(var(--login-unit)*1.19))] min-h-[1.5em] w-full break-words text-[clamp(12px,2.04cqw,var(--login-unit))] leading-normal tracking-[-0.01em] text-[var(--login-caption)] max-[740px]:mt-1.5 max-[740px]:min-h-[3em] max-[740px]:text-[clamp(12px,3.25cqw,15px)]">
         <span className={cn('mr-[0.55em] inline-flex items-center gap-[0.3em] align-top font-semibold', !showAnswer && 'hidden')}>
           <Sparkles className="size-[1em] fill-current" aria-hidden="true" />
-          {t('login2.preview.aiBadge')}
+          {t('auth.login.preview.aiBadge')}
         </span>
         {descriptionLine}
       </p>
@@ -119,7 +119,7 @@ export function LoginSurface({
             ? '[background:radial-gradient(ellipse_at_100%_4%,#353535,transparent_68%),radial-gradient(ellipse_at_52%_62%,#222,transparent_70%),#101011]'
             : '[background:radial-gradient(ellipse_at_100%_2%,#bababa,transparent_67%),radial-gradient(ellipse_at_54%_61%,#dbdbdb,transparent_66%),#ededed]',
         )}
-        aria-label={t('login2.preview.ariaLabel')}
+        aria-label={t('auth.login.preview.ariaLabel')}
       >
         <canvas
           ref={fieldRef}
@@ -139,7 +139,7 @@ export function LoginSurface({
           {...panel}
         />
         <footer className="absolute bottom-[27px] text-[calc(var(--login-unit)*0.8125)] leading-5 text-[var(--login-copy)] max-[740px]:bottom-3.5 max-[740px]:text-[10px] max-[740px]:leading-4">
-          {t('login2.footer.copyright')}
+          {t('auth.login.footer.copyright')}
         </footer>
       </section>
 

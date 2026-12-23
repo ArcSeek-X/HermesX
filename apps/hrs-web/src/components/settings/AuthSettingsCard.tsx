@@ -76,7 +76,7 @@ export const AuthSettingsCard: React.FC = () => {
         return;
       }
       if (password !== passwordConfirm) {
-        setError(t('auth.login.passwordMismatch'));
+        setError(t('auth.login-old.passwordMismatch'));
         return;
       }
     }

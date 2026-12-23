@@ -1,10 +1,10 @@
 # <a id="top"></a>i18n 多语言管理规范
 
-> 📝 **方案简述**：本规范统一管理 `apps/hrs-web/src/i18n` 下三语主字典的 key 命名、文件分片与维护流程。三语主字典均已按同一结构拆分为 `uiText-zh/`、`uiText-zh-Hant/`、`uiText-en/` 目录（各 12 个分片 + `index.ts` 聚合出口）；`UiTextKey` 由中文分片合并结果推导，类型系统强制三语 key 集合对齐。新增页面表格列头统一进 `column-zh.ts`，`page-zh.ts` 的页面块按 `MENU_MANIFEST` 的应用与菜单顺序排列。规范以表格明确边界、以流程图呈现决策与数据流。
+> 📝 **方案简述**：本规范统一管理 `apps/hrs-web/src/i18n` 下三语主字典的 key 命名、文件分片与维护流程。三语主字典均已按同一结构拆分为 `uiText-zh/`、`uiText-zh-Hant/`、`uiText-en/` 目录（各 11 个分片 + `index.ts` 聚合出口）；`UiTextKey` 由中文分片合并结果推导，类型系统强制三语 key 集合对齐。新增页面表格列头统一进 `column-zh.ts`，`page-zh.ts` 的页面块按 `MENU_MANIFEST` 的应用与菜单顺序排列。规范以表格明确边界、以流程图呈现决策与数据流。
 >
 > 👤 **方案作者**：Lensgcx (GaoCangxiong) - ArcSeek-X
 >
-> 🕒 **更新时间**：2026-12-20
+> 🕒 **更新时间**：2026-12-23
 
 > 适用范围：`apps/hrs-web/src/i18n/`（`uiText-zh/`、`uiText-zh-Hant/`、`uiText-en/` 三个同构分片目录，经 `uiText.ts` 聚合为 `UI_TEXT`，由 `UiLanguageContext.t()` 消费）。
 >
@@ -44,7 +44,7 @@
 
 ```mermaid
 flowchart LR
-  A["uiText-zh/ 分片<br/>12 个 *-zh.ts"] --> B["uiText-zh/index.ts<br/>合并 + 导出 UiTextKey"]
+  A["uiText-zh/ 分片<br/>11 个 *-zh.ts"] --> B["uiText-zh/index.ts<br/>合并 + 导出 UiTextKey"]
   C["uiText-zh-Hant/ 分片<br/>繁体"] --> D["uiText.ts<br/>UI_TEXT"]
   E["uiText-en/ 分片<br/>英文"] --> D
   B --> D
@@ -62,7 +62,7 @@ flowchart LR
 | `uiText-en/*.ts` + `index.ts` | 英文（en） | 英文译本；分片结构与 zh 一致，key 集合须与 zh 完全相同。 |
 | `uiText.ts` | — | 三语聚合、语言类型与 `formatUiText()` 模板渲染；不含文案。 |
 
-中文分片清单（key 数为 2026-12-21 统计，合计 **1692**；`uiText-en/` 与 `uiText-zh-Hant/` 分片同名、同序、同 key 数）：
+中文分片清单（key 数为 2026-12-23 统计，合计 **1693**；`uiText-en/` 与 `uiText-zh-Hant/` 分片同名、同序、同 key 数）：
 
 | 分片文件 | 承载内容 | key 数 |
 | --- | --- | ---: |
@@ -74,10 +74,9 @@ flowchart LR
 | `component-zh.ts` | `component.<组件名>.*` 组件内部文案 | 226 |
 | `dataSource-zh.ts` | 数据源名称 | 6 |
 | `exception-zh.ts` | 框架级异常路由元数据 | 14 |
-| `auth-zh.ts` | 登录 / 注册 | 18 |
+| `auth-zh.ts` | 新版登录页（32）与旧版登录页（18） | 50 |
 | `column-zh.ts` | **页面表格列头**，按所属页面分组（第 8 类 key 的物理子集） | 60 |
 | `page-zh.ts` | 其余页面文案，按应用与菜单顺序排列 | 1097 |
-| `login-zh.ts` | 新登录页（`/login2`）专属文案，独立于既有 `auth.login.*` 登录页 | 31 |
 
 功能边界要点：
 
@@ -85,7 +84,7 @@ flowchart LR
 - **语义定义权归中文分片**：另两语只做等值翻译，不得新增 / 删减 key 或改变 key 名。
 - 业务域文案走业务字典（见 §5），不得与主字典重复定义通用 UI 文案。
 - 旧 `uiText-zh.ts` 已删除；外部统一通过无扩展名路径 `i18n/uiText-zh` 解析到 `index.ts`，不要写死到某个分片。
-- **新登录页独立分片**：`/login2` 的专属文案放在三语 `login-*.ts` 中，key 按第 8 类页面命名空间 `login2.*` 编写，展开顺序见 §4.1。
+- **登录文案**统一放在三语 `auth-*.ts` 中。新版 `/login` 和旧版 `/login2` 分组维护，详见 §3.5。
 
 ## <a id="sec1"></a>1. 总则
 
@@ -108,21 +107,21 @@ flowchart LR
 | 4 | 布局与菜单 | `layout.*` | 布局直属、`layout.header.*`、`layout.nav.*` | `layout-zh.ts` + `nav-zh.ts`（nav / layout 拆开存放） |
 | 5 | 组件类别 | `component.<组件名>.<具体内容>` | 基础 / 业务 / 通用组件内部文案 | `component-zh.ts` |
 | 6 | 异常页面 | `exception.*` | 框架级异常路由的路由级标题与描述 | `exception-zh.ts` |
-| 7 | 登录 / 注册 | `auth.login.*` / `auth.register.*` | 登录页、注册页（注册前缀预留） | `auth-zh.ts` |
-| 8 | 页面类别 | `<路由名>.<一级功能>[.<二级>]` | 各页面专属文案，含页面表格列头 | `page-zh.ts` + `column-zh.ts`（列头子集）+ 页面独立分片（如 `login-zh.ts`） |
+| 7 | 登录 / 注册 | `auth.login.*` / `auth.login-old.*` / `auth.register.*` | 新旧登录页、注册页（注册前缀预留） | `auth-zh.ts` |
+| 8 | 页面类别 | `<路由名>.<一级功能>[.<二级>]` | 各页面专属文案，含页面表格列头 | `page-zh.ts` + `column-zh.ts`（列头子集） |
 
 > 数据源 `dataSource.*` 是跨组件领域的独立前缀，归入 `dataSource-zh.ts`，不计入八大类别编号。
 >
 > 编号沿革：V1.1 调整第 4/5/6 类编号；V1.8 新增第 6 类「异常页面」，原第 6/7 类顺延为第 7/8 类。
 >
-> 第 7 类与第 8 类的边界：`/login`（管理员登录）走 `auth.login.*`；`/login2`（新登录页）是独立路由，按第 8 类页面命名空间 `login2.*` 编写，物理存放于页面独立分片 `login-zh.ts`。
+> 两个登录页均属第 7 类。即使文案仅用于某个登录页，也使用该页的认证前缀，不按第 8 类从路由名推导。
 
 ## <a id="sec3"></a>3. 命名细则
 
 ### <a id="sec3-1"></a>3.1 通用规则
 
-- 分隔符统一为 `.`；每段使用 camelCase（数字 / 缩写保留原样，如 `1m`、`5d`）。
-- key 层级上限 **4 段**。
+- 分隔符统一为 `.`；每段使用 camelCase（数字 / 缩写保留原样，如 `1m`、`5d`）。旧版登录页使用专用段 `login-old`。
+- key 层级上限 **4 段**。登录页四幕动画保留场景层级，如 `auth.login.banner.scene1.title` 共 5 段。
 - 末段描述具体语义，推荐使用固定词表：`title` / `description` / `placeholder` / `hint` / `emptyTitle` / `emptyDescription` / `errorTitle` / `loading` / `submit` 等。
 
 ### <a id="sec3-2"></a>3.2 异常页面类别（第 6 类）
@@ -156,7 +155,6 @@ flowchart LR
 | `stockTrend.*` | 个股趋势 | 32 key |
 | `stockMetricView.*` | 股票度量视图 | 64 key，其中列头在 `column-zh.ts` |
 | `orgManagement.*` | 组织管理 | 60 key，系统管理模式 |
-| `login2.*` | 新登录页（`/login2`） | 31 key，独立分片 `login-zh.ts`；与既有 `auth.login.*` 登录页并存 |
 | `notFound.*` / `routeError.*` | 404 / 路由错误页面正文 | 5 key；路由级元数据见 `exception.*` |
 
 ### <a id="sec3-4"></a>3.4 组件类别（第 5 类）
@@ -167,7 +165,9 @@ flowchart LR
 
 ### <a id="sec3-5"></a>3.5 登录 / 注册类别（第 7 类）
 
-- 登录：`auth.login.*`（含路由级 `title` / `description`）。
+- 新版 `/login` 使用 `auth.login.*`，例如浏览器标题 `auth.login.pageTitle`、限流提示 `auth.login.error.rateLimited`。中文分片保留 `// 【页面】新登录页-用途描述` 注释。
+- 旧版 `/login2` 使用 `auth.login-old.*`，例如浏览器标题 `auth.login-old.pageTitle`、路由元数据 `auth.login-old.title` 和 `auth.login-old.description`。
+- 新版提交中提示复用 `auth.login-old.loginSubmitting`，设置页两张密码卡片复用 `auth.login-old.passwordMismatch`。
 - 注册：`auth.register.*`（当前无实现，前缀预留）。
 
 ### <a id="sec3-6"></a>3.6 布局与菜单类别（第 4 类）子域划分
@@ -198,10 +198,9 @@ flowchart LR
 | 6 | `componentZh` | 组件 |
 | 7 | `dataSourceZh` | 数据源 |
 | 8 | `exceptionZh` | 异常页面 |
-| 9 | `authZh` | 登录注册 |
+| 9 | `authZh` | 新版与旧版登录文案 |
 | 10 | `columnZh` | 页面列头（第 8 类子集，紧邻页面块之前） |
 | 11 | `pageZh` | 其余页面文案 |
-| 12 | `loginZh` | 新登录页（`/login2`）独立分片文案 |
 
 > ⚠️ 分片之间不得出现重复 key，后者会静默覆盖前者；合并前后须做 key 集合与重复检查（见 §8）。
 
@@ -213,7 +212,8 @@ flowchart LR
 | 第 4 类 布局与菜单 | 布局语义：`layout` 直属 → `layout.header` → `layout.nav` | 由框架到细节 |
 | `layout.nav` 子域内 | 按菜单项聚合，项内 `title` 在前、`description` 在后 | 字母序会把 description 排在 title 前 |
 | 第 5 类 组件 | 组件注册名 A–Z | 对齐 `component.<注册名>.` 契约 |
-| 第 6 / 7 类 exception / auth | 字母序 A–Z | 无业务序 |
+| 第 6 类 exception | 字母序 A–Z | 无业务序 |
+| 第 7 类 auth | `auth.login.*` 在前，`auth.login-old.*` 在后，组内按后缀 A–Z 排列 | 三语同序，便于核对同名后缀 |
 | `column-zh.ts` | **按所属页面分组，组间顺序同 `page-zh.ts`** | 列从属于页面，便于与页面文案对照 |
 | 第 8 类 `page-zh.ts` | **按 `MENU_MANIFEST` 应用 → 菜单顺序** | 替代原字母序，见 §4.5 |
 
@@ -304,7 +304,7 @@ flowchart TD
 
 ## <a id="sec7"></a>7. 存量登记表
 
-统计基线：**2026-12-21，主字典共 1692 key / 34 个一级命名空间**（三语同构拆分并迁入列头后）。
+统计基线为 **2026-12-23，每种语言共 1693 key / 33 个一级命名空间**。
 
 三语分片计数完全一致，见「主字典目录与数据流」表格。命名空间计数（全部分片合并后）：
 
@@ -319,16 +319,15 @@ flowchart TD
 | `orgManagement.` | 60 | 8 | 系统管理模式；列头 13 key 在 `column-zh.ts`，存量未带标签 |
 | `scanner.` / `kline.` | 54 / 54 | 8 | 合规 |
 | `review.` | 52 | 8 | 合规 |
+| `auth.` | 50 | 7 | `auth.login.*` 32 个（含 `error.rateLimited`），`auth.login-old.*` 18 个 |
 | `dictManagement.` / `eodPicker.` | 45 / 45 | 8 | 合规（`eodPicker` 含页面组件文案） |
 | `watchlist.` / `usage.` | 37 / 37 | 8 | 合规 |
 | `stockTrend.` | 32 | 8 | 合规 |
 | `common.` | 32 | 1 | 合规，改动需审核 |
 | `emotion.` / `dashboard.` | 30 / 4 | 8 | **历史遗留：仍在 `nav-zh.ts`，待迁至 `page-zh.ts`** |
 | `chat.` | 25 | 8 | 合规 |
-| `login2.` | 31 | 8 | 合规，独立分片 `login-zh.ts` |
 | `liveNews.` | 21 | 8 | 合规 |
 | `history.` | 19 | 8 | 合规 |
-| `auth.` | 18 | 7 | 合规 |
 | `exception.` | 14 | 6 | 合规 |
 | `liveCalendar.` | 12 | 8 | 合规（组件内部文案已解耦至 `component.LiveCalendar.*`） |
 | `theme.` | 10 | 3 | 合规 |
@@ -385,6 +384,7 @@ flowchart LR
 | V1.16 | `2026-12-21` | 新登录页（`/login2`）新增账号密码登录方式，`login2.credentials.*` 新增 5 个 key（账号 / 密码 / 分隔文案 / 提交 / 返回，三语同步）；主字典计数刷新为 1687 key |
 | V1.17 | `2026-12-21` | 新登录页（`/login2`）账号密码登录新增错误提示，`login2.error.*` 新增 4 个 key（账号必填 / 密码必填 / 密码错误 / 未知异常，三语同步）；主字典计数刷新为 1691 key |
 | V1.18 | `2026-12-21` | 新登录页（`/login2`）错误提示卡片新增标题文案 `login2.error.title`（验证未通过，三语同步），主字典计数刷新为 1692 key |
+| V1.19 | `2026-12-23` | 新旧登录页文案合并至认证分片，分组排序。补计此前漏掉的限流提示 `auth.login.error.rateLimited`，三语各 11 个分片、1693 key、33 个一级命名空间。 |
 > ⚠️ 遗留项：① `nav-zh.ts` 中仍有历史遗留的 `emotion.*` / `dashboard.*` 页面文案待迁；② `stockBar.*` 存量待迁至 `component.stockBar.*`；③ 未使用 key 检测脚本仍待接入 web-gate；④ 三语分片已同构，但尚无自动校验「同名分片 key 列表一致」的脚本，目前靠人工 diff 与 PR review。
 
 ## <a id="sec10"></a>10. 注释要求

@@ -23,11 +23,11 @@ export type LoginErrorCode = 'accountRequired' | 'passwordRequired' | 'invalidCr
 
 /** 登录错误码与 i18n 文案 key 的对应关系。 */
 const LOGIN_ERROR_TEXT = {
-  accountRequired: 'login2.error.accountRequired',
-  passwordRequired: 'login2.error.passwordRequired',
-  invalidCredentials: 'login2.error.invalidCredentials',
-  rateLimited: 'login2.error.rateLimited',
-  unknown: 'login2.error.unknown',
+  accountRequired: 'auth.login.error.accountRequired',
+  passwordRequired: 'auth.login.error.passwordRequired',
+  invalidCredentials: 'auth.login.error.invalidCredentials',
+  rateLimited: 'auth.login.error.rateLimited',
+  unknown: 'auth.login.error.unknown',
 } as const;
 
 /** 登录操作区的受控状态与回调。 */
@@ -163,8 +163,8 @@ export function LoginPanel({
   return (
     <div className="w-[min(80%,calc(var(--login-unit)*25))] translate-y-[calc(var(--login-unit)*0.2)] text-center text-[calc(var(--login-unit)*0.875)] max-[740px]:w-[min(78%,380px)] max-[740px]:-translate-y-3.5">
       <h1 className="text-[calc(var(--login-unit)*2.125)] leading-[calc(var(--login-unit)*2.625)] font-medium tracking-[-0.037em] max-[1000px]:text-[30px] max-[1000px]:leading-9 max-[740px]:text-[27px] max-[740px]:leading-[31px]">
-        {t('login2.welcome.title')}<br/>
-        {t('login2.welcome.brand')}
+        {t('auth.login.welcome.title')}<br/>
+        {t('auth.login.welcome.brand')}
         <span className="ml-0.4 bg-gradient-to-r from-[var(--login-brand-start)] to-[var(--login-brand-end)] bg-clip-text text-transparent drop-shadow-[0_0_20px_var(--login-accent-glow)]">X</span>
       </h1>
       {/* 预留账号密码模式的高度，切换登录方式时标题与页面布局不跳动。 */}
@@ -177,7 +177,7 @@ export function LoginPanel({
               className="col-start-1 row-start-1"
               {...panelMotion}
             >
-              <SubTitle>{t('login2.welcome.description')}</SubTitle>
+              <SubTitle>{t('auth.login.welcome.description')}</SubTitle>
               <HrsButton
                 className={cn(actionClass, 'mb-[calc(var(--login-unit)*0.8)]', primaryClass)}
                 size="md"
@@ -186,7 +186,7 @@ export function LoginPanel({
                 onClick={() => onSocialLogin('google')}
               >
                 <GoogleIcon />
-                {t('login2.action.continueGoogle')}
+                {t('auth.login.action.continueGoogle')}
               </HrsButton>
               <HrsButton
                 className={cn(actionClass, secondaryClass)}
@@ -196,10 +196,10 @@ export function LoginPanel({
                 onClick={() => onSocialLogin('apple')}
               >
                 <AppleIcon />
-                {t('login2.action.continueApple')}
+                {t('auth.login.action.continueApple')}
               </HrsButton>
               <div className="flex h-[calc(var(--login-unit)*2.5)] items-center gap-3 text-xs text-[var(--login-muted)] before:h-px before:flex-1 before:bg-[var(--login-line)] after:h-px after:flex-1 after:bg-[var(--login-line)] max-[740px]:h-10">
-                {t('login2.action.or')}
+                {t('auth.login.action.or')}
               </div>
               <HrsButton
                 className={cn(actionClass, secondaryClass)}
@@ -208,7 +208,7 @@ export function LoginPanel({
                 isDisabled={isSubmitting}
                 onClick={() => onMethodChange('credentials')}
               >
-                {t('login2.action.showOtherOptions')}
+                {t('auth.login.action.showOtherOptions')}
               </HrsButton>
             </motion.div>
           ) :
@@ -219,7 +219,7 @@ export function LoginPanel({
               className="col-start-1 row-start-1"
               {...panelMotion}
             >
-              <SubTitle divider>{t('login2.credentials.divider')}</SubTitle>
+              <SubTitle divider>{t('auth.login.credentials.divider')}</SubTitle>
               <form
                 className="flex flex-col gap-[calc(var(--login-unit)*0.7)]"
                 onSubmit={(event) => {
@@ -233,12 +233,12 @@ export function LoginPanel({
                   name="account"
                   type="text"
                   value={account}
-                  placeholder={t('login2.credentials.account')}
+                  placeholder={t('auth.login.credentials.account')}
                   size="lg"
                   autoComplete="username"
                   clearable={false}
                   disabled={isSubmitting}
-                  aria-label={t('login2.credentials.account')}
+                  aria-label={t('auth.login.credentials.account')}
                   aria-describedby={error ? 'login-credentials-error' : undefined}
                   onChange={(event) => onAccountChange(event.target.value)}
                 />
@@ -249,12 +249,12 @@ export function LoginPanel({
                     name="password"
                     type={passwordVisible ? 'text' : 'password'}
                     value={password}
-                    placeholder={t('login2.credentials.password')}
+                    placeholder={t('auth.login.credentials.password')}
                     size="lg"
                     autoComplete="current-password"
                     clearable={false}
                     disabled={isSubmitting}
-                    aria-label={t('login2.credentials.password')}
+                    aria-label={t('auth.login.credentials.password')}
                     aria-describedby={error ? 'login-credentials-error' : undefined}
                     onChange={(event) => onPasswordChange(event.target.value)}
                   />
@@ -277,7 +277,7 @@ export function LoginPanel({
                     className="flex w-full items-center gap-2 rounded-md border-l-4 border-l-danger bg-[var(--toast-surface)] pl-4 pr-1 py-2 text-left shadow-sm backdrop-blur"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm leading-5 font-semibold text-danger">{t('login2.error.title')}</p>
+                      <p className="truncate text-sm leading-5 font-semibold text-danger">{t('auth.login.error.title')}</p>
                       <p className="mt-1 text-xs leading-4 text-[var(--login-muted)]">{t(LOGIN_ERROR_TEXT[error])}</p>
                     </div>
                     <button
@@ -296,9 +296,9 @@ export function LoginPanel({
                   type="submit"
                   variant="outline"
                   isLoading={isSubmitting}
-                  loadingText={t('auth.login.loginSubmitting')}
+                  loadingText={t('auth.login-old.loginSubmitting')}
                 >
-                  {t('login2.credentials.submit')}
+                  {t('auth.login.credentials.submit')}
                   <ChevronRight className="size-4" strokeWidth={2} aria-hidden="true" />
                 </HrsButton>
               </form>
@@ -311,7 +311,7 @@ export function LoginPanel({
                 isDisabled={isSubmitting}
                 onClick={() => onMethodChange('social')}
               >
-                {t('login2.credentials.back')}
+                {t('auth.login.credentials.back')}
               </HrsButton>
             </motion.div>
           )}
