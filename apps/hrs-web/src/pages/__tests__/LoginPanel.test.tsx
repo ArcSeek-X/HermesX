@@ -175,13 +175,13 @@ describe('LoginPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '使用 Google 继续' }));
     expect(logSpy).toHaveBeenCalledWith(
-      '[login2] social login click',
+      '[login] social login click',
       expect.objectContaining({ provider: 'google', clickedAt: expect.any(String) }),
     );
 
     fireEvent.click(screen.getByRole('button', { name: '使用 Apple 继续' }));
     expect(logSpy).toHaveBeenCalledWith(
-      '[login2] social login click',
+      '[login] social login click',
       expect.objectContaining({ provider: 'apple', clickedAt: expect.any(String) }),
     );
 

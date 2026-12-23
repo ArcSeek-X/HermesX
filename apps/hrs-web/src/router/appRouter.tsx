@@ -24,9 +24,19 @@ import NotFoundPage from '../pages/CommonPage/ErrorPage/NotFoundPage';
 
 /**
  * 鉴权守卫：未登录且开启鉴权时返回「跳登录页」的 Response（携来源路径），否则返回 null 放行。
- * 供 protectedLoader、404 兜底、* 兜底三处 loader 共用，避免重复鉴权逻辑。
+ * 受保护布局与 * 兜底共用。createBrowserRouter 在 main.tsx 完成 bootstrap 前就会执行首屏 loader，
+ * 必须等待首次鉴权，否则未加载菜单的深链会先被改写为 /404，丢失登录后的返回地址。
  */
-const guardAuthRedirect = (request: Request): Response | null => {
+export const protectedLoader = async ({ request }: LoaderFunctionArgs): Promise<Response | null> => {
+  if (useAuthStore.getState().isLoading) {
+    await new Promise<void>((resolve) => {
+      const unsubscribe = useAuthStore.subscribe(({ isLoading }) => {
+        if (isLoading) return;
+        unsubscribe();
+        resolve();
+      });
+    });
+  }
   const { authEnabled, loggedIn } = useAuthStore.getState();
   if (authEnabled && !loggedIn) {
     const url = new URL(request.url);
@@ -34,10 +44,6 @@ const guardAuthRedirect = (request: Request): Response | null => {
   }
   return null;
 };
-
-/** 受保护布局守卫：未登录且开启鉴权时重定向到登录页（携来源路径，登录后可原路返回） */
-export const protectedLoader = ({ request }: LoaderFunctionArgs): Response | null =>
-  guardAuthRedirect(request);
 
 /** 业务路由种子：从持久化的 asyncRouteData 同步还原，作为 protected 下 business 子路由的初始值。
  *  必须写进 createBrowserRouter 初始配置（而非仅运行时 patchRoutes）：否则刷新时初始匹配早于注入，
@@ -68,18 +74,20 @@ export const router = createBrowserRouter([
       { index: true, loader: () => redirect('/login'), errorElement: <RouteErrorBoundary /> },
       {
         path: '/login',
+        lazy: async () => ({ Component: (await import('../pages/CommonPage/NewLoginPage/NewLoginPage')).default }),
+        // 懒加载失败时保留本级匹配，让错误边界提供“返回登录”，避免回退到空的父路由。
+        HydrateFallback: RouteHydrateFallback,
+        errorElement: <RouteErrorBoundary />,
+      },
+      {
+        path: '/login2',
         element: <LoginPage />,
         errorElement: <RouteErrorBoundary />,
-        // 登录页静态元数据（i18n 键），供 ShellHeader 经 useMatches 读取渲染页头
+        // 旧版登录页的路由元数据，页面标题仍由两个登录页各自设置。
         handle: {
           routerName: 'auth.login.title',
           routerDescription: 'auth.login.description',
         } satisfies RouteHandle,
-      },
-      {
-        path: '/login2',
-        lazy: async () => ({ Component: (await import('../pages/CommonPage/NewLoginPage/NewLoginPage')).default }),
-        errorElement: <RouteErrorBoundary />,
       },
       {
         id: 'protected',
@@ -103,11 +111,7 @@ export const router = createBrowserRouter([
       // 异常兜底：顶层 * 路由，未匹配路径统一收口（未登录跳登录，已登录跳 /404）
       {
         path: '*',
-        loader: ({ request }) => {
-          const res = guardAuthRedirect(request);
-          if (res) return res;
-          return redirect('/404');
-        },
+        loader: async (args) => (await protectedLoader(args)) ?? redirect('/404'),
       },
     ],
   },
