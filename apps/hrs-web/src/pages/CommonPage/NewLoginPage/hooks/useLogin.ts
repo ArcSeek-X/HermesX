@@ -65,7 +65,7 @@ export function useLogin(): LoginPanelState {
 
   /** 第三方登录入口点击处理，记录点击时间；当前仅打印日志，后续接入认证服务。 */
   const handleSocialLogin = useCallback((provider: SocialProvider) => {
-    console.log('[login2] social login click', { provider, clickedAt: new Date().toISOString() });
+    console.log('[login] social login click', { provider, clickedAt: new Date().toISOString() });
   }, []);
 
   /** 账号密码提交处理：校验必填项，调用认证接口，成功后加载菜单、注册路由并跳转目标页。 */

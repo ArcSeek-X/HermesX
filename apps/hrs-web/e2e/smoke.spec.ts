@@ -22,15 +22,15 @@ async function captureSmokeScreenshot(page: Page, testInfo: { outputPath: (name:
 async function login(page: Page) {
   test.skip(!smokePassword, 'Set HRS_WEB_SMOKE_PASSWORD to run authenticated smoke tests.');
 
-  await page.goto('/login');
+  await page.goto('/login2');
   await page.waitForLoadState('domcontentloaded');
 
-  const passwordInput = page.locator('#password');
+  const passwordInput = page.getByLabel('登录密码', { exact: true });
   const submitButton = page.getByRole('button', { name: /授权进入工作台|完成设置并登录/ });
   const homeLink = page.getByRole('link', { name: '首页' });
 
   const isAlreadyAuthenticated =
-    page.url().endsWith('/') ||
+    page.url().endsWith('/home') ||
     await homeLink.isVisible({ timeout: 2_000 }).catch(() => false);
 
   if (isAlreadyAuthenticated) {
@@ -39,6 +39,7 @@ async function login(page: Page) {
   }
 
   await expect(passwordInput).toBeVisible({ timeout: 10_000 });
+  await page.getByLabel('账号', { exact: true }).fill('smoke');
   await passwordInput.fill(smokePassword!);
   await expect(submitButton).toBeVisible();
 
@@ -50,7 +51,7 @@ async function login(page: Page) {
     submitButton.click(),
   ]);
 
-  await page.waitForURL('/', { timeout: 15_000 });
+  await page.waitForURL('/home', { timeout: 15_000 });
   await page.waitForLoadState('domcontentloaded');
   await page.waitForTimeout(1000);
 }
@@ -58,21 +59,55 @@ async function login(page: Page) {
 test.describe('web smoke', () => {
   test.use({ locale: 'zh-CN' });
 
-  test('login page renders password form', async ({ page }, testInfo) => {
+  test('signed-out deep link keeps its query through the initial auth check', async ({ page }) => {
+    const target = '/home?market=hk';
+    await page.goto(target);
+    await expect(page).toHaveURL(`/login?redirect=${encodeURIComponent(target)}`);
+    await expect(page.getByRole('button', { name: '显示其他选项' })).toBeVisible();
+  });
+
+  test('login error boundary can retry a failed page import', async ({ page }) => {
+    await page.route(/\/NewLoginPage(?:\.tsx|-[^/]+\.js)(?:\?.*)?$/, route => route.abort(), { times: 1 });
     await page.goto('/login');
+    await page.getByRole('button', { name: '返回登录' }).click();
+    await expect(page).toHaveURL('/login');
+    await expect(page.getByRole('button', { name: '显示其他选项' })).toBeVisible();
+  });
+
+  test('default login offers social options and signs in with a password', async ({ page }, testInfo) => {
+    await page.goto('/login');
+    await expect(page).toHaveTitle('HermesX · 登录');
+    await expect(page.getByRole('slider', { name: '深色主题占比' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '使用 Google 继续' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '使用 Apple 继续' })).toBeVisible();
+    await captureSmokeScreenshot(page, testInfo, 'smoke-login-page-zh');
+
+    await page.getByRole('button', { name: '显示其他选项' }).click();
+    // Both theme surfaces render the form. Only the active one accepts input.
+    const activeSurface = page.locator('.login-surface:not([inert])');
+    await activeSurface.getByLabel('账号', { exact: true }).fill('smoke');
+    await activeSurface.getByLabel('密码', { exact: true }).fill(smokePassword!);
+    await page.getByRole('button', { name: '登录', exact: true }).click();
+    await expect(page).toHaveURL('/home', { timeout: 15_000 });
+    await expect(page.getByRole('link', { name: '首页' })).toBeVisible();
+  });
+
+  test('legacy login page renders password form', async ({ page }, testInfo) => {
+    await page.goto('/login2');
     await page.waitForLoadState('domcontentloaded');
 
     // Check for branding
-    await expect(page.getByText('DAILY STOCK').first()).toBeVisible();
+    await expect(page).toHaveTitle('登录 - HRS');
+    await expect(page.getByRole('heading', { name: 'HermesX' })).toBeVisible();
     await expect(page.getByText('Analysis Engine')).toBeVisible();
 
     // Check for password input
-    await expect(page.locator('#password')).toBeVisible();
+    await expect(page.getByLabel('登录密码', { exact: true })).toBeVisible();
 
     // Check for submit button
     await expect(page.getByRole('button', { name: /授权进入工作台|完成设置并登录/ })).toBeVisible();
 
-    await captureSmokeScreenshot(page, testInfo, 'smoke-login-page-zh');
+    await captureSmokeScreenshot(page, testInfo, 'smoke-login2-page-zh');
   });
 
   test('home page shows analysis entry and history panel after login', async ({ page }, testInfo) => {

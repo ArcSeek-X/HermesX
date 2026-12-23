@@ -28,12 +28,12 @@ interface KeepAliveConfig {
 
 /**
  * 默认配置：黑名单生效、白名单未启用——除清单外全部缓存。
- * exclude：登录页 /login（鉴权页，结构上本就不流经缓存出口，双保险）、流式对话
+ * exclude：登录页 /login 和 /login2（鉴权页，结构上本就不流经缓存出口，双保险）、流式对话
  * /choose/chat（实例缓存语义不安全）、组件调试 /docs/*、调试页 /codeTest、兜底页 /404。
  * include 留空即走黑名单语义；改为白名单时填入目标 pathname 规则即可。
  */
 export const KEEP_ALIVE_CONFIG: KeepAliveConfig = {
-  exclude: ['/login', '/choose/chat', '/docs/*', '/codeTest', '/404'],
+  exclude: ['/login', '/login2', '/choose/chat', '/docs/*', '/codeTest', '/404'],
   include: [],
   maxAliveTime: 0,
   maxCacheSize: 8,

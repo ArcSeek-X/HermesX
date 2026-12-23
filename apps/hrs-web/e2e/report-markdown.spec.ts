@@ -18,14 +18,15 @@ async function login(page: Page) {
   }, UI_LANGUAGE_STORAGE_KEY);
 
   // Navigate to login page
-  await page.goto('/login');
+  await page.goto('/login2');
   await page.waitForLoadState('domcontentloaded');
 
   // Wait for password input to be visible
-  await expect(page.locator('#password')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByLabel('登录密码', { exact: true })).toBeVisible({ timeout: 10_000 });
 
-  // Fill password and submit
-  await page.locator('#password').fill(smokePassword!);
+  // Both fields are required by the legacy form.
+  await page.getByLabel('账号', { exact: true }).fill('smoke');
+  await page.getByLabel('登录密码', { exact: true }).fill(smokePassword!);
 
   // Wait for and click the submit button
   const submitButton = page.getByRole('button', { name: /授权进入工作台|完成设置并登录/ });
@@ -40,7 +41,7 @@ async function login(page: Page) {
   ]);
 
   // Wait for navigation to home page after login
-  await page.waitForURL('/', { timeout: 15_000 });
+  await page.waitForURL('/home', { timeout: 15_000 });
   await page.waitForLoadState('domcontentloaded');
   // Wait for page to stabilize by checking for stock input
   const stockInput = page.getByPlaceholder('输入股票代码或名称，如 600519、贵州茅台、AAPL');
