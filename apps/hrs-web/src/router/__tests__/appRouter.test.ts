@@ -33,8 +33,8 @@ describe('登录入口', () => {
     const legacy = router.state.matches.at(-1)?.route;
     expect(isValidElement(legacy?.element) && legacy.element.type).toBe(LoginPage);
     expect(legacy?.handle).toEqual({
-      routerName: 'auth.login.title',
-      routerDescription: 'auth.login.description',
+      routerName: 'auth.login-old.title',
+      routerDescription: 'auth.login-old.description',
     });
     expect(KEEP_ALIVE_CONFIG.exclude).toEqual(expect.arrayContaining(['/login', '/login2']));
   });

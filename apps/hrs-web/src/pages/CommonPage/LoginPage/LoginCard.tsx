@@ -83,7 +83,7 @@ const LoginCard: React.FC = () => {
         navigate(redirect, { replace: true });
       } else {
         // 登录失败，展示服务端返回的错误信息或默认失败提示
-        setError(result.error ?? t('auth.login.loginFailed'));
+        setError(result.error ?? t('auth.login-old.loginFailed'));
       }
     } catch (cause) {
       // 登录成功后若菜单请求失败，留在当前页展示错误，允许再次提交。
@@ -113,10 +113,10 @@ const LoginCard: React.FC = () => {
         <div className="mb-8">
           <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-[var(--login-text-primary)]">
             <Lock className="h-5 w-5 text-[var(--login-accent-text)]" />
-            <span>{t('auth.login.adminLogin')}</span>
+            <span>{t('auth.login-old.adminLogin')}</span>
           </h1>
           <p className="mt-2 text-sm text-[var(--login-text-secondary)]">
-            {t('auth.login.loginDescription')}
+            {t('auth.login-old.loginDescription')}
           </p>
         </div>
 
@@ -134,11 +134,11 @@ const LoginCard: React.FC = () => {
             onChange={setUsername}
             isDisabled={isSubmitting}
             fullWidth
-            validate={(value) => (!value.trim() ? t('auth.login.usernameRequired') : null)}
+            validate={(value) => (!value.trim() ? t('auth.login-old.usernameRequired') : null)}
           >
-            <Label>{t('auth.login.username')}</Label>
+            <Label>{t('auth.login-old.username')}</Label>
             <Input
-              placeholder={t('auth.login.usernamePlaceholder')}
+              placeholder={t('auth.login-old.usernamePlaceholder')}
               autoComplete="username"
               className="rounded-md"
             />
@@ -153,13 +153,13 @@ const LoginCard: React.FC = () => {
             onChange={setPassword}
             isDisabled={isSubmitting}
             fullWidth
-            validate={(value) => (!value ? t('auth.login.passwordRequired') : null)}
+            validate={(value) => (!value ? t('auth.login-old.passwordRequired') : null)}
           >
-            <Label>{t('auth.login.loginPassword')}</Label>
+            <Label>{t('auth.login-old.loginPassword')}</Label>
             <InputGroup fullWidth className="rounded-md min-h-10">
               <InputGroup.Input
                 type={showPassword ? 'text' : 'password'}
-                placeholder={t('auth.login.loginPasswordPlaceholder')}
+                placeholder={t('auth.login-old.loginPasswordPlaceholder')}
                 autoComplete="current-password"
                 autoFocus
               />
@@ -167,7 +167,7 @@ const LoginCard: React.FC = () => {
                 {/* 密码可见性切换按钮：不参与表单提交 */}
                 <button
                   type="button"
-                  aria-label={showPassword ? t('auth.login.hidePassword') : t('auth.login.showPassword')}
+                  aria-label={showPassword ? t('auth.login-old.hidePassword') : t('auth.login-old.showPassword')}
                   onClick={() => setShowPassword((prev) => !prev)}
                   className="flex h-full items-center justify-center px-2 text-muted-text/60 transition-colors hover:text-muted-text focus-visible:outline-none"
                 >
@@ -193,7 +193,7 @@ const LoginCard: React.FC = () => {
                 status="danger"
                 className="!border-[var(--login-error-border)] !bg-[var(--login-error-bg)] !text-[var(--login-error-text)]"
               >
-                <Alert.Title>{t('auth.login.validationFailed')}</Alert.Title>
+                <Alert.Title>{t('auth.login-old.validationFailed')}</Alert.Title>
                 <Alert.Description>
                   {isParsedApiError(error) ? error.message : error}
                 </Alert.Description>
@@ -214,10 +214,10 @@ const LoginCard: React.FC = () => {
               {isSubmitting ? (
                 <>
                   <Spinner size="sm" />
-                  <span>{t('auth.login.loginSubmitting')}</span>
+                  <span>{t('auth.login-old.loginSubmitting')}</span>
                 </>
               ) : (
-                <span>{t('auth.login.loginSubmit')}</span>
+                <span>{t('auth.login-old.loginSubmit')}</span>
               )}
             </div>
             <div className="absolute inset-0 z-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] pointer-events-none" />

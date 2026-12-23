@@ -85,7 +85,7 @@ function ThemeGrip({ coverage, x, onPointerDown, onPointerMove, onLostPointerCap
     const update = (value: number) => {
       const percent = Math.round(value * 100);
       grip.setAttribute('aria-valuenow', String(percent));
-      grip.setAttribute('aria-valuetext', t('login2.theme.coverageValue', { dark: percent, light: 100 - percent }));
+      grip.setAttribute('aria-valuetext', t('auth.login.theme.coverageValue', { dark: percent, light: 100 - percent }));
     };
     update(coverage.get());
     return coverage.on('change', update);
@@ -98,11 +98,11 @@ function ThemeGrip({ coverage, x, onPointerDown, onPointerMove, onLostPointerCap
       style={{ x, y: '-50%' }}
       role="slider"
       tabIndex={0}
-      aria-label={t('login2.theme.sliderLabel')}
+      aria-label={t('auth.login.theme.sliderLabel')}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={darkPercent}
-      aria-valuetext={t('login2.theme.coverageValue', { dark: darkPercent, light: 100 - darkPercent })}
+      aria-valuetext={t('auth.login.theme.coverageValue', { dark: darkPercent, light: 100 - darkPercent })}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onLostPointerCapture={onLostPointerCapture}
@@ -183,7 +183,7 @@ export default function NewLoginPage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = t('login2.pageTitle');
+    document.title = t('auth.login.pageTitle');
     return () => {
       document.title = previousTitle;
     };

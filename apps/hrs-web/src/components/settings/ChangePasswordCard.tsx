@@ -43,7 +43,7 @@ export const ChangePasswordCard: React.FC = () => {
       return;
     }
     if (newPassword !== newPasswordConfirm) {
-      setError(t('auth.login.passwordMismatch'));
+      setError(t('auth.login-old.passwordMismatch'));
       return;
     }
 

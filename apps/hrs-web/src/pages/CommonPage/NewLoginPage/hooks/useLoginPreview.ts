@@ -410,23 +410,23 @@ export function useLoginPreview() {
   /** 当前语言下的四幕文案，语言切换时重新生成。 */
   const scenes = useMemo<StoryScene[]>(() => [
     {
-      title: t('login2.banner.scene1.title'),
-      caption: t('login2.banner.scene1.description'),
+      title: t('auth.login.banner.scene1.title'),
+      caption: t('auth.login.banner.scene1.description'),
       duration: SCENE_DURATIONS[0],
     },
     {
-      title: t('login2.banner.scene2.title'),
-      caption: t('login2.banner.scene2.description'),
+      title: t('auth.login.banner.scene2.title'),
+      caption: t('auth.login.banner.scene2.description'),
       duration: SCENE_DURATIONS[1],
     },
     {
-      title: t('login2.banner.scene3.title'),
-      caption: t('login2.banner.scene3.description'),
+      title: t('auth.login.banner.scene3.title'),
+      caption: t('auth.login.banner.scene3.description'),
       duration: SCENE_DURATIONS[2],
     },
     {
-      title: t('login2.banner.scene4.title'),
-      caption: t('login2.banner.scene4.description'),
+      title: t('auth.login.banner.scene4.title'),
+      caption: t('auth.login.banner.scene4.description'),
       duration: SCENE_DURATIONS[3],
     },
   ], [t]);

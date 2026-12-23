@@ -19,7 +19,6 @@ import { exceptionZh } from './exception-zh';
 import { authZh } from './auth-zh';
 import { columnZh } from './column-zh';
 import { pageZh } from './page-zh';
-import { loginZh } from './login-zh';
 
 const zh = {
   ...commonZh,
@@ -33,7 +32,6 @@ const zh = {
   ...authZh,
   ...columnZh,
   ...pageZh,
-  ...loginZh,
 } as const;
 
 export type UiTextKey = keyof typeof zh;
