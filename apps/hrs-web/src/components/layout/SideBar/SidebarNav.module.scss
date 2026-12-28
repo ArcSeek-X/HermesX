@@ -33,7 +33,7 @@
 
 /* 2. 兄弟让位：hover 某项时，其它非选中项淡出让位（纯 CSS :has） */
 @media (hover: hover) {
-  .navList:has(.menuItem:hover) .menuItem:not(:hover):not([data-active="true"]) {
+  .navList:where(:has(.menuItem:hover)) .menuItem:where(:not(:hover, [data-active="true"])) {
     opacity: 0.62;
   }
 }

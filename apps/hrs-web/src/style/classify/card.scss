@@ -145,8 +145,7 @@
     transition: opacity 200ms ease;
   }
 
-  .card-gradient-surface-hover:hover::before,
-  .card-gradient-surface-hover:focus-within::before {
+  .card-gradient-surface-hover:where(:hover, :focus-within)::before {
     opacity: 1;
   }
 
